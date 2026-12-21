@@ -136,19 +136,9 @@ class GameController extends AbstractController
 
     #[Route('/map')]
     #[IsGranted('IS_AUTHENTICATED_FULLY')]
-    function map (PNJRepository $PNJRepository, PlayerRepository $playerRepository): Response
+    function map (): Response
     {
-        if ($this->isGranted('ROLE_MJ')) {
-            $template = 'mj/map.html.twig';
-        }
-        else {
-            $template = 'player/map.html.twig';
-        }
-
-        return $this->render($template, [
-            'pnjs' => $PNJRepository->findAll(),
-            'players' => $playerRepository->findAll()
-        ]);
+        return $this->redirectToRoute($this->isGranted('ROLE_MJ') ? 'app_mj_game_map' : 'app_player_map');
     }
 
     #[Route('/ambiance/{ambiance}')]
