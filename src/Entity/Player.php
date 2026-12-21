@@ -449,10 +449,10 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface
     /**
      * @see UserInterface
      */
+    #[\Deprecated]
     public function eraseCredentials(): void
     {
-        // If you store any temporary, sensitive data on the user, clear it here
-        // $this->plainPassword = null;
+        // No sensitive temporary data stored on the user.
     }
 
     public function getToken(): ?Token
