@@ -233,7 +233,27 @@ table td {
   }
 }
 
+@media (min-width: 801px) {
+  .mj-audio { display: contents; }
+  .nav-audio { display: none; }
+}
+
 @media (max-width: 800px) {
-  .sb-topnav .music-player, .sb-topnav #ambiance-selector, .sb-topnav #sound-effects { display: none !important; }
+  // MJ audio controls: a panel under the top bar, opened by the note button
+  .mj-audio {
+    display: none;
+    position: fixed;
+    inset: var(--topbar) 0 auto;
+    padding: 1.5rem 1rem 1rem;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    background: $ink-deep;
+    border-bottom: 1px solid $line;
+    &.open { display: flex; }
+    > * { margin: 0 !important; }
+    #sound-effects { flex-wrap: wrap; justify-content: center; }
+    #music-track { width: 150px; }
+  }
   .sb-topnav .navbar-brand { width: auto; flex: 1; }
 }

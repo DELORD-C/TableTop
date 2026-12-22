@@ -7,6 +7,9 @@
     <form class="d-none d-md-inline-block form-inline ms-auto me-0 me-md-3 my-2 my-md-0">
     </form>
 
+    {% if is_granted('ROLE_MJ') %}
+        <button type="button" class="btn btn-link nav-audio ms-auto" aria-controls="mj-audio" aria-expanded="false" aria-label="Musique et sons" title="Musique et sons"><i class="bi bi-music-note-beamed"></i></button>
+    {% endif %}
     <button type="button" class="btn btn-link nav-dice ms-auto ms-md-0" data-bs-toggle="offcanvas" data-bs-target="#rolls" aria-controls="rolls" aria-label="Jets de dés" title="Jets de dés"><i class="bi bi-dice-5-fill"></i></button>
 
     <!-- Navbar-->

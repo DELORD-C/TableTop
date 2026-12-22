@@ -314,7 +314,7 @@
   }
 }
 
-.nav-dice { color: $muted; font-size: 1.3rem; &:hover { color: $brass; } }
+.nav-dice, .nav-audio { color: $muted; font-size: 1.3rem; &:hover { color: $brass; } }
 
 @keyframes chat-in { from { opacity: 0; transform: translateY(6px); } }
 @keyframes chat-pop { from { transform: scale(.4); } }

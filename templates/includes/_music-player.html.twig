@@ -1,3 +1,4 @@
+<div id="mj-audio" class="mj-audio">
 <div class="music-player d-flex align-items-center justify-content-center mx-5" id="music-player" data-turbo-permanent>
     <button class="btn" id="music-toggle" aria-label="Lecture / pause"><i class="bi bi-play"></i></button>
     <div id="music-track"><div id="music-bar"></div><div id="music-title"></div></div>
@@ -15,4 +16,5 @@
     {% for sound in app.user.game.sounds %}
         <button data-file="{{ sound.file }}" type="button" class="btn border sound-btn" aria-label="Son {{ sound.file|removeExt }}" title="{{ sound.file|removeExt }}"><i class="bi bi-{{ sound.icon }}"></i></button>
     {% endfor %}
+</div>
 </div>

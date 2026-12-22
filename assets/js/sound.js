@@ -219,3 +219,13 @@ musicInterval = setInterval(function () {
         document.querySelector('#music-title').innerHTML = playing._src.replace('/uploads/music/', '');
     }
 }, 1000);
+// Mobile: the MJ audio controls live in a panel under the top bar, toggled by the note button, closed by a tap elsewhere
+document.addEventListener('click', (e) => {
+    const panel = document.getElementById('mj-audio');
+    if (!panel) return;
+    const btn = e.target.closest('.nav-audio');
+    if (!btn && panel.contains(e.target)) return;
+    const open = !!btn && !panel.classList.contains('open');
+    panel.classList.toggle('open', open);
+    document.querySelector('.nav-audio')?.setAttribute('aria-expanded', open);
+});
