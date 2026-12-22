@@ -23,7 +23,9 @@ function base64ToBytes(base64) {
     return Uint8Array.from(atob(padded), c => c.charCodeAt(0));
 }
 
-document.addEventListener('turbo:load', () => {
+document.addEventListener('turbo:load', async () => {
+    // Turbo restores cached snapshots with the buttons as they were left: reset them on every load
+    document.querySelectorAll('.push-enable').forEach(b => b.hidden = true);
     if (!vapidKey()) return;
 
     if (!supported) {
@@ -40,6 +42,9 @@ document.addEventListener('turbo:load', () => {
     }
 
     if (Notification.permission === 'default') {
+        // iOS home-screen apps can report 'default' while already subscribed
+        const registration = await navigator.serviceWorker.ready;
+        if (await registration.pushManager.getSubscription()) return;
         for (const button of document.querySelectorAll('.push-enable')) {
             button.hidden = false;
             button.addEventListener('click', async () => {
