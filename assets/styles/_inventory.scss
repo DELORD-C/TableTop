@@ -1,0 +1,148 @@
+// templates/inventory.html.twig
+
+.inventory {
+  padding-bottom: 1rem;
+
+  .bag-tabs {
+    display: flex;
+    gap: .5rem;
+    overflow-x: auto;
+    margin-bottom: 1rem;
+
+    a {
+      white-space: nowrap;
+      padding: .4rem .9rem;
+      border-radius: 999px;
+      border: 1px solid $dark1;
+      color: rgba(255, 255, 255, .7);
+      text-decoration: none;
+
+      &.active {
+        background: #FFA52B;
+        border-color: #FFA52B;
+        color: #000;
+        font-weight: 600;
+      }
+    }
+  }
+
+  .gold {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin-bottom: 1rem;
+
+    .bi { color: gold; }
+    input { max-width: 140px; font-size: 1.2rem; font-weight: 700; }
+  }
+
+  .categories {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .category {
+    background: $dark3;
+    border-color: $dark1;
+
+    .card-header {
+      display: flex;
+      gap: .5rem;
+      align-items: center;
+    }
+
+    .category-name {
+      font-size: 1.15rem;
+      font-weight: 600;
+      background: transparent;
+      border-color: transparent;
+
+      &:focus { border-color: $dark1; }
+    }
+  }
+
+  .items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .item {
+    padding: .4rem .75rem;
+    border-bottom: 1px solid rgba(255, 255, 255, .06);
+  }
+
+  .item-main {
+    display: flex;
+    gap: .5rem;
+    align-items: center;
+    position: relative;
+
+    .item-name {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border-color: transparent;
+
+      &:focus { border-color: $dark1; }
+    }
+  }
+
+  .count {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+
+    input {
+      width: 52px;
+      text-align: center;
+      padding: 2px;
+      -moz-appearance: textfield;
+
+      &::-webkit-inner-spin-button { display: none; }
+    }
+  }
+
+  .item-more {
+    summary { list-style: none; }
+
+    .item-panel {
+      position: absolute;
+      right: 0;
+      top: 100%;
+      z-index: 10;
+      width: min(320px, 85vw);
+      padding: .75rem;
+      background: $dark2;
+      border: 1px solid $dark1;
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+    }
+
+    .give { margin-top: .5rem; }
+  }
+
+  .item-desc {
+    white-space: pre-line;
+    padding: 2px 0 2px .75rem;
+  }
+
+  .add-item, .add-category {
+    display: flex;
+    gap: .5rem;
+    padding: .5rem .75rem;
+  }
+
+  .add-category {
+    padding: 1rem 0;
+    max-width: 480px;
+  }
+}
+
+.fight-toast .btn-link {
+  color: #FFA52B;
+  padding: 0 0 0 .5rem;
+  vertical-align: baseline;
+}

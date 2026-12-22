@@ -35,7 +35,7 @@ class PlayerController extends AbstractController
      * Maxima and level are not applied: they become ChangeRequests the MJ validates.
      */
     #[Route('/character')]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
     public function character(
         Request $request,
         EntityManagerInterface $em,
@@ -103,7 +103,7 @@ class PlayerController extends AbstractController
     }
 
     #[Route('/player/map')]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
     function map (): Response
     {
         $pinForm = $this->createForm(PinType::class, null, ['attr' => ['class' => 'api-form']]);

@@ -1,0 +1,76 @@
+import { post } from './api';
+
+// Declarative actions for server-rendered pages: every action is a POST, then live.js re-renders the [data-live] regions.
+//   <button data-action="/api/..." data-params='{"k":1}' data-confirm="...">
+//   <form data-action-form action="/api/...">   (the clicked submit button's name/value is sent too)
+//   <input data-action-change="/api/..." name="value" data-params='{"k":1}'>
+//   <button data-action="/api/.../delete" data-undo="X supprimé">: hidden at once, sent after 5 s unless cancelled
+
+const refresh = () => document.dispatchEvent(new Event('live:refresh'));
+
+export async function run(url, data = {}) {
+    const response = await post(url, data);
+    if (!response.ok) {
+        toast("L'action a échoué (" + response.status + ')', true);
+        return;
+    }
+    const result = await response.json().catch(() => null);
+    if (typeof result === 'string') {
+        toast(result); // attack roll
+    }
+    refresh();
+}
+
+function toast(text, error = false) {
+    const el = Object.assign(document.createElement('div'), { className: 'fight-toast' + (error ? ' error' : ''), textContent: text, role: 'status' });
+    document.body.append(el);
+    setTimeout(() => el.remove(), 6000);
+}
+
+document.addEventListener('click', (e) => {
+    const button = e.target.closest('[data-action]');
+    if (!button || button.disabled) return;
+    e.preventDefault();
+    if (button.dataset.confirm && !confirm(button.dataset.confirm)) return;
+    if (button.dataset.undo) {
+        undoable(button);
+        return;
+    }
+    button.disabled = true;
+    run(button.dataset.action, JSON.parse(button.dataset.params || '{}')).finally(() => { button.disabled = false; });
+});
+
+document.addEventListener('submit', (e) => {
+    const form = e.target.closest('form[data-action-form]');
+    if (!form) return;
+    e.preventDefault();
+    document.activeElement?.blur(); // live.js leaves regions alone while an input has focus
+    run(form.getAttribute('action'), new FormData(form, e.submitter));
+    form.closest('details')?.removeAttribute('open');
+});
+
+document.addEventListener('change', (e) => {
+    const input = e.target.closest('[data-action-change]');
+    if (!input) return;
+    input.blur();
+    run(input.dataset.actionChange, { ...JSON.parse(input.dataset.params || '{}'), [input.name]: input.value });
+});
+
+// Deletes with a 5 s "Annuler" instead of a blocking confirm()
+function undoable(button) {
+    const row = button.closest('li, .card') ?? button;
+    row.hidden = true;
+    const el = Object.assign(document.createElement('div'), { className: 'fight-toast', role: 'status', textContent: button.dataset.undo + ' ' });
+    const cancel = Object.assign(document.createElement('button'), { className: 'btn btn-sm btn-link', textContent: 'Annuler' });
+    el.append(cancel);
+    document.body.append(el);
+    const timer = setTimeout(() => {
+        el.remove();
+        run(button.dataset.action, JSON.parse(button.dataset.params || '{}'));
+    }, 5000);
+    cancel.addEventListener('click', () => {
+        clearTimeout(timer);
+        row.hidden = false;
+        el.remove();
+    });
+}

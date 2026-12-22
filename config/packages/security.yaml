@@ -18,6 +18,11 @@ security:
                 check_path: app_player_login
                 default_target_path: app_game_fight
                 always_use_default_target_path: true
+            # players keep their session on their phone between game nights
+            remember_me:
+                secret: '%kernel.secret%'
+                lifetime: 2592000 # 30 days
+                always_remember_me: true
             logout:
                 path: app_player_logout
     access_control:

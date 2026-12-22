@@ -76,25 +76,8 @@ class GameController extends AbstractController
         ]);
     }
 
-    #[Route('/inventory')]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
-    function inventory(Request $request, EntityManagerInterface $em): Response
-    {
-        if ($this->isGranted('ROLE_MJ')) {
-            $template = 'mj/inventory.html.twig';
-        }
-        else {
-            $template = 'player/inventory.html.twig';
-        }
-
-        return $this->render($template, [
-            'inventory' => $this->getUser()->getGame()->getInventory(),
-            'title' => 'Inventaire'
-        ]);
-    }
-
     #[Route('/notes')]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
     function notes(Request $request, EntityManagerInterface $em): Response
     {
         $form = $this->createForm(NotesType::class, $this->getUser()->getGame(), ['attr' => [
@@ -123,7 +106,7 @@ class GameController extends AbstractController
     }
 
     #[Route('/')]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
     function fight (PNJRepository $PNJRepository, EncounterRepository $encounterRepository): Response
     {
         $game = $this->getUser()->getGame();
@@ -135,7 +118,7 @@ class GameController extends AbstractController
     }
 
     #[Route('/map')]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
+    #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
     function map (): Response
     {
         return $this->redirectToRoute($this->isGranted('ROLE_MJ') ? 'app_mj_game_map' : 'app_player_map');

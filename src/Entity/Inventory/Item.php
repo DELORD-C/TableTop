@@ -4,6 +4,7 @@ namespace App\Entity\Inventory;
 
 use App\Entity\Game;
 use App\Entity\GameAwareInterface;
+use App\Entity\Player;
 use App\Repository\Inventory\ItemRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -29,6 +30,12 @@ class Item implements GameAwareInterface
     #[ORM\ManyToOne(inversedBy: 'items')]
     #[ORM\JoinColumn(nullable: false, onDelete: "CASCADE")]
     private ?Category $category = null;
+
+    /** Null: the group's bag */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    #[Ignore]
+    private ?Player $owner = null;
 
     function __construct(string $name) {
         $this->name = $name;
@@ -91,6 +98,17 @@ class Item implements GameAwareInterface
     {
         $this->category = $category;
 
+        return $this;
+    }
+
+    public function getOwner(): ?Player
+    {
+        return $this->owner;
+    }
+
+    public function setOwner(?Player $owner): static
+    {
+        $this->owner = $owner;
         return $this;
     }
 }

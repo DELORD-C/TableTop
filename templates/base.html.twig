@@ -28,7 +28,7 @@
         }
         document.getElementById("sidebarInit").remove();
     </script>
-        {% if is_granted('IS_AUTHENTICATED_FULLY') %}
+        {% if is_granted('IS_AUTHENTICATED_REMEMBERED') %}
             {% include 'includes/_dice.html.twig' %}
             {% include 'includes/_notify.html.twig' %}
             {% include 'includes/_nav.html.twig' %}

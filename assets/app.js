@@ -14,6 +14,7 @@ require('trix');
 require('./js/script');
 require('./js/dice');
 require('./js/ajax');
+require('./js/actions');
 require('./js/fight');
 require('./js/map');
 require('./js/sound');

@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Tests\Functional;
+
+use App\Entity\ChangeRequest;
+use App\Entity\Encounter;
+use App\Entity\Player;
+
+/** Turn handoff, MJ validation of maxima and hidden rolls: the places where a regression costs a game night. */
+class TableFlowTest extends TableTestCase
+{
+    public function testPlayerEndsOnlyTheirOwnTurn(): void
+    {
+        $this->alice->setSpeed(50);
+        $this->bob->setSpeed(10);
+        $this->em->flush();
+
+        $mjToken = $this->as($this->mj);
+        $this->post('/api/encounter/start', ['name' => 'Test'], $mjToken);
+        $encounter = $this->em->getRepository(Encounter::class)->findOneBy([]);
+        $this->post('/api/encounter/' . $encounter->getId() . '/next', [], $mjToken);
+        $current = $this->reload($encounter)->getCurrent();
+        self::assertSame($this->alice->getId(), $current->getPlayer()->getId());
+
+        $bobToken = $this->as($this->bob);
+        self::assertFalse($this->post('/api/encounter/' . $encounter->getId() . '/end-turn', ['expected' => $current->getId()], $bobToken));
+
+        $aliceToken = $this->as($this->alice);
+        self::assertTrue($this->post('/api/encounter/' . $encounter->getId() . '/end-turn', ['expected' => $current->getId()], $aliceToken));
+        self::assertSame($this->bob->getId(), $this->reload($encounter)->getCurrent()->getPlayer()->getId());
+
+        // a second click with the old expected value must not skip Bob
+        self::assertFalse($this->post('/api/encounter/' . $encounter->getId() . '/end-turn', ['expected' => $current->getId()], $aliceToken));
+    }
+
+    public function testMaximaWaitForTheMj(): void
+    {
+        $this->as($this->alice);
+        $crawler = $this->client->request('GET', '/character');
+        $form = $crawler->filter('form.character-form')->form();
+        $form['player_edit[PVM]'] = 20;
+        $form['player_edit[PV]'] = 7;
+        $this->client->submit($form);
+        self::assertResponseIsSuccessful();
+
+        $alice = $this->reload($this->alice);
+        self::assertSame(10, $alice->getPVM());
+        self::assertSame(7, $alice->getPV());
+        $request = $this->em->getRepository(ChangeRequest::class)->findOneBy([]);
+        self::assertSame(20, $request->getValue());
+
+        $this->client->request('POST', '/mj/requests/' . $request->getId() . '/approve');
+        self::assertResponseStatusCodeSame(403); // players can't approve
+
+        $mjToken = $this->as($this->mj);
+        $this->post('/mj/requests/' . $request->getId() . '/approve', [], $mjToken);
+        self::assertSame(20, $this->reload($this->alice)->getPVM());
+    }
+
+    public function testHiddenRollsStayWithTheMj(): void
+    {
+        $mjToken = $this->as($this->mj);
+        $roll = $this->post('/api/roll', ['formula' => '1d20', 'label' => 'Embuscade', 'hidden' => 1], $mjToken);
+        self::assertTrue($roll['hidden']);
+
+        $aliceToken = $this->as($this->alice);
+        $crawler = $this->client->request('GET', '/inventory');
+        self::assertCount(0, $crawler->filter('[data-live="rolls"] [data-roll]'));
+        self::assertFalse($this->post('/api/roll', ['formula' => '1d20', 'hidden' => 1], $aliceToken)['hidden']);
+    }
+}

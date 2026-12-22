@@ -1,6 +1,6 @@
 import { post } from './api';
 
-let timeout, newCategoryInput;
+let timeout;
 
 document.addEventListener('turbo:load', initAjax);
 
@@ -23,27 +23,6 @@ function initAjax() {
     if (pnjSearch) {
         pnjSearch.addEventListener("input", filterPnjs);
     }
-
-    let newCategoryBtn = document.getElementById("newCategoryBtn");
-    newCategoryInput = document.getElementById("newCategory");
-    if (newCategoryBtn) {
-        newCategoryBtn.addEventListener('click', newCategory);
-        newCategoryInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-                newCategory();
-            }
-        })
-    }
-
-    let gold = document.getElementById("gold");
-    if (gold) {
-        gold.addEventListener('input', () => {
-            clearTimeout(timeout);
-            timeout = setTimeout(function () {
-                updateGold(gold.value);
-            }, 300);
-        })
-    }
 }
 
 // Something changed in the game (assets/js/live.js): refresh forms and gold, except the field being edited.
@@ -52,13 +31,6 @@ document.addEventListener('game:changed', function () {
         fetch('/api/' + form.getAttribute('update'))
             .then(response => response.ok ? response.json() : null)
             .then(data => data && updateFormInputs(form, data));
-    }
-
-    let gold = document.getElementById("gold");
-    if (gold && gold !== document.activeElement) {
-        fetch('/api/gold/get')
-            .then(response => response.ok ? response.json() : null)
-            .then(value => { if (value !== null) gold.value = value; });
     }
 
     filterPnjs();
@@ -95,59 +67,6 @@ document.addEventListener('click', function (e) {
     }, 300);
 });
 
-
-document.addEventListener("click", function(e){
-    let deleteCategoryBtn = e.target.closest(".deleteCategoryBtn");
-    let addItemBtn = e.target.closest(".newItemBtn");
-    let deleteItemBtn = e.target.closest(".deleteItemBtn");
-    let increaseCountBtn = e.target.closest(".addQuantity");
-    let decreaseCountBtn = e.target.closest(".removeQuantity");
-
-    if(deleteCategoryBtn){
-        deleteCategory(deleteCategoryBtn.parentElement.parentElement.parentElement);
-    }
-    else if (addItemBtn) {
-        newItem(addItemBtn.parentElement.previousElementSibling);
-    }
-    else if (deleteItemBtn) {
-        deleteItem(deleteItemBtn.parentElement);
-    }
-    else if (increaseCountBtn) {
-        changeCount(1, increaseCountBtn);
-    }
-    else if (decreaseCountBtn) {
-        changeCount(-1, decreaseCountBtn);
-    }
-});
-
-document.addEventListener("keydown", function(e){
-    let categoryNameInput = e.target.closest(".categoryName");
-    let itemNameInput = e.target.closest(".itemName");
-    let itemCountInput = e.target.closest(".itemCount");
-    let newItemInput = e.target.closest(".newItem");
-
-    if(categoryNameInput){
-        clearTimeout(timeout);
-        timeout = setTimeout(function() {
-            updateCategory(categoryNameInput);
-        }, 100);
-    }
-    else if (newItemInput && e.key === 'Enter') {
-        newItem(newItemInput);
-    }
-    else if(itemNameInput){
-        clearTimeout(timeout);
-        timeout = setTimeout(function() {
-            updateItem(itemNameInput.parentElement);
-        }, 100);
-    }
-    else if(itemCountInput){
-        clearTimeout(timeout);
-        timeout = setTimeout(function() {
-            updateItem(itemCountInput.parentElement);
-        }, 100);
-    }
-});
 
 function sendForm (form) {
     post(form.action, new FormData(form))
@@ -220,169 +139,6 @@ function filterPnjs () {
         }
     }
 }
-
-function newCategory () {
-    let value = newCategoryInput.value;
-    if (value.length > 0) {
-        post('/api/category/create', { name: value })
-            .then(function (response) {
-                if (response.status === 200) {
-                    response.json()
-                        .then(function (category) {
-                            let html = `
-                                    <div class="col col-6 category" data-id="` + category.id + `">
-                                        <div class="border border-darker rounded">
-                                            <div class="input-group d-flex justify-content-between">
-                                                <input class="form-control border-0 categoryName" style="font-size: 24px">
-                                                <button class="btn btn-dark rounded-0 deleteCategoryBtn" style="max-width: 55px;"><i class="bi-trash"></i></button>
-                                            </div>
-                                            <ul class="list-group">
-                                                    <li class="list-group-item d-flex justify-content-between align-items-center input-group bg-transparent border-darker p-0 rounded-0 border-bottom-0 border-end-0 border-start-0">
-                                                    <input class="form-control border-0 newItem" id="newItem" placeholder="Nouvel objet" aria-label="Nouvel objet">
-                                                    <div class="input-group-append ">
-                                                        <button class="btn btn-dark rounded-0 newItemBtn" type="button">Ajouter</button>
-                                                    </div>
-                                                </li>
-                                            </ul>
-                                        </div>
-                                    </div>
-                                `
-                            let elem = fromHTML(html);
-                            elem.querySelector('.categoryName').value = category.name;
-                            document.getElementById("categories").insertBefore(elem, document.getElementById("lastCategory"));
-                            newCategoryInput.value = "";
-                        });
-                } else {
-                    response.json()
-                        .then(response => console.log(response));
-                }
-            });
-    }
-}
-
-function deleteCategory(categoryElem) {
-    post('/api/category/delete/' + categoryElem.dataset.id)
-        .then(function (response) {
-            if (response.status === 200) {
-                categoryElem.remove()
-            } else {
-                response.json()
-                    .then(response => console.log(response));
-            }
-        });
-}
-
-function updateCategory(categoryNameInput) {
-    if (categoryNameInput.value.length > 0) {
-        post('/api/category/update/' + categoryNameInput.closest('.category').dataset.id, { name: categoryNameInput.value })
-            .then(function (response) {
-                if (response.status === 200) {
-                    validate();
-                } else {
-                    response.json()
-                        .then(response => console.log(response));
-                }
-            });
-    }
-}
-
-function fromHTML(html, trim = true) {
-    // Process the HTML string.
-    html = trim ? html.trim() : html;
-    if (!html) return null;
-
-    // Then set up a new template element.
-    const template = document.createElement('template');
-    template.innerHTML = html;
-    const result = template.content.children;
-
-    // Then return either an HTMLElement or HTMLCollection,
-    // based on whether the input HTML had one or more roots.
-    if (result.length === 1) return result[0];
-    return result;
-}
-
-function newItem (newItemInput) {
-    let value = newItemInput.value;
-    if (value.length > 0) {
-        post('/api/item/create/' + newItemInput.closest('.category').dataset.id, { name: value })
-            .then(function (response) {
-                if (response.status === 200) {
-                    response.json()
-                        .then(function (item) {
-                            let html = `
-                                    <li class="list-group-item d-flex justify-content-between align-items-center input-group bg-transparent border-darker item p-0 rounded-0 border-start-0 border-end-0" data-id="` + item.id + `">
-                                        <input class="form-control border-0 itemName">
-                                        <button class="input-group-text border-0 bg-dark text-light removeQuantity">-</button>
-                                        <input class="form-control border-0 itemCount" value="1" type="text" style="max-width: 55px;">
-                                        <button class="input-group-text border-0 bg-dark text-light addQuantity">+</button>
-                                        <button class="input-group-text border-0 bg-danger text-light rounded-0 deleteItemBtn"><i class="bi-trash"></i></button>
-                                    </li>
-                                `
-                            let elem = fromHTML(html);
-                            elem.querySelector('.itemName').value = item.name;
-                            newItemInput.parentElement.parentElement.insertBefore(elem, newItemInput.parentElement);
-                            newItemInput.value = "";
-                        });
-                } else {
-                    response.json()
-                        .then(response => console.log(response));
-                }
-            });
-    }
-}
-
-function deleteItem(itemElem) {
-    post('/api/item/delete/' + itemElem.dataset.id)
-        .then(function (response) {
-            if (response.status === 200) {
-                itemElem.remove()
-            } else {
-                response.json()
-                    .then(response => console.log(response));
-            }
-        });
-}
-
-function updateItem(itemElem) {
-    let itemNameInput = itemElem.querySelector('.itemName');
-    let itemCountInput = itemElem.querySelector('.itemCount');
-    if (itemNameInput.value.length > 0) {
-        post('/api/item/update/' + itemElem.dataset.id, { name: itemNameInput.value, count: itemCountInput.value })
-            .then(function (response) {
-                if (response.status === 200) {
-                    validate();
-                } else {
-                    response.json()
-                        .then(response => console.log(response));
-                }
-            });
-    }
-}
-
-function changeCount(amount, button) {
-    let input = button.parentElement.querySelector('.itemCount');
-    input.value = parseInt(input.value) + amount;
-    clearTimeout(timeout);
-    timeout = setTimeout(function() {
-        updateItem(button.parentElement);
-    }, 100);
-}
-
-function updateGold(value) {
-    if (value.length > 0) {
-        post('/api/gold/update/' + parseInt(value, 10))
-            .then(function (response) {
-                if (response.status === 200) {
-                    validate();
-                } else {
-                    response.json()
-                        .then(response => console.log(response));
-                }
-            });
-    }
-}
-
 
 // −/+ next to a number input (character sheet): change it and let the autosave send it.
 document.addEventListener('click', function (e) {

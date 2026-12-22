@@ -3,8 +3,6 @@
 namespace App\Controller;
 
 use App\Entity\Game;
-use App\Entity\Inventory\Category;
-use App\Entity\Inventory\Item;
 use App\Entity\Pin;
 use App\Entity\Player;
 use App\Entity\PNJ;
@@ -25,7 +23,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * Objects are checked against the user's game by GameVoter.
  */
 #[Route('/api')]
-#[IsGranted('IS_AUTHENTICATED_FULLY')]
+#[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 #[IsCsrfTokenValid('api', tokenKey: 'X-CSRF-Token', methods: ['POST'], tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
 class ApiController extends AbstractController
 {
@@ -74,78 +72,6 @@ class ApiController extends AbstractController
         $em->flush();
 
         return $this->json($value);
-    }
-
-    #[Route('/category/create', methods: ['POST'])]
-    public function createCategory(Request $request, EntityManagerInterface $em): JsonResponse
-    {
-        $category = new Category($this->text($request, 'name'));
-        $category->setInventory($this->game()->getInventory());
-        $em->persist($category);
-        $em->flush();
-        return $this->json(['id' => $category->getId(), 'name' => $category->getName()]);
-    }
-
-    #[Route('/category/delete/{category}', methods: ['POST'])]
-    #[IsGranted(GameVoter::EDIT, 'category')]
-    public function deleteCategory(Category $category, EntityManagerInterface $em): JsonResponse
-    {
-        $em->remove($category);
-        $em->flush();
-        return $this->json(true);
-    }
-
-    #[Route('/category/update/{category}', methods: ['POST'])]
-    #[IsGranted(GameVoter::EDIT, 'category')]
-    public function updateCategory(Category $category, Request $request, EntityManagerInterface $em): JsonResponse
-    {
-        $category->setName($this->text($request, 'name'));
-        $em->flush();
-        return $this->json(true);
-    }
-
-    #[Route('/item/create/{category}', methods: ['POST'])]
-    #[IsGranted(GameVoter::EDIT, 'category')]
-    public function createItem(Category $category, Request $request, EntityManagerInterface $em): JsonResponse
-    {
-        $item = new Item($this->text($request, 'name'));
-        $item->setCategory($category);
-        $em->persist($item);
-        $em->flush();
-        return $this->json(['id' => $item->getId(), 'name' => $item->getName(), 'count' => $item->getCount()]);
-    }
-
-    #[Route('/item/delete/{item}', methods: ['POST'])]
-    #[IsGranted(GameVoter::EDIT, 'item')]
-    public function deleteItem(Item $item, EntityManagerInterface $em): JsonResponse
-    {
-        $em->remove($item);
-        $em->flush();
-        return $this->json(true);
-    }
-
-    #[Route('/item/update/{item}', methods: ['POST'])]
-    #[IsGranted(GameVoter::EDIT, 'item')]
-    public function updateItem(Item $item, Request $request, EntityManagerInterface $em): JsonResponse
-    {
-        $item->setName($this->text($request, 'name'));
-        $item->setCount(max(0, $request->getPayload()->getInt('count')));
-        $em->flush();
-        return $this->json(true);
-    }
-
-    #[Route('/gold/update/{amount}', requirements: ['amount' => '-?\d+'], methods: ['POST'])]
-    public function updateGold(int $amount, EntityManagerInterface $em): JsonResponse
-    {
-        $this->game()->getInventory()->setMoney($amount);
-        $em->flush();
-        return $this->json(true);
-    }
-
-    #[Route('/gold/get', methods: ['GET'])]
-    public function getGold(): JsonResponse
-    {
-        return $this->json($this->game()->getInventory()->getMoney());
     }
 
     #[Route('/pin/new', methods: ['POST'])]

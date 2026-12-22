@@ -1,57 +1,9 @@
-import { post } from './api';
 import Sortable from 'sortablejs';
 
-// Fight page (templates/{mj,player}/fight.html.twig). Server-rendered: every action is a POST,
-// then live.js re-renders the [data-live] regions.
-//   <button data-action="/api/..." data-params='{"k":1}' data-confirm="...">
-//   <form data-action-form action="/api/...">   (the clicked submit button's name/value is sent too)
-//   <input data-action-change="/api/..." name="value">
+import { run } from './actions';
 
-const refresh = () => document.dispatchEvent(new Event('live:refresh'));
-
-async function run(url, data = {}) {
-    const response = await post(url, data);
-    if (!response.ok) {
-        toast("L'action a échoué (" + response.status + ')', true);
-        return;
-    }
-    const result = await response.json().catch(() => null);
-    if (typeof result === 'string') {
-        toast(result); // attack roll
-    }
-    refresh();
-}
-
-function toast(text, error = false) {
-    const el = Object.assign(document.createElement('div'), { className: 'fight-toast' + (error ? ' error' : ''), textContent: text, role: 'status' });
-    document.body.append(el);
-    setTimeout(() => el.remove(), 6000);
-}
-
-document.addEventListener('click', (e) => {
-    const button = e.target.closest('[data-action]');
-    if (!button || button.disabled) return;
-    e.preventDefault();
-    if (button.dataset.confirm && !confirm(button.dataset.confirm)) return;
-    button.disabled = true;
-    run(button.dataset.action, JSON.parse(button.dataset.params || '{}')).finally(() => { button.disabled = false; });
-});
-
-document.addEventListener('submit', (e) => {
-    const form = e.target.closest('form[data-action-form]');
-    if (!form) return;
-    e.preventDefault();
-    document.activeElement?.blur(); // live.js leaves regions alone while an input has focus
-    run(form.getAttribute('action'), new FormData(form, e.submitter));
-    form.closest('details')?.removeAttribute('open');
-});
-
-document.addEventListener('change', (e) => {
-    const input = e.target.closest('[data-action-change]');
-    if (!input) return;
-    input.blur();
-    run(input.dataset.actionChange, { [input.name]: input.value });
-});
+// Fight page (templates/{mj,player}/fight.html.twig): keyboard, drag & drop and turn alerts.
+// Buttons and forms go through assets/js/actions.js.
 
 // Space = next turn for the MJ, unless typing.
 window.addEventListener('keydown', (e) => {

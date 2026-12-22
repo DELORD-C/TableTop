@@ -112,6 +112,10 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $temp = null;
 
+    /** Personal gold; the group's gold is Inventory::money */
+    #[ORM\Column(options: ['default' => 0])]
+    private int $gold = 0;
+
     public function __construct() {
         PlayerClass::setDefaultStats($this);
     }
@@ -238,6 +242,17 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     {
         $this->PD = $PD;
 
+        return $this;
+    }
+
+    public function getGold(): int
+    {
+        return $this->gold;
+    }
+
+    public function setGold(int $gold): self
+    {
+        $this->gold = max(0, $gold);
         return $this;
     }
 
