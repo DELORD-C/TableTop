@@ -51,8 +51,8 @@ function syncAmbiance() {
 }
 
 function initSoundEvents() {
-    // Login and every form go through Turbo now: the first fetch may have run logged out (403)
-    if (!playlists) updatePlaylists();
+    // The player (and /api/playlists) is MJ only; fetched on the first page that has it (login goes through Turbo)
+    if (!playlists && document.getElementById('music-player')) updatePlaylists();
     syncAmbiance();
 
     let musicBtns = document.querySelectorAll('.music-play');
