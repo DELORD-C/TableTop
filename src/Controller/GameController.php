@@ -117,13 +117,6 @@ class GameController extends AbstractController
         ]);
     }
 
-    #[Route('/map')]
-    #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
-    function map (): Response
-    {
-        return $this->redirectToRoute($this->isGranted('ROLE_MJ') ? 'app_mj_game_map' : 'app_player_map');
-    }
-
     #[Route('/ambiance/{ambiance}', requirements: ['ambiance' => 'chill|suspense|combat'])]
     #[IsGranted('ROLE_MJ')]
     function ambiance (string $ambiance, EntityManagerInterface $em, Request $request): Response

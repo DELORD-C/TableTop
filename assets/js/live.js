@@ -52,7 +52,7 @@ async function refreshRegions() {
     for (const region of regions) {
         const next = fresh.querySelector(`[data-live="${region.dataset.live}"]`);
         const editing = document.activeElement?.matches('input, textarea, select') && region.contains(document.activeElement);
-        if (!next || editing || region.querySelector('[data-pending], details[open]')) continue;
+        if (!next || editing || region.querySelector('[data-pending], details[open], dialog[open]')) continue;
         if (next.innerHTML !== region.innerHTML) {
             region.replaceWith(next);
             next.dispatchEvent(new CustomEvent('live:replaced', { bubbles: true, detail: { previous: region } }));

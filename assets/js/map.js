@@ -1,176 +1,159 @@
-import { post } from './api';
-let mapEdit, mapNew, mapPopup, pinPopup, displayed, pins, mapBg, xOffset, yOffset, currentPin;
+import { run } from './actions';
 
-document.addEventListener('turbo:load', function () {
-    initMap();
+// Map page (templates/map.html.twig): zoom / pan of .map-stage with a CSS transform, drag of [data-move]
+// pins and tokens (saved on drop, in % of the image), click = its <dialog>, "Épingle" mode = next click adds a pin.
+// Pointer events: the same code for mouse, pen and touch (pinch = two pointers).
+
+let view = { scale: 1, x: 0, y: 0 };
+let viewport, stage, pinMode = false;
+const pointers = new Map();
+let gesture = null;
+
+document.addEventListener('turbo:load', () => {
+    viewport = document.querySelector('.map-viewport');
+    if (!viewport) return;
+    stage = viewport.querySelector('.map-stage');
+    view = JSON.parse(sessionStorage.getItem('map-view-' + viewport.dataset.map) ?? 'null') ?? { scale: 1, x: 0, y: 0 };
+    apply();
+
+    viewport.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.15 : 1 / 1.15);
+    }, { passive: false });
+    viewport.addEventListener('pointerdown', down);
+    viewport.addEventListener('pointermove', move);
+    viewport.addEventListener('pointerup', up);
+    viewport.addEventListener('pointercancel', up);
 });
-function initMap () {
-    mapEdit = document.getElementById("map-edit");
-    mapNew = document.getElementById("map-new");
-    mapPopup = document.getElementById("map-popup");
-    pinPopup = document.getElementById("pin-popup");
-    pins = document.getElementsByClassName('map-pin');
-    mapBg = document.getElementById('map-bg');
 
-    if (mapBg) {
-        mapEdit.addEventListener('click', displayMapForm);
-        mapNew.addEventListener('click', addNewPin);
+function apply() {
+    stage.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+    stage.style.setProperty('--zoom', view.scale);
+    sessionStorage.setItem('map-view-' + viewport.dataset.map, JSON.stringify(view));
+}
 
-        mapPopup.addEventListener('click', function (e) {
-                if(e.target === mapPopup) {
-                    hideMapForm();
-                }
-        })
+function zoomAt(clientX, clientY, factor) {
+    const rect = viewport.getBoundingClientRect();
+    const scale = Math.min(8, Math.max(0.5, view.scale * factor));
+    const px = clientX - rect.left, py = clientY - rect.top;
+    view.x = px - (px - view.x) * (scale / view.scale);
+    view.y = py - (py - view.y) * (scale / view.scale);
+    view.scale = scale;
+    apply();
+}
 
-        mapBg.addEventListener('dragover', function (e) {
-            xOffset = (e.offsetX - 13) / mapBg.offsetWidth * 100;
-            yOffset = (e.offsetY - 22) / mapBg.offsetHeight * 100;
-        })
+/** Client point -> % of the image */
+function toPercent(clientX, clientY) {
+    const rect = stage.getBoundingClientRect(); // already transformed
+    return {
+        x: Math.max(0, Math.min(100, (clientX - rect.left) / rect.width * 100)),
+        y: Math.max(0, Math.min(100, (clientY - rect.top) / rect.height * 100)),
+    };
+}
 
-        for (let pin of pins) {
-            pin.addEventListener('dragstart', function () {
-                pin.style.opacity = 0;
-                setTimeout(function () {
-                    pin.style.transition = "0s";
-                }, 300)
-            });
+function down(e) {
+    if (e.target.closest('dialog')) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    viewport.setPointerCapture(e.pointerId);
 
-            pin.addEventListener('dragend', function () {
-                pin.style.left = xOffset + "%";
-                pin.style.top = yOffset + "%";
-                saveNewPosition(pin);
-                pin.style.opacity = 1;
-                setTimeout(function () {
-                    pin.style.transition = "0.3s";
-                }, 300)
-            })
+    if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        gesture = { type: 'pinch', distance: Math.hypot(a.x - b.x, a.y - b.y) };
+        return;
+    }
+    const item = e.target.closest('[data-move], [data-dialog]');
+    gesture = { type: item?.dataset.move ? 'drag' : 'pan', item, startX: e.clientX, startY: e.clientY, moved: false, view: { ...view } };
+    if (gesture.type === 'drag') {
+        item.closest('[data-live]').dataset.pending = ''; // no live refresh while dragging
+    }
+}
 
-            pin.addEventListener('click', function() {
-                displayPinForm(pin);
-                currentPin = pin;
-            })
+function move(e) {
+    if (!pointers.has(e.pointerId) || !gesture) return;
+    const previous = pointers.get(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-            document.getElementById("pin_name").addEventListener("change", function () {
-                currentPin.dataset.name = this.value;
-            })
+    if (gesture.type === 'pinch' && pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        const distance = Math.hypot(a.x - b.x, a.y - b.y);
+        zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, distance / gesture.distance);
+        gesture.distance = distance;
+        return;
+    }
 
-            document.getElementById("pin_color").addEventListener("change", function () {
-                currentPin.style.color = this.value;
-            })
+    if (Math.hypot(e.clientX - gesture.startX, e.clientY - gesture.startY) > 4) gesture.moved = true;
+    if (!gesture.moved) return;
 
-            document.getElementById("pin-delete").addEventListener("click", function () {
-                post('/api/pin/delete/' + currentPin.dataset.id)
-                    .then(function (response) {
-                        if (response.status === 200) {
-                            currentPin.remove();
-                        } else {
-                            response.json()
-                                .then(response => console.log(response));
-                        }
-                    });
-                hidePinForm();
-            })
+    if (gesture.type === 'drag') {
+        const p = toPercent(e.clientX, e.clientY);
+        gesture.item.style.left = p.x + '%';
+        gesture.item.style.top = p.y + '%';
+    } else if (gesture.type === 'pan') {
+        view.x += e.clientX - previous.x;
+        view.y += e.clientY - previous.y;
+        apply();
+    }
+}
 
-            pinPopup.addEventListener('click', function (e) {
-                if (e.target === pinPopup) {
-                    hidePinForm();
-                }
-            })
+function up(e) {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    const g = gesture;
+    if (pointers.size > 0) return;
+    gesture = null;
+    if (!g || g.type === 'pinch') return;
 
-            document.addEventListener('keydown', function (e) {
-                if (e.key === 'Escape') {
-                    hidePinForm();
-                    hideMapForm();
-                }
-            })
+    const layer = viewport.querySelector('[data-live]');
+    if (g.type === 'drag' && g.moved) {
+        const p = toPercent(e.clientX, e.clientY);
+        run(g.item.dataset.move, { x: p.x.toFixed(2), y: p.y.toFixed(2) }).finally(() => delete layer.dataset.pending);
+        return;
+    }
+    delete layer.dataset.pending;
+    if (g.moved) return;
+
+    // a click
+    if (g.item?.dataset.dialog) {
+        document.getElementById(g.item.dataset.dialog)?.showModal();
+    } else if (pinMode && e.target.closest('.map-stage')) {
+        const p = toPercent(e.clientX, e.clientY);
+        run('/api/map/' + viewport.dataset.map + '/pin', { x: p.x.toFixed(2), y: p.y.toFixed(2) });
+        setPinMode(false);
+    }
+}
+
+function setPinMode(on) {
+    pinMode = on;
+    viewport?.classList.toggle('pin-mode', on);
+    const button = document.querySelector('.pin-mode');
+    button?.setAttribute('aria-pressed', on);
+    button?.classList.toggle('active', on);
+}
+
+document.addEventListener('click', (e) => {
+    if (e.target.closest('.pin-mode')) {
+        setPinMode(!pinMode);
+    }
+    if (e.target.closest('dialog [data-close]')) {
+        e.target.closest('dialog').close();
+    }
+    const zoom = e.target.closest('[data-zoom]');
+    if (zoom && viewport) {
+        const rect = viewport.getBoundingClientRect();
+        if (zoom.dataset.zoom === '0') {
+            view = { scale: 1, x: 0, y: 0 };
+            apply();
+        } else {
+            zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, zoom.dataset.zoom === '1' ? 1.4 : 1 / 1.4);
         }
     }
-}
+});
 
-function saveNewPosition (pin) {
-    post('/api/pin/updatePosition/' + pin.dataset.id + '/' + xOffset + '/' + yOffset)
-        .then(function (response) {
-            if (response.status !== 200) {
-                response.json()
-                    .then(response => console.log(response));
-            }
-        });
-}
-
-function displayPinForm (pin) {
-    pinPopup.style.opacity = '1';
-    pinPopup.style.pointerEvents = 'all';
-    document.querySelector("#pin-popup > form").dataset.id = pin.dataset.id;
-    document.querySelector("#pin-popup > form").setAttribute('action', "/api/pin/update/" + pin.dataset.id);
-    document.getElementById("pin_name").value = pin.dataset.name;
-    document.getElementById("pin_note").value = pin.dataset.note;
-    document.getElementById("pin_color").value = pin.style.color;
-}
-
-function hidePinForm () {
-    pinPopup.style.opacity = '0';
-    pinPopup.style.pointerEvents = 'none';
-}
-
-function displayMapForm () {
-    if (!displayed) {
-        mapPopup.style.display = 'flex';
-        setTimeout(function () {
-            displayed = true;
-        }, 200)
-    }
-}
-
-function hideMapForm () {
-    if (displayed) {
-        mapPopup.style.display = 'none';
-        setTimeout(function () {
-            displayed = false;
-        }, 200)
-    }
-}
-
-function addNewPin () {
-    post('/api/pin/new')
-        .then(function (response) {
-            if (response.status === 200) {
-                response.json()
-                    .then(function (json) {
-                        let newPin = json;
-                        let pinElem = document.createElement('i');
-                        pinElem.classList.add("bi", "bi-geo-alt-fill", "map-pin");
-                        pinElem.draggable = true;
-                        pinElem.id = "pin" + newPin.id;
-                        pinElem.style.left = newPin.x + "%";
-                        pinElem.style.top = newPin.y + "%";
-                        pinElem.dataset.id = newPin.id;
-                        pinElem.dataset.name = "";
-                        pinElem.dataset.note = "";
-                        document.getElementById("map-bg").before(pinElem);
-                        pinElem.addEventListener('dragstart', function () {
-                            pinElem.style.opacity = 0;
-                            setTimeout(function () {
-                                pinElem.style.transition = "0s";
-                            }, 300)
-                        });
-
-                        pinElem.addEventListener('dragend', function () {
-                            pinElem.style.left = xOffset + "%";
-                            pinElem.style.top = yOffset + "%";
-                            saveNewPosition(pinElem);
-                            pinElem.style.opacity = 1;
-                            setTimeout(function () {
-                                pinElem.style.transition = "0.3s";
-                            }, 300)
-                        })
-                        pinElem.addEventListener('click', function() {
-                            displayPinForm(pinElem);
-                            currentPin = pinElem;
-                        })
-                    });
-            } else {
-                response.json()
-                    .then(response => console.log(response));
-            }
-        });
-}
+// Tokens are placed in the middle of what is on screen
+document.addEventListener('submit', (e) => {
+    if (!e.target.closest('.place-token') || !viewport) return;
+    const rect = viewport.getBoundingClientRect();
+    const p = toPercent(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    e.target.querySelector('.view-x').value = p.x.toFixed(2);
+    e.target.querySelector('.view-y').value = p.y.toFixed(2);
+}, true);

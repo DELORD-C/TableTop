@@ -4,7 +4,6 @@ namespace App\Controller;
 
 use App\Entity\ChangeRequest;
 use App\Entity\Player;
-use App\Form\PinType;
 use App\Repository\ChangeRequestRepository;
 use App\Service\PushNotifier;
 use Doctrine\ORM\EntityManagerInterface;
@@ -99,17 +98,6 @@ class PlayerController extends AbstractController
         return $this->render('player/character.html.twig', [
             'form' => $form,
             'pending' => $pending,
-        ]);
-    }
-
-    #[Route('/player/map')]
-    #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
-    function map (): Response
-    {
-        $pinForm = $this->createForm(PinType::class, null, ['attr' => ['class' => 'api-form']]);
-
-        return $this->render('player/map.html.twig', [
-            'pinForm' => $pinForm
         ]);
     }
 }

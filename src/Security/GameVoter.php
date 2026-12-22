@@ -41,7 +41,7 @@ class GameVoter extends Voter
         return $subject === $user
             || $subject instanceof Category
             || $subject instanceof Item
-            || $subject instanceof Pin;
+            || ($subject instanceof Pin && !$subject->isHidden());
     }
 
     private function gameOf(mixed $subject): ?Game

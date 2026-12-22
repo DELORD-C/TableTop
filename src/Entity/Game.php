@@ -19,8 +19,15 @@ class Game
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $notes = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
-    private ?string $map = null;
+    /** @var Collection<int, Map> */
+    #[ORM\OneToMany(mappedBy: 'game', targetEntity: Map::class)]
+    #[ORM\OrderBy(['name' => 'ASC'])]
+    private Collection $maps;
+
+    /** The map players see */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?Map $activeMap = null;
 
     #[ORM\OneToMany(mappedBy: 'game', targetEntity: Player::class, orphanRemoval: true)]
     private Collection $players;
@@ -57,6 +64,7 @@ class Game
     {
         $this->players = new ArrayCollection();
         $this->pins = new ArrayCollection();
+        $this->maps = new ArrayCollection();
         $this->PNJs = new ArrayCollection();
         $this->sounds = new ArrayCollection();
         $this->ambiance = "chill";
@@ -80,14 +88,20 @@ class Game
     }
 
 
-    public function getMap(): ?string
+    /** @return Collection<int, Map> */
+    public function getMaps(): Collection
     {
-        return $this->map;
+        return $this->maps;
     }
 
-    public function setMap(?string $map): self
+    public function getActiveMap(): ?Map
     {
-        $this->map = $map;
+        return $this->activeMap;
+    }
+
+    public function setActiveMap(?Map $map): self
+    {
+        $this->activeMap = $map;
 
         return $this;
     }

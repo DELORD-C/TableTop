@@ -37,6 +37,7 @@ document.addEventListener('click', (e) => {
         return;
     }
     button.disabled = true;
+    button.closest('dialog')?.close();
     run(button.dataset.action, JSON.parse(button.dataset.params || '{}')).finally(() => { button.disabled = false; });
 });
 
@@ -47,6 +48,7 @@ document.addEventListener('submit', (e) => {
     document.activeElement?.blur(); // live.js leaves regions alone while an input has focus
     run(form.getAttribute('action'), new FormData(form, e.submitter));
     form.closest('details')?.removeAttribute('open');
+    form.closest('dialog')?.close();
 });
 
 document.addEventListener('change', (e) => {

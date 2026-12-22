@@ -14,7 +14,8 @@ class MapType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
-            ->add('map', FileType::class)
+            ->add('name', \Symfony\Component\Form\Extension\Core\Type\TextType::class, ['label' => 'Nom', 'required' => false])
+            ->add('map', FileType::class, ['label' => 'Image', 'constraints' => [new \Symfony\Component\Validator\Constraints\Image(maxSize: '20M')]])
             ->add('submit', SubmitType::class, [
                 'label' => 'Uploader',
                 'row_attr' => [

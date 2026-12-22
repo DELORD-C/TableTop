@@ -1,0 +1,161 @@
+// templates/map.html.twig, assets/js/map.js
+
+.map-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding-bottom: .5rem;
+
+  .map-head {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+
+    .bag-tabs { margin: 0; align-items: center; }
+  }
+
+  // same pills as the inventory bags
+  .bag-tabs {
+    display: flex;
+    gap: .5rem;
+    overflow-x: auto;
+
+    a {
+      white-space: nowrap;
+      padding: .3rem .8rem;
+      border-radius: 999px;
+      border: 1px solid $dark1;
+      color: rgba(255, 255, 255, .7);
+      text-decoration: none;
+
+      &.active { background: #FFA52B; border-color: #FFA52B; color: #000; font-weight: 600; }
+    }
+  }
+}
+
+.map-upload {
+  position: relative;
+
+  summary { list-style: none; }
+
+  .map-upload-panel {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 6px);
+    left: 0;
+    width: 300px;
+    padding: 1rem;
+    background: $dark2;
+    border: 1px solid $dark1;
+    border-radius: 8px;
+  }
+}
+
+.map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  margin: .75rem 0;
+
+  .map-name { max-width: 200px; }
+  .place-token { width: auto; }
+  .pin-mode.active { background: #FFA52B; color: #000; }
+}
+
+.map-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 300px;
+  overflow: hidden;
+  background: #111;
+  border-radius: 8px;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+
+  &.pin-mode { cursor: crosshair; }
+}
+
+.map-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  transform-origin: 0 0;
+  --zoom: 1;
+
+  > img {
+    display: block;
+    width: 100%;
+    pointer-events: none;
+  }
+}
+
+.map-layer {
+  position: absolute;
+  inset: 0;
+}
+
+// Markers keep their screen size whatever the zoom
+.map-pin, .map-token {
+  position: absolute;
+  transform: translate(-50%, -100%) scale(calc(1 / var(--zoom)));
+  transform-origin: 50% 100%;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  span {
+    font-size: .75rem;
+    white-space: nowrap;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, .65);
+  }
+
+  &.is-hidden { opacity: .45; }
+  &[data-move] { cursor: move; }
+}
+
+.map-pin {
+  .bi {
+    font-size: 1.8rem;
+    line-height: 1;
+    color: var(--pin, #FFA52B);
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .7));
+  }
+}
+
+.map-token {
+  transform: translate(-50%, -50%) scale(calc(1 / var(--zoom)));
+  transform-origin: 50% 50%;
+
+  img {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, .5);
+    border: 2px solid rgba(255, 255, 255, .7);
+  }
+
+  &.is-me img { border-color: #FFA52B; }
+}
+
+.map-dialog {
+  width: min(380px, 92vw);
+  background: $dark2;
+  color: #fff;
+  border: 1px solid $dark1;
+  border-radius: 10px;
+  padding: 1rem;
+
+  &::backdrop { background: rgba(0, 0, 0, .5); }
+}

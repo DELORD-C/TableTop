@@ -3,10 +3,8 @@
 namespace App\Controller;
 
 use App\Entity\Game;
-use App\Entity\Pin;
 use App\Entity\Player;
 use App\Entity\PNJ;
-use App\Form\PinType;
 use App\Repository\MusicRepository;
 use App\Security\GameVoter;
 use Doctrine\ORM\EntityManagerInterface;
@@ -72,57 +70,6 @@ class ApiController extends AbstractController
         $em->flush();
 
         return $this->json($value);
-    }
-
-    #[Route('/pin/new', methods: ['POST'])]
-    public function newPin(EntityManagerInterface $em): JsonResponse
-    {
-        $pin = new Pin();
-        $pin->setGame($this->game());
-        $em->persist($pin);
-        $em->flush();
-        return $this->json($pin);
-    }
-
-    #[Route('/pin/update/{pin}', methods: ['POST'])]
-    #[IsGranted(GameVoter::EDIT, 'pin')]
-    public function updatePin(Pin $pin, Request $request, EntityManagerInterface $em): JsonResponse
-    {
-        $form = $this->createForm(PinType::class, $pin);
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            $em->flush();
-            return $this->json(true);
-        }
-
-        return $this->json(false);
-    }
-
-    #[Route('/pin/updatePosition/{pin}/{x}/{y}', methods: ['POST'])]
-    #[IsGranted(GameVoter::EDIT, 'pin')]
-    public function updatePinPosition(Pin $pin, float $x, float $y, EntityManagerInterface $em): JsonResponse
-    {
-        $pin->setX($x);
-        $pin->setY($y);
-        $em->flush();
-        return $this->json(true);
-    }
-
-    #[Route('/pin/delete/{pin}', methods: ['POST'])]
-    #[IsGranted(GameVoter::EDIT, 'pin')]
-    public function deletePin(Pin $pin, EntityManagerInterface $em): JsonResponse
-    {
-        $em->remove($pin);
-        $em->flush();
-        return $this->json(true);
-    }
-
-    #[Route('/pin/{pin}', methods: ['GET'])]
-    #[IsGranted(GameVoter::VIEW, 'pin')]
-    public function pin(Pin $pin): JsonResponse
-    {
-        return $this->json($pin);
     }
 
     #[Route('/playlists', methods: ['GET'])]

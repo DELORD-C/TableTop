@@ -23,7 +23,7 @@
                             <div class="sb-nav-link-icon"><i class="bi bi-file-earmark-text-fill"></i></div>
                             Notes
                         </a>
-                        <a class="nav-link{% if app.request.get('_route') == 'app_player_map' %} active{% endif %}" href="{{ path('app_player_map') }}">
+                        <a class="nav-link{% if app.request.get('_route') == 'app_game_map' %} active{% endif %}" href="{{ path('app_game_map') }}">
                             <div class="sb-nav-link-icon"><i class="bi bi-map-fill"></i></div>
                             Map
                         </a>
@@ -72,7 +72,7 @@
             {route: 'app_game_fight', icon: 'shield-fill', label: 'Combat'},
             {route: 'app_player_character', icon: 'person-fill', label: 'Perso'},
             {route: 'app_game_inventory', icon: 'handbag-fill', label: 'Sac'},
-            {route: 'app_player_map', icon: 'map-fill', label: 'Map'},
+            {route: 'app_game_map', icon: 'map-fill', label: 'Map'},
             {route: 'app_game_notes', icon: 'file-earmark-text-fill', label: 'Notes'}
         ] %}
             <a href="{{ path(tab.route) }}" class="{{ route == tab.route ? 'active' }}" {{ route == tab.route ? 'aria-current="page"' }}>

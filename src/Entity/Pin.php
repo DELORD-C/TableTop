@@ -31,7 +31,13 @@ class Pin implements GameAwareInterface
     private ?Game $game = null;
 
     #[ORM\Column]
-    private ?bool $team = null;
+    /** Only the MJ sees it */
+    private bool $hidden = false;
+
+    #[ORM\ManyToOne(inversedBy: 'pins')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    #[\Symfony\Component\Serializer\Attribute\Ignore]
+    private ?Map $map = null;
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $color = null;
@@ -39,7 +45,6 @@ class Pin implements GameAwareInterface
     function __construct () {
         $this->x = 50;
         $this->y = 50;
-        $this->team = false;
     }
 
     public function getId(): ?int
@@ -108,18 +113,6 @@ class Pin implements GameAwareInterface
         return $this;
     }
 
-    public function isTeam(): ?bool
-    {
-        return $this->team;
-    }
-
-    public function setTeam(bool $team): static
-    {
-        $this->team = $team;
-
-        return $this;
-    }
-
     public function getColor(): ?string
     {
         return $this->color;
@@ -129,6 +122,29 @@ class Pin implements GameAwareInterface
     {
         $this->color = $color;
 
+        return $this;
+    }
+
+    public function isHidden(): bool
+    {
+        return $this->hidden;
+    }
+
+    public function setHidden(bool $hidden): static
+    {
+        $this->hidden = $hidden;
+        return $this;
+    }
+
+    public function getMap(): ?Map
+    {
+        return $this->map;
+    }
+
+    public function setMap(Map $map): static
+    {
+        $this->map = $map;
+        $this->game = $map->getGame();
         return $this;
     }
 }
