@@ -1,0 +1,14 @@
+set :application, "tabletop"
+set :repo_url, "git@github-confrerie:DELORD-C/TableTop.git"
+
+set :ssh_options, auth_methods: %w(publickey)
+
+set :deploy_config_path, "deploy.rb"
+set :stage_config_path, "stages"
+
+require "capistrano/setup"
+require "capistrano/deploy"
+require "capistrano/scm/git"
+install_plugin Capistrano::SCM::Git
+
+Dir.glob("tasks/*.rb").sort.each { |r| import r }

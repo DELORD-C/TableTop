@@ -32,3 +32,4 @@ yarn-error.log
 ###< symfony/webpack-encore-bundle ###
 /.idea/
 app.db
+/capistrano/log/

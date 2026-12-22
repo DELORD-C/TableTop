@@ -1,0 +1,108 @@
+name: Deploy
+
+on:
+  push:
+    branches: [staging, production]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      rollback:
+        description: "Roll back instead of deploying"
+        type: boolean
+        default: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: yes
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      APP_ENV: test
+      DATABASE_URL: "mysql://root@127.0.0.1:3306/tabletop?serverVersion=8.4&charset=utf8mb4"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: composer install --prefer-dist --no-progress
+      # Functional tests render pages that read Encore's entrypoints.json.
+      - run: npm ci && npm run build
+      - run: php bin/console doctrine:database:create --if-not-exists
+      - run: php bin/console doctrine:schema:create
+      - run: vendor/bin/phpunit
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      # The server only has Node 10: build the assets here, Capistrano uploads them.
+      # vendor/ is needed for the @symfony/ux-turbo file: dependency.
+      - name: Build assets
+        if: ${{ github.event.inputs.rollback != 'true' }}
+        run: |
+          composer install --no-dev --no-scripts --prefer-dist --no-progress
+          npm ci
+          npm run build
+          tar czf capistrano/assets.tgz public/build public/assets public/pwa public/manifest.json public/sw.js
+          tar czf capistrano/tokens.tgz -C public/uploads .
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+          working-directory: capistrano
+
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DEPLOY_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          # Pinned host keys, same server as soma / ez-fish. Refresh with:
+          # ssh-keyscan -t ed25519,rsa ssh.cluster129.hosting.ovh.net
+          cat >> ~/.ssh/known_hosts <<'KNOWN_HOSTS'
+          ssh.cluster129.hosting.ovh.net,5.135.48.85 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPHzGPnvg+XUpaMELjQ4AIj/6pkjvvHYCUxDVpcdaC8T
+          ssh.cluster129.hosting.ovh.net,5.135.48.85 ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQDNRHIUr16MAqfE7FCijkY+M0PJYmgtjuraB2qE4F1f3SVcTuJyB/4YZpkX6CN0vl8rzP5Mo+c2/jT33afewvhqkgZgGR5J1FwU+yJXqR8CKLO0BW++3Av4azcc0a/5E6H/eXu6dJga1Suw9FF0/K7Wa2ENxMjvKKj0OnXgmwxt/N2jHldZslg2srYYQ14roO0Kyy72nJ84mBnocHBxY/xxch7zERQY8su3YH9YclmS3bCWnr8e+rCZSLRGuu29CeqeOLdd0cWq5GimMTWUv7SxJ5Mrrf7bzKM9VgnF5h9hLxKZZxRSP0H7iHUCFo35TtROjMvADjuxOyzgiOX8xuXrUrDCd4Air+D/AG0+xdRUF1P2x2Tt1pgMooPGqETCzLV/RXIKanCDhaFqPp9OnjneIq7GNKh0qiWXK0OxLu30p0DZWluk4kLOVCv8vMmFRv7e3uBCB/w13l7eloTnbY1qZHkOTym30BbN5HHXovl31aLqMB5fUSXdDvEx6g9cPH9ofAx/DY6EJ3i8xa7lSnu27zzWh9RNc1cKBEs4QldzH9ZGn2yHrY3DL1ZDqSG9+4sMoaStKC/cJyWjivyQJoXUMznndkRCdFXTx6WdaqzHVwWpqIqQXNDv3fcIZCf3hWH+3gTOkF3SoCoWGZY1vmihVRRh3ob5dSyPTeP1sdfEoQ==
+          KNOWN_HOSTS
+
+      - name: Determine stage
+        id: stage
+        run: |
+          if [ "${{ github.ref }}" = "refs/heads/staging" ]; then
+            echo "name=staging" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=production" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy
+        if: ${{ github.event.inputs.rollback != 'true' }}
+        working-directory: capistrano
+        run: bundle exec cap ${{ steps.stage.outputs.name }} deploy
+
+      - name: Rollback
+        if: ${{ github.event.inputs.rollback == 'true' }}
+        working-directory: capistrano
+        run: bundle exec cap ${{ steps.stage.outputs.name }} tabletop:rollback
