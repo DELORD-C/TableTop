@@ -3,12 +3,11 @@
 namespace App\Security;
 
 use App\Entity\Game;
+use App\Entity\GameAwareInterface;
 use App\Entity\Inventory\Category;
 use App\Entity\Inventory\Item;
 use App\Entity\Pin;
 use App\Entity\Player;
-use App\Entity\PNJ;
-use App\Entity\Sound;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
@@ -49,9 +48,7 @@ class GameVoter extends Voter
     {
         return match (true) {
             $subject instanceof Game => $subject,
-            $subject instanceof Player, $subject instanceof PNJ, $subject instanceof Pin, $subject instanceof Sound => $subject->getGame(),
-            $subject instanceof Category => $subject->getInventory()?->getGame(),
-            $subject instanceof Item => $subject->getCategory()?->getInventory()?->getGame(),
+            $subject instanceof GameAwareInterface => $subject->getGame(),
             default => null,
         };
     }

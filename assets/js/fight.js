@@ -12,22 +12,26 @@ window.addEventListener('keydown', (e) => {
     }
 });
 
+// Card buttons are delegated: live refresh (assets/js/live.js) replaces the cards.
+document.addEventListener('click', (e) => {
+    const toggle = e.target.closest('.fight-toggle');
+    const playBtn = e.target.closest('.fight-play');
+    if (toggle) toggleFight(toggle.closest('.entity-card'));
+    if (playBtn) play(playBtn.closest('.entity-card'));
+});
+
+// A refreshed timeline comes in server order: keep the order the MJ arranged by hand.
+// ponytail: manual order lives in the DOM only, lot 3 persists it on the encounter.
+document.addEventListener('live:replaced', (e) => {
+    if (e.target.id !== 'timeline') return;
+    const previous = [...e.detail.previous.children].map(card => card.getAttribute('type') + card.id);
+    const known = [...e.target.children].filter(card => previous.includes(card.getAttribute('type') + card.id));
+    known.sort((a, b) => previous.indexOf(a.getAttribute('type') + a.id) - previous.indexOf(b.getAttribute('type') + b.id));
+    e.target.prepend(...known);
+    initTimeline(e.target);
+});
+
 function startFight() {
-    let fightBtns= document.querySelectorAll(".fight-toggle");
-    let playBtns = document.querySelectorAll(".fight-play");
-
-    for (let fightBtn of fightBtns) {
-        fightBtn.addEventListener('click', function () {
-            toggleFight(fightBtn.closest('.entity-card'));
-        })
-    }
-
-    for (let playBtn of playBtns) {
-        playBtn.addEventListener('click', function () {
-            play(playBtn.closest('.entity-card'));
-        })
-    }
-
     if (document.querySelector(".next-turn")) {
         document.querySelector(".next-turn").addEventListener("click", nextTurn);
     }
@@ -36,21 +40,24 @@ function startFight() {
         document.querySelector(".sort-btn").addEventListener("click", sortTimeline);
     }
 
-    //Init sortableJs
     let timeline = document.getElementById("timeline");
     if (timeline) {
-        Sortable.create(timeline, {
-            group: {
-                name: 'timeline',
-                pull: true,
-                sort: true,
-                direction: 'horizontal'
-            },
-            animation: 100
-        });
-
+        initTimeline(timeline);
         sortTimeline();
     }
+}
+
+function initTimeline(timeline) {
+    if (!document.querySelector('.next-turn')) return; // players can't reorder
+    Sortable.create(timeline, {
+        group: {
+            name: 'timeline',
+            pull: true,
+            sort: true,
+            direction: 'horizontal'
+        },
+        animation: 100
+    });
 }
 
 function toggleFight(entityCard) {

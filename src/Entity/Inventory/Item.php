@@ -2,12 +2,15 @@
 
 namespace App\Entity\Inventory;
 
+use App\Entity\Game;
+use App\Entity\GameAwareInterface;
 use App\Repository\Inventory\ItemRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Attribute\Ignore;
 
 #[ORM\Entity(repositoryClass: ItemRepository::class)]
-class Item
+class Item implements GameAwareInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -71,6 +74,12 @@ class Item
         $this->description = $description;
 
         return $this;
+    }
+
+    #[Ignore]
+    public function getGame(): ?Game
+    {
+        return $this->category?->getGame();
     }
 
     public function getCategory(): ?Category

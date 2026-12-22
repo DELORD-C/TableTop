@@ -7,7 +7,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Ignore;
 
 #[ORM\Entity(repositoryClass: PinRepository::class)]
-class Pin
+class Pin implements GameAwareInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]

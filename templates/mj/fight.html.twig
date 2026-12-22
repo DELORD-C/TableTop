@@ -11,7 +11,7 @@
                         Joueurs
                     </div>
                     <div class="card-body entity-container player-container">
-                        <div class="row overflow-x entity-list">
+                        <div class="row overflow-x entity-list" data-live="players">
                             {% for player in players %}
                                 {% if 'ROLE_MJ' not in player.roles and not player.isFighting %}
                                     {% include 'includes/_player-card.html.twig' with { player: player} %}
@@ -29,7 +29,7 @@
                         PNJs
                     </div>
                     <div class="card-body entity-container pnj-container">
-                        <div class="row overflow-x entity-list">
+                        <div class="row overflow-x entity-list" data-live="pnjs">
                             {% for pnj in pnjs %}
                                 {% if not pnj.isFighting %}
                                     {% include 'includes/_pnj-card.html.twig' with { pnj: pnj} %}
@@ -50,7 +50,7 @@
                         Timeline
                     </div>
                     <div class="card-body entity-container fight-container">
-                        <div class="row overflow-x entity-list" id="timeline">
+                        <div class="row overflow-x entity-list" id="timeline" data-live="timeline">
                             {% for player in players %}
                                 {% if 'ROLE_MJ' not in player.roles and player.isFighting %}
                                     {% include 'includes/_player-card.html.twig' with { player: player} %}

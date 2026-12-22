@@ -6,7 +6,7 @@ use App\Repository\SoundRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: SoundRepository::class)]
-class Sound
+class Sound implements GameAwareInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]

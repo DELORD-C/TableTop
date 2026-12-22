@@ -32,6 +32,13 @@ class ApiController extends AbstractController
 {
     private const STATS = ['PV', 'PC', 'PM'];
 
+    /** Polled by assets/js/live.js: a different number means something changed in the game. */
+    #[Route('/version', methods: ['GET'])]
+    public function version(): JsonResponse
+    {
+        return $this->json($this->game()->getVersion());
+    }
+
     #[Route('/game', methods: ['GET'])]
     public function getGame(): JsonResponse
     {

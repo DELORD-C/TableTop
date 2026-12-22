@@ -14,7 +14,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 
 #[ORM\Entity(repositoryClass: PlayerRepository::class)]
 #[UniqueEntity(fields: ['username'], message: 'Ce nom d\'utilisateur est déjà pris.')]
-class Player implements UserInterface, PasswordAuthenticatedUserInterface
+class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameAwareInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]

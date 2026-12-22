@@ -8,7 +8,7 @@ use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Ignore;
 
 #[ORM\Entity(repositoryClass: PNJRepository::class)]
-class PNJ
+class PNJ implements GameAwareInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]

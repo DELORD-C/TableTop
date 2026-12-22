@@ -43,6 +43,10 @@ class Game
     #[ORM\Column(length: 255)]
     private ?string $ambiance = null;
 
+    /** Bumped by GameVersionListener on every change, polled by assets/js/live.js. */
+    #[ORM\Column(options: ['default' => 0])]
+    private int $version = 0;
+
     /**
      * @var Collection<int, Sound>
      */
@@ -217,6 +221,11 @@ class Game
         $this->inventory = $inventory;
 
         return $this;
+    }
+
+    public function getVersion(): int
+    {
+        return $this->version;
     }
 
     public function getAmbiance(): ?string

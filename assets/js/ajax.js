@@ -1,156 +1,99 @@
 import { post } from './api';
 
-let inputs, forms, timeout, updateButtons, gold, newCategoryBtn, newCategoryInput, goldInt, formInt;
+let timeout, newCategoryInput;
 
-document.addEventListener('turbo:load', function () {
-    initAjax();
-});
+document.addEventListener('turbo:load', initAjax);
+
 function initAjax() {
-    inputs = document.querySelectorAll(".api-form input, .api-form select, .api-form textarea");
-    forms = document.querySelectorAll('form.api-form');
-    gold = document.getElementById("gold");
-    newCategoryBtn = document.getElementById("newCategoryBtn");
-    newCategoryInput = document.getElementById("newCategory");
-    for (let input of inputs) {
-        input.addEventListener('keydown', function () {
-            clearTimeout(timeout);
-            timeout = setTimeout(function() {
-                if (input.value.length > 0) {
-                    sendForm(input.form);
-                }
-            }, 100);
-        });
-        input.addEventListener('change', function () {
-            clearTimeout(timeout);
-            timeout = setTimeout(function() {
-                if (input.value.length > 0) {
-                    sendForm(input.form);
-                }
-            }, 100  );
-        });
-    }
-
-    clearInterval(formInt);
-    if (forms.length > 0) {
-        formInt = setInterval(function () {
-            for (let form of forms) {
-                let updatePath = form.getAttribute('update');
-                if (updatePath) {
-                    fetch('/api/' + updatePath)
-                        .then(function (response) {
-                            if (response.status === 200) {
-                                response.json()
-                                    .then(response => updateFormInputs(form, response));
-                            }
-                            else {
-                                response.json()
-                                    .then(response => console.log(response));
-                            }
-                        });
-                }
-            }
-        }, 1000)
+    for (let input of document.querySelectorAll(".api-form input, .api-form select, .api-form textarea")) {
+        for (const type of ['keydown', 'change']) {
+            input.addEventListener(type, function () {
+                clearTimeout(timeout);
+                timeout = setTimeout(function () {
+                    if (input.value.length > 0) {
+                        sendForm(input.form);
+                    }
+                }, 100);
+            });
+        }
     }
 
     let pnjSearch = document.getElementById("pnj-search");
-
     if (pnjSearch) {
         pnjSearch.addEventListener("input", filterPnjs);
     }
 
-    newCategoryBtn = document.getElementById("newCategoryBtn");
+    let newCategoryBtn = document.getElementById("newCategoryBtn");
     newCategoryInput = document.getElementById("newCategory");
-
     if (newCategoryBtn) {
         newCategoryBtn.addEventListener('click', newCategory);
         newCategoryInput.addEventListener('keypress', (e) => {
-            if(e.key === 'Enter') {
+            if (e.key === 'Enter') {
                 newCategory();
             }
         })
     }
 
-    updateButtons = document.querySelectorAll(".updatable-object button");
-
-    if (updateButtons.length > 0) {
-        for (let button of updateButtons) {
-            button.addEventListener("click", function () {
-                let container = this.parentElement,
-                    btn = this,
-                    op,
-                    max = parseInt(container.getAttribute('max')),
-                    span = container.querySelector('span'),
-                    actual = parseInt(span.innerHTML);
-
-                if (btn.innerHTML === '+') {
-                    op = 1;
-                } else {
-                    op = -1;
-                }
-
-                if ((op === 1 && actual < max) || (op === -1 && actual > 0)) {
-                    // Clicks are batched per stat, then sent as one delta.
-                    clearTimeout(container.updateTimeout);
-                    container.delta = (container.delta || 0) + op;
-
-                    let percent = 100 - Math.round((actual + op) * 100 / max);
-
-                    if (percent > 100) {
-                        percent = 100;
-                    }
-
-                    container.querySelector('.mask').style.height = percent + '%';
-
-                    span.innerHTML = (actual + op).toString();
-
-                    container.updateTimeout = setTimeout(function () {
-                        const delta = container.delta;
-                        container.delta = 0;
-                        post('/api/stat/' + container.getAttribute('type').toLowerCase() + '/' + container.getAttribute('id') + '/' + container.getAttribute('stat') + '/' + delta)
-                            .then(function (response) {
-                                if (response.status === 200) {
-                                    response.json()
-                                        .then(function (response) {
-                                            span.textContent = response;
-                                        });
-                                } else {
-                                    response.json()
-                                        .then(response => console.log(response));
-                                }
-                            });
-                    }, 300);
-                }
-            });
-        }
-    }
-
-    gold = document.getElementById("gold");
-    clearInterval(goldInt)
+    let gold = document.getElementById("gold");
     if (gold) {
-        gold.addEventListener('keydown', () => {
+        gold.addEventListener('input', () => {
             clearTimeout(timeout);
-            timeout = setTimeout(function() {
+            timeout = setTimeout(function () {
                 updateGold(gold.value);
-            }, 100);
+            }, 300);
         })
-
-        goldInt = setInterval(function () {
-            fetch('/api/gold/get')
-                .then(function (response) {
-                    if (response.status === 200) {
-                        response.json()
-                            .then(function (value) {
-                                gold.value = value;
-                            });
-                    }
-                    else {
-                        response.json()
-                            .then(response => console.log(response));
-                    }
-                });
-        }, 1000)
     }
 }
+
+// Something changed in the game (assets/js/live.js): refresh forms and gold, except the field being edited.
+document.addEventListener('game:changed', function () {
+    for (let form of document.querySelectorAll('form.api-form[update]')) {
+        fetch('/api/' + form.getAttribute('update'))
+            .then(response => response.ok ? response.json() : null)
+            .then(data => data && updateFormInputs(form, data));
+    }
+
+    let gold = document.getElementById("gold");
+    if (gold && gold !== document.activeElement) {
+        fetch('/api/gold/get')
+            .then(response => response.ok ? response.json() : null)
+            .then(value => { if (value !== null) gold.value = value; });
+    }
+
+    filterPnjs();
+});
+
+// Resource +/- buttons (PV/PC/PM). Delegated so cards replaced by live refresh keep working.
+// Clicks are batched per stat and sent as one delta; [data-pending] keeps live.js from replacing the card meanwhile.
+document.addEventListener('click', function (e) {
+    const btn = e.target.closest('.stat-controls > button');
+    if (!btn) return;
+
+    const container = btn.parentElement,
+        op = btn.textContent.trim() === '+' ? 1 : -1,
+        max = parseInt(container.getAttribute('max')),
+        span = container.querySelector('span'),
+        actual = parseInt(span.textContent);
+
+    if (!((op === 1 && actual < max) || (op === -1 && actual > 0))) return;
+
+    clearTimeout(container.updateTimeout);
+    container.delta = (container.delta || 0) + op;
+    container.dataset.pending = '';
+    container.querySelector('.mask').style.height = Math.min(100, 100 - Math.round((actual + op) * 100 / max)) + '%';
+    span.textContent = actual + op;
+
+    container.updateTimeout = setTimeout(function () {
+        const delta = container.delta;
+        container.delta = 0;
+        post('/api/stat/' + container.getAttribute('type').toLowerCase() + '/' + container.getAttribute('id') + '/' + container.getAttribute('stat') + '/' + delta)
+            .then(response => response.ok ? response.json() : Promise.reject(response))
+            .then(value => { span.textContent = value; })
+            .catch(fail)
+            .finally(() => { if (!container.delta) delete container.dataset.pending; });
+    }, 300);
+});
+
 
 document.addEventListener("click", function(e){
     let deleteCategoryBtn = e.target.closest(".deleteCategoryBtn");
@@ -264,6 +207,7 @@ function updateFormInputs(form, data) {
 
 function filterPnjs () {
     const pnjSearch = document.getElementById("pnj-search");
+    if (!pnjSearch) return;
     for (let pnj of document.getElementsByClassName("pnj-card")) {
         if (pnj.querySelector('h6').textContent.toLowerCase().includes(pnjSearch.value.toLowerCase()) || pnjSearch.value === '') {
             pnj.classList.remove('hidden');

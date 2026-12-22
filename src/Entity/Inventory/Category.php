@@ -3,14 +3,16 @@
 namespace App\Entity\Inventory;
 
 use App\Entity\Game;
+use App\Entity\GameAwareInterface;
 use App\Entity\Inventory;
 use App\Repository\Inventory\CategoryRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Attribute\Ignore;
 
 #[ORM\Entity(repositoryClass: CategoryRepository::class)]
-class Category
+class Category implements GameAwareInterface
 {
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -78,6 +80,12 @@ class Category
         }
 
         return $this;
+    }
+
+    #[Ignore]
+    public function getGame(): ?Game
+    {
+        return $this->inventory?->getGame();
     }
 
     public function getInventory(): ?Inventory
