@@ -86,4 +86,22 @@ class TableFlowTest extends TableTestCase
         $this->post('/api/roll', ['formula' => '1d100', 'stat' => 'speed'], $token);
         self::assertResponseStatusCodeSame(422);
     }
+
+    public function testMjEditsMaximaDirectlyFromTheSharedSheet(): void
+    {
+        $token = $this->as($this->mj);
+        $crawler = $this->client->request('GET', '/mj/player/edit/' . $this->alice->getId());
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-stat]')); // tests roll for the logged-in user: player side only
+
+        $form = $crawler->filter('form.character-form')->form();
+        $form['player_edit[PVM]'] = 42;
+        $this->client->submit($form);
+        self::assertResponseIsSuccessful();
+        $this->em->clear();
+        self::assertSame(42, $this->em->find(\App\Entity\Player::class, $this->alice->getId())->getPVM());
+
+        $this->as($this->alice);
+        self::assertCount(4, $this->client->request('GET', '/character')->filter('[data-stat]'));
+    }
 }

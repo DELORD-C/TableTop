@@ -68,23 +68,27 @@ class PlayerController extends AbstractController
 
     #[Route('/edit/{player}')]
     #[IsGranted(GameVoter::EDIT, 'player')]
-    function edit (Player $player, EntityManagerInterface $em, Request $request): RedirectResponse|Response
+    function edit (Player $player, EntityManagerInterface $em, Request $request): Response
     {
         $form = $this->createForm(PlayerEditType::class, $player, ['attr' => [
-            'class' => 'api-form',
+            'class' => 'api-form character-form',
             'update' => 'player/' . $player->getId()
         ]]);
 
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid()) {
-            $player = $form->getData();
-            $em->persist($player);
+        // autosave (assets/js/ajax.js): the MJ changes maxima and level directly, no request to validate
+        if ($form->isSubmitted()) {
+            if (!$form->isValid()) {
+                return $this->json(['errors' => (string) $form->getErrors(true)], 422);
+            }
             $em->flush();
+            return $this->json(true);
         }
 
         return $this->render('mj/player/edit.html.twig', [
-            'form' => $form->createView()
+            'form' => $form,
+            'player' => $player,
         ]);
     }
 

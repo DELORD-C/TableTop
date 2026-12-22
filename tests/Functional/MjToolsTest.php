@@ -54,4 +54,19 @@ class MjToolsTest extends TableTestCase
         $this->client->request('GET', '/mj/export');
         self::assertResponseStatusCodeSame(403);
     }
+
+    public function testDuplicatedPnjGetsTheNextFreeNumber(): void
+    {
+        $wolf = (new \App\Entity\PNJ())->setName('Loup')->setGame($this->game);
+        $this->em->persist($wolf);
+        $this->em->persist((new \App\Entity\PNJ())->setName('Loup 2')->setGame($this->game));
+        $this->em->flush();
+        $token = $this->as($this->mj);
+
+        $this->client->request('POST', '/mj/pnj/duplicate/' . $wolf->getId(), ['_token' => $token]);
+        $this->client->request('POST', '/mj/pnj/duplicate/' . $wolf->getId(), ['_token' => $token]);
+
+        $names = array_map(fn ($p) => $p->getName(), static::getContainer()->get(\App\Repository\PNJRepository::class)->findBy(['game' => $this->game->getId()], ['name' => 'ASC']));
+        self::assertSame(['Loup', 'Loup 2', 'Loup 3', 'Loup 4'], $names);
+    }
 }

@@ -88,10 +88,14 @@ class PNJController extends AbstractController
     #[Route('/duplicate/{pnj}', methods: ['POST'])]
     #[IsCsrfTokenValid('api')]
     #[IsGranted(GameVoter::EDIT, 'pnj')]
-    function duplicate(PNJ $pnj, EntityManagerInterface $em): RedirectResponse
+    function duplicate(PNJ $pnj, EntityManagerInterface $em, PNJRepository $pnjs): RedirectResponse
     {
+        // "Loup" / "Loup 2" -> first free "Loup N" in the game
+        $base = preg_replace('/(-bis)+$| \d+$/', '', $pnj->getName());
+        $taken = array_map(fn (PNJ $p) => $p->getName(), $pnjs->findBy(['game' => $pnj->getGame()]));
+        for ($n = 2; \in_array("$base $n", $taken, true); ++$n);
         $newPnj = clone $pnj;
-        $newPnj->setName($pnj->getName() . '-bis');
+        $newPnj->setName("$base $n");
         $em->persist($newPnj);
         $em->flush();
 

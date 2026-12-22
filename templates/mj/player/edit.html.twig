@@ -1,8 +1,8 @@
 {% extends 'mj.html.twig' %}
 
 {% block main %}
-    <div class="container-fluid px-4 d-flex align-items-center flex-column">
-        <h1>Modifier un joueur</h1>
-        {{ form(form) }}
+    <div class="container-fluid px-4 sheet">
+        <h1><a href="{{ path('app_mj_player_list') }}" class="text-secondary" aria-label="Retour aux joueurs"><i class="bi bi-arrow-left"></i></a> {{ player.username }} {{ player.name }}</h1>
+        {% include 'includes/_sheet.html.twig' with {p: player, pending: {}, mj: true} %}
     </div>
 {% endblock %}
