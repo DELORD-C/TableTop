@@ -38,10 +38,10 @@ class GameExtension extends AbstractExtension
                 $me = $this->security->getUser();
                 $players = array_filter($me->getGame()->getPlayers()->toArray(), fn ($p) => $p !== $me);
                 $isMj = fn ($p) => \in_array('ROLE_MJ', $p->getRoles(), true);
-                usort($players, fn ($a, $b) => [!$isMj($a), $a->getName() ?? $a->getUsername()] <=> [!$isMj($b), $b->getName() ?? $b->getUsername()]);
+                usort($players, fn ($a, $b) => [!$isMj($a), $a->getUsername()] <=> [!$isMj($b), $b->getUsername()]);
                 return array_map(fn ($p) => [
                     'id' => $p->getId(),
-                    'name' => $isMj($p) ? 'MJ' : ($p->getName() ?: $p->getUsername()),
+                    'name' => $isMj($p) ? 'MJ' : $p->getUsername(),
                     'mj' => $isMj($p),
                     'avatar' => $p->getToken()?->getImage(),
                 ], $players);

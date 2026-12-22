@@ -183,6 +183,6 @@ class ChatController extends AbstractController
 
     private function name(Player $player): string
     {
-        return $this->isMj($player) ? 'MJ' : ($player->getName() ?: $player->getUsername());
+        return $this->isMj($player) ? 'MJ' : $player->getUsername();
     }
 }
