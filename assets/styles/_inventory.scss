@@ -224,6 +224,7 @@
     border-top: 1px solid rgba($line, .6);
 
     &:first-child { border-top: 0; }
+    &.is-pending { grid-template-columns: 22px 1fr auto auto; } // hint + withdraw
     &:hover { background: rgba($raised, .5); }
     &:hover .handle { opacity: 1; }
     &.is-filtered { display: none; }
@@ -289,6 +290,8 @@
 
       &:hover { background: $raised; color: $parchment; }
       &:disabled { opacity: .4; }
+      &.danger { font-size: .9rem; }
+      &.danger:hover { color: $hp; }
     }
 
     output {

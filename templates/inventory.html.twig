@@ -83,9 +83,14 @@
                                 </button>
                                 {% if item.pending %}
                                     <span class="pending-hint"><i class="bi bi-hourglass-split"></i> {{ itemRequest.value ?? 1 }} en attente</span>
+                                    <button class="btn-icon danger" data-action="/api/item/{{ item.id }}/delete" data-undo="{{ item.name }} retiré" aria-label="Retirer {{ item.name }}"><i class="bi bi-trash3"></i></button>
                                 {% else %}
                                     <div class="stepper">
-                                        <button data-action="/api/item/{{ item.id }}/update" data-params='{"delta":-1}' aria-label="Un {{ item.name }} de moins"><i class="bi bi-dash"></i></button>
+                                        {% if item.count <= 1 %}{# the last one: minus becomes delete #}
+                                            <button class="danger" data-action="/api/item/{{ item.id }}/delete" data-undo="{{ item.name }} supprimé" aria-label="Supprimer {{ item.name }}"><i class="bi bi-trash3"></i></button>
+                                        {% else %}
+                                            <button data-action="/api/item/{{ item.id }}/update" data-params='{"delta":-1}' aria-label="Un {{ item.name }} de moins"><i class="bi bi-dash"></i></button>
+                                        {% endif %}
                                         <output aria-label="Quantité">{{ item.count }}</output>
                                         <button data-action="/api/item/{{ item.id }}/update" data-params='{"delta":1}' aria-label="Un {{ item.name }} de plus"><i class="bi bi-plus"></i></button>
                                     </div>
