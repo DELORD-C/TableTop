@@ -21,10 +21,10 @@
             {{ form_widget(form.list) }}
         {{ form_end(form) }}
 
-        <div class="row g-3">
+        <div class="music-columns">
             {% for list, musics in lists %}
                 {% set label = constant('App\\Entity\\Music::LISTS')[list] %}
-                <section class="col-lg music-list" data-list="{{ list }}" aria-label="{{ label }}">
+                <section class="music-list" data-list="{{ list }}" aria-label="{{ label }}">
                     <header>
                         <i class="bi bi-{{ icons[list] }}"></i>
                         <h2>{{ label }}</h2>
