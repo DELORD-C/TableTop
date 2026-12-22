@@ -8,8 +8,9 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: MusicRepository::class)]
 class Music
 {
-    /** list value => label; the keys are the ambiances of Game and of /api/playlists */
-    public const LISTS = [0 => 'Chill', 1 => 'Suspense', 2 => 'Combat'];
+    /** list value => label; 0-2 are the ambiances of Game, played in a loop. Spéciales are only played by hand (player's ★ menu). */
+    public const LISTS = [0 => 'Chill', 1 => 'Suspense', 2 => 'Combat', self::SPECIAL => 'Spéciales'];
+    public const SPECIAL = 3;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

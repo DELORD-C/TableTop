@@ -156,6 +156,9 @@ class MjCrudTest extends TableTestCase
         self::assertSame(['name' => 'Le grand frisson', 'list' => 2], json_decode($this->client->getResponse()->getContent(), true));
         $this->client->request('POST', '/mj/music/update/' . $music->getId(), ['title' => ''], [], $headers);
         self::assertNull($this->reload($music)->getTitle());
+        $this->client->request('POST', '/mj/music/update/' . $music->getId(), ['list' => Music::SPECIAL], [], $headers);
+        $lists = json_decode($this->client->request('GET', '/api/playlists') ? $this->client->getResponse()->getContent() : '', true);
+        self::assertSame([0, 0, 0, 1], [\count($lists['chill']), \count($lists['suspense']), \count($lists['combat']), \count($lists['special'])]);
         $this->client->request('POST', '/mj/music/update/' . $music->getId(), ['list' => 7], [], $headers);
         self::assertResponseStatusCodeSame(400);
 

@@ -19,9 +19,24 @@ function updatePlaylists() {
                 response.json()
                     .then(function (json) {
                         playlists = json
+                        renderSpecials()
                     });
             }
         });
+}
+
+function renderSpecials() {
+    const menu = document.getElementById('music-specials');
+    if (!menu) return;
+    menu.hidden = !playlists.special?.length;
+    menu.querySelector('ul').replaceChildren(...(playlists.special ?? []).map(track => {
+        const button = Object.assign(document.createElement('button'), { type: 'button', className: 'dropdown-item', textContent: track.name });
+        // next = true: when it ends, the current ambiance's playlist goes on
+        button.addEventListener('click', () => playSound('/uploads/music/' + track.file, true, track.name));
+        const item = document.createElement('li');
+        item.append(button);
+        return item;
+    }));
 }
 
 // Bound once: #music-player and #sound-effects are kept between pages (data-turbo-permanent)
@@ -31,6 +46,9 @@ const once = (el) => el && !el.dataset.bound && (el.dataset.bound = '1');
 document.addEventListener('live:replaced', (e) => {
     if (e.target.dataset.live === 'ambiance') syncAmbiance();
 });
+
+// Ptitar speaks to the table (chat.js): the music goes down meanwhile
+document.addEventListener('ptitar:speaking', (e) => playing?.fade(playing.volume(), e.detail ? 0.15 : 0.7, e.detail ? 400 : 1500));
 
 // The music board changed a playlist (moved, renamed, deleted track): fetch it again
 document.addEventListener('live:refresh', () => playlists && document.querySelector('.music-board') && updatePlaylists());
@@ -149,18 +167,12 @@ function playSound(file, next = false, name = file.replace('/uploads/music/', ''
     }
 
     if (next) {
-        if (current === playlists[ambiance].length - 1) {
-            updatePlaylists()
-            onend = function () {
-                current = 0
-                playSound('/uploads/music/' + playlists[ambiance][0].file, next, playlists[ambiance][0].name)
-            }
-        }
-        else {
-            onend = function () {
-                current++
-                playSound('/uploads/music/' + playlists[ambiance][current].file, next, playlists[ambiance][current].name)
-            }
+        // Read when the track ends: after a special track, or if the fight changed the ambiance, the current mode goes on
+        onend = function () {
+            const list = playlists[ambiance] ?? [];
+            current = list[current + 1] ? current + 1 : 0;
+            if (current === list.length - 1) updatePlaylists(); // reshuffled for the next loop
+            if (list[current]) playSound('/uploads/music/' + list[current].file, true, list[current].name);
         }
     }
 

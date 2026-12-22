@@ -4,6 +4,11 @@
     <div id="music-track"><div id="music-bar"></div><div id="music-title"></div></div>
     <div class="ms-3 me-1 text-nowrap"><span id="music-time">0:00</span> / <span id="music-duration">0:00</span></div>
     <button id="music-next" class="btn" aria-label="Musique suivante"><i class="bi bi-skip-end"></i></button>
+    {# Filled by assets/js/sound.js from /api/playlists; the ambiance's playlist takes over when the track ends #}
+    <div class="dropdown" id="music-specials" hidden>
+        <button class="btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Musiques spéciales" title="Musiques spéciales"><i class="bi bi-stars"></i></button>
+        <ul class="dropdown-menu dropdown-menu-end"></ul>
+    </div>
 </div>
 
 <div id="ambiance-selector" class="btn-group mx-5" data-live="ambiance">

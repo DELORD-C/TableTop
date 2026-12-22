@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Game;
 use App\Entity\Player;
 use App\Entity\PNJ;
+use App\Entity\Music;
 use App\Repository\MusicRepository;
 use App\Security\GameVoter;
 use Doctrine\ORM\EntityManagerInterface;
@@ -80,6 +81,8 @@ class ApiController extends AbstractController
             $lists[$name] = $rep->findBy(['list' => $list]);
             shuffle($lists[$name]);
         }
+        $lists['special'] = $rep->findBy(['list' => Music::SPECIAL]);
+        usort($lists['special'], fn (Music $a, Music $b) => strnatcasecmp($a->getName(), $b->getName()));
         return $this->json($lists);
     }
 
