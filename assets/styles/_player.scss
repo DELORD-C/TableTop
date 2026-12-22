@@ -197,12 +197,8 @@
       padding-left: 0 !important;
     }
 
-    main {
-      padding-bottom: calc(60px + env(safe-area-inset-bottom));
-
-      > .map-page {
-        height: calc(100dvh - 56px - 60px);
-      }
+    main > .map-page {
+      height: calc(100dvh - var(--topbar) - 64px - env(safe-area-inset-bottom));
     }
 
     footer {
