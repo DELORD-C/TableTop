@@ -18,13 +18,13 @@ class MjToolsTest extends TableTestCase
         $mjToken = $this->as($this->mj);
         $this->post('/api/notes/mj', ['text' => 'Le traître est Bob'], $mjToken);
         $crawler = $this->client->request('GET', '/notes?book=mine'); // MJ has no "mine": falls back to shared
-        self::assertSame('Rendez-vous à la taverne', $crawler->filter('textarea')->text());
+        self::assertSame('Rendez-vous à la taverne', $crawler->filter('.notes-editor textarea')->text());
 
         $this->as($this->bob);
         $crawler = $this->client->request('GET', '/notes?book=mj');
-        self::assertStringNotContainsString('traître', $crawler->filter('textarea')->text());
+        self::assertStringNotContainsString('traître', $crawler->filter('.notes-editor textarea')->text());
         $crawler = $this->client->request('GET', '/notes?book=mine');
-        self::assertSame('', $crawler->filter('textarea')->text());
+        self::assertSame('', $crawler->filter('.notes-editor textarea')->text());
     }
 
     public function testDashboardAndBestiaryRoundTrip(): void
