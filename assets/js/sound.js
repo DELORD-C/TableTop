@@ -43,7 +43,7 @@ function syncAmbiance() {
             current = 0
             if (playing) {
                 if (playlists[ambiance][current]) {
-                    playSound('/uploads/music/' + playlists[ambiance][current].file, true);
+                    playSound('/uploads/music/' + playlists[ambiance][current].file, true, playlists[ambiance][current].name);
                 }
             }
         }
@@ -62,8 +62,7 @@ function initSoundEvents() {
     for (let musicBtn of musicBtns) {
         if (!once(musicBtn)) continue;
         musicBtn.addEventListener('click', function () {
-            let file = musicBtn.dataset.file;
-            playSound(file, true);
+            playSound(musicBtn.dataset.file, true, musicBtn.dataset.name);
         });
     }
 
@@ -108,7 +107,7 @@ function initSoundEvents() {
             }
             else {
                 if (playlists[ambiance][current]) {
-                    playSound('/uploads/music/' + playlists[ambiance][current].file, true);
+                    playSound('/uploads/music/' + playlists[ambiance][current].file, true, playlists[ambiance][current].name);
                 }
             }
         });
@@ -123,7 +122,7 @@ function initSoundEvents() {
                 current++
             }
             if (playlists[ambiance][current]) {
-                playSound('/uploads/music/' + playlists[ambiance][current].file, true);
+                playSound('/uploads/music/' + playlists[ambiance][current].file, true, playlists[ambiance][current].name);
             }
         });
     }
@@ -141,7 +140,8 @@ function animateProgress(b, s) {
     }, s.duration() * 1000);
 }
 
-function playSound(file, next = false) {
+// name: the MJ's title for the track (Music::getName), the file name when missing
+function playSound(file, next = false, name = file.replace('/uploads/music/', '')) {
     let onend;
 
     if (playing) {
@@ -153,13 +153,13 @@ function playSound(file, next = false) {
             updatePlaylists()
             onend = function () {
                 current = 0
-                playSound('/uploads/music/' + playlists[ambiance][0].file, next)
+                playSound('/uploads/music/' + playlists[ambiance][0].file, next, playlists[ambiance][0].name)
             }
         }
         else {
             onend = function () {
                 current++
-                playSound('/uploads/music/' + playlists[ambiance][current].file, next)
+                playSound('/uploads/music/' + playlists[ambiance][current].file, next, playlists[ambiance][current].name)
             }
         }
     }
@@ -174,16 +174,17 @@ function playSound(file, next = false) {
     music.play();
     document.querySelector('#music-toggle > i').classList.remove('bi-play');
     document.querySelector('#music-toggle > i').classList.add('bi-pause');
-    document.querySelector('#music-title').innerHTML = file.replace('/uploads/music/', '');
+    document.querySelector('#music-title').textContent = name;
     pause = false;
     elapsed = 0;
     music.fade(0, 0.7, 5000)
     if ('mediaSession' in navigator) {
-        navigator.mediaSession.metadata = new MediaMetadata({title: file.replace('/uploads/music/', '')});
+        navigator.mediaSession.metadata = new MediaMetadata({title: name});
         navigator.mediaSession.playbackState = 'playing';
     }
 
     let old = playing
+    music.name = name;
     playing = music;
     setTimeout(function () {
         if (old) {
@@ -219,7 +220,7 @@ musicInterval = setInterval(function () {
 
         document.getElementById('music-bar').style.width = progress + '%';
 
-        document.querySelector('#music-title').innerHTML = playing._src.replace('/uploads/music/', '');
+        document.querySelector('#music-title').textContent = playing.name;
     }
 }, 1000);
 // Mobile: the MJ audio controls live in a panel under the top bar, toggled by the note button, closed by a tap elsewhere

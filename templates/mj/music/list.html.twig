@@ -35,7 +35,7 @@
                         {% for music in musics %}
                             <li class="music-track" data-update="{{ path('app_mj_music_update', {music: music.id}) }}">
                                 <i class="bi bi-grip-vertical music-grip" title="Glisser vers une autre liste"></i>
-                                <button type="button" class="btn btn-sm music-play" data-file="/uploads/music/{{ music.file }}" aria-label="Écouter {{ music.name }}"><i class="bi bi-play-fill"></i></button>
+                                <button type="button" class="btn btn-sm music-play" data-file="/uploads/music/{{ music.file }}" data-name="{{ music.name }}" aria-label="Écouter {{ music.name }}"><i class="bi bi-play-fill"></i></button>
                                 <input class="form-control form-control-sm" name="title" value="{{ music.name }}" placeholder="{{ music.file|removeExt }}" title="{{ music.file }}" aria-label="Nom" spellcheck="false"
                                        data-action-change="{{ path('app_mj_music_update', {music: music.id}) }}">
                                 <button type="button" class="btn btn-sm music-delete" aria-label="Supprimer {{ music.name }}"

@@ -43,6 +43,11 @@ function init() {
     if (!board) return;
     const search = board.querySelector('.music-search input');
     search.addEventListener('input', () => filter(board));
+    // A renamed track plays under its new name without a reload (empty = back to the file name)
+    board.addEventListener('change', (e) => {
+        if (e.target.name !== 'title') return;
+        e.target.closest('.music-track').querySelector('.music-play').dataset.name = e.target.value.trim() || e.target.placeholder;
+    });
     search.addEventListener('keydown', (e) => e.key === 'Escape' && (search.value = '', filter(board)));
     // A deleted track is hidden for 5 s (undo), then gone: keep the counts right either way
     // (only the track lists are watched: count() writes the badges, watching them would loop)
