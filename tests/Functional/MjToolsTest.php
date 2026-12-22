@@ -66,7 +66,7 @@ class MjToolsTest extends TableTestCase
         $this->client->request('POST', '/mj/pnj/duplicate/' . $wolf->getId(), ['_token' => $token]);
         $this->client->request('POST', '/mj/pnj/duplicate/' . $wolf->getId(), ['_token' => $token]);
 
-        $names = array_map(fn ($p) => $p->getName(), static::getContainer()->get(\App\Repository\PNJRepository::class)->findBy(['game' => $this->game->getId()], ['name' => 'ASC']));
+        $names = array_map(fn ($p) => $p->getName(), static::getContainer()->get(\App\Repository\PNJRepository::class)->findBy(['game' => $this->game->getId()], ['name' => \SortDirection::Ascending]));
         self::assertSame(['Loup', 'Loup 2', 'Loup 3', 'Loup 4'], $names);
     }
 }

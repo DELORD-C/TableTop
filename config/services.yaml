@@ -27,3 +27,8 @@ services:
     App\Service\FileUploader:
         arguments:
             $targetDirectory: '%upload_dir%'
+
+# uploads of the functional tests stay out of public/
+when@test:
+    parameters:
+        upload_dir: '%kernel.project_dir%/var/test-uploads'

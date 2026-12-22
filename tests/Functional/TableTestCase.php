@@ -8,6 +8,7 @@ use App\Entity\Player;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
  * A game with an MJ and two players in the tabletop_test database (emptied before each test).
@@ -80,6 +81,14 @@ abstract class TableTestCase extends WebTestCase
         $this->client->request('POST', $url, $data, [], ['HTTP_X_CSRF_TOKEN' => $token]);
         $content = $this->client->getResponse()->getContent();
         return json_decode($content, true);
+    }
+
+    /** A real 1x1 PNG, or any bytes for audio files. */
+    protected function upload(string $name, ?string $content = null): UploadedFile
+    {
+        $path = tempnam(sys_get_temp_dir(), 'upload');
+        file_put_contents($path, $content ?? base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='));
+        return new UploadedFile($path, $name, null, null, true);
     }
 
     protected function reload(object $entity): object

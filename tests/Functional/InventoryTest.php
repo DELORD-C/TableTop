@@ -42,7 +42,7 @@ class InventoryTest extends TableTestCase
         $this->post('/api/item/' . $item->getId() . '/give', ['owner' => $this->bob->getId(), 'count' => 2], $token);
         $this->em->clear();
         self::assertSame(10, $this->em->find(Player::class, $this->alice->getId())->getGold());
-        $daggers = $this->em->getRepository(Item::class)->findBy(['name' => 'Dague'], ['id' => 'ASC']);
+        $daggers = $this->em->getRepository(Item::class)->findBy(['name' => 'Dague'], ['id' => \SortDirection::Ascending]);
         self::assertSame([3, 2], array_map(fn (Item $i) => $i->getCount(), $daggers));
         self::assertCount(0, $this->em->getRepository(ChangeRequest::class)->findAll());
 

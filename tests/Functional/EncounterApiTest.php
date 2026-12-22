@@ -1,0 +1,154 @@
+<?php
+
+namespace App\Tests\Functional;
+
+use App\Entity\Combatant;
+use App\Entity\Encounter;
+use App\Entity\Player;
+use App\Entity\PNJ;
+
+/** The fight screen's API, from the MJ starting an encounter to its end. Turn order rules: tests/Service/EncounterManagerTest. */
+class EncounterApiTest extends TableTestCase
+{
+    private string $token;
+    private Encounter $encounter;
+    private PNJ $wolf;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->wolf = (new PNJ())->setName('Loup')->setPVM(8)->setPV(8)->setSpeed(30)->setGame($this->game);
+        $this->em->persist($this->wolf);
+        $this->em->flush();
+
+        $this->token = $this->as($this->mj);
+        self::assertTrue($this->post('/api/encounter/start', ['name' => 'Embuscade'], $this->token));
+        $this->encounter = $this->em->getRepository(Encounter::class)->findOneBy([]);
+    }
+
+    private function url(string $path): string
+    {
+        return '/api/encounter/' . $this->encounter->getId() . $path;
+    }
+
+    /** @return Combatant[] */
+    private function combatants(): array
+    {
+        return $this->reload($this->encounter)->getCombatants()->toArray();
+    }
+
+    private function of(?Player $player): Combatant
+    {
+        return array_values(array_filter($this->combatants(), fn (Combatant $c) => $c->getPlayer()?->getId() === $player?->getId()))[0];
+    }
+
+    public function testOneFightAtATime(): void
+    {
+        self::assertSame('Embuscade', $this->encounter->getName());
+        $this->post('/api/encounter/start', [], $this->token);
+        self::assertResponseStatusCodeSame(400);
+
+        $this->post($this->url('/end'), [], $this->token);
+        self::assertNotNull($this->reload($this->encounter)->getEndedAt());
+        self::assertTrue($this->post('/api/encounter/start', [], $this->token)); // a new one can start
+        self::assertStringStartsWith('Combat du ', $this->em->getRepository(Encounter::class)->findOneBy([], ['id' => \SortDirection::Descending])->getName());
+    }
+
+    public function testMjFillsTheFightAndPlaysTheTurns(): void
+    {
+        $this->post($this->url('/players'), [], $this->token);
+        $this->post($this->url('/pnj/' . $this->wolf->getId()), ['count' => 2], $this->token);
+        $combatants = $this->combatants();
+        self::assertCount(4, $combatants); // Alice, Bob and two wolves, not the MJ
+        self::assertSame(0, \count(array_filter($combatants, fn (Combatant $c) => $c->getPlayer()?->getId() === $this->mj->getId())));
+
+        $this->post($this->url('/players'), ['player' => $this->alice->getId()], $this->token);
+        self::assertCount(4, $this->combatants()); // already in
+
+        // initiative before the first round sorts the order
+        $bob = $this->of($this->bob);
+        $this->post('/api/combatant/' . $bob->getId() . '/initiative', ['value' => 99], $this->token);
+        $first = $this->reload($this->encounter)->getCombatants()->first();
+        self::assertSame($bob->getId(), $first->getId());
+
+        $this->post($this->url('/next'), [], $this->token);
+        $encounter = $this->reload($this->encounter);
+        self::assertSame(1, $encounter->getRound());
+        self::assertSame($bob->getId(), $encounter->getCurrent()->getId());
+        self::assertTrue($this->post($this->url('/next'), ['expected' => $bob->getId()], $this->token));
+        self::assertNotSame($bob->getId(), $this->reload($this->encounter)->getCurrent()->getId());
+        $this->post($this->url('/previous'), [], $this->token);
+        self::assertSame($bob->getId(), $this->reload($this->encounter)->getCurrent()->getId());
+
+        // manual order
+        $ids = array_reverse(array_map(fn (Combatant $c) => $c->getId(), $this->reload($this->encounter)->getCombatants()->toArray()));
+        $this->post($this->url('/order'), ['ids' => implode(',', $ids)], $this->token);
+        self::assertSame($ids, array_map(fn (Combatant $c) => $c->getId(), $this->reload($this->encounter)->getCombatants()->toArray()));
+    }
+
+    public function testHitPointsConditionsAndVisibility(): void
+    {
+        $this->post($this->url('/players'), [], $this->token);
+        $this->post($this->url('/pnj/' . $this->wolf->getId()), ['count' => 1], $this->token);
+        $wolf = $this->of(null);
+        $alice = $this->of($this->alice);
+        $bob = $this->of($this->bob);
+
+        // MJ: damage and heal buttons, clamped between 0 and the max, logged
+        self::assertSame(5, $this->post('/api/combatant/' . $wolf->getId() . '/hp', ['amount' => 3, 'sign' => -1], $this->token));
+        self::assertSame(0, $this->post('/api/combatant/' . $wolf->getId() . '/hp', ['delta' => -50], $this->token));
+        self::assertSame(8, $this->post('/api/combatant/' . $wolf->getId() . '/hp', ['amount' => 99, 'sign' => 1], $this->token));
+        self::assertStringContainsString('-3 PV (5/8)', implode("\n", array_column($this->reload($this->encounter)->getLog(), 'text')));
+
+        // a player changes their own HP only; it lands on their sheet
+        $aliceToken = $this->as($this->alice);
+        self::assertSame(6, $this->post('/api/combatant/' . $alice->getId() . '/hp', ['delta' => -4], $aliceToken));
+        self::assertSame(6, $this->reload($this->alice)->getPV());
+        $this->post('/api/combatant/' . $bob->getId() . '/hp', ['delta' => -4], $aliceToken);
+        self::assertResponseStatusCodeSame(403);
+        $this->post('/api/combatant/' . $wolf->getId() . '/condition', ['name' => 'Charmé'], $aliceToken);
+        self::assertResponseStatusCodeSame(403);
+
+        $this->token = $this->as($this->mj);
+        $this->post('/api/combatant/' . $wolf->getId() . '/condition', ['name' => '  '], $this->token);
+        self::assertResponseStatusCodeSame(400);
+        $this->post('/api/combatant/' . $wolf->getId() . '/condition', ['name' => 'Empoisonné', 'rounds' => 2], $this->token);
+        $this->post('/api/combatant/' . $wolf->getId() . '/condition', ['name' => 'À terre'], $this->token);
+        self::assertSame(['Empoisonné', 'À terre'], array_column($this->reload($wolf)->getConditions(), 'name'));
+        $this->post('/api/combatant/' . $wolf->getId() . '/condition/0/remove', [], $this->token);
+        self::assertSame(['À terre'], array_column($this->reload($wolf)->getConditions(), 'name'));
+
+        $this->post('/api/combatant/' . $wolf->getId() . '/hidden', [], $this->token);
+        self::assertTrue($this->reload($wolf)->isHidden());
+        $this->as($this->alice);
+        self::assertStringNotContainsString('Loup', $this->client->request('GET', '/')->filter('main')->text());
+
+        $this->token = $this->as($this->mj);
+        $this->post('/api/combatant/' . $wolf->getId() . '/remove', [], $this->token);
+        self::assertCount(2, $this->combatants());
+    }
+
+    public function testPlayersCannotRunTheFight(): void
+    {
+        $token = $this->as($this->alice);
+        foreach (['/players', '/next', '/previous', '/sort', '/end'] as $path) {
+            $this->post($this->url($path), [], $token);
+            self::assertResponseStatusCodeSame(403, $path);
+        }
+        $this->post('/api/encounter/start', [], $token);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testPushSubscriptionsNeedHttpsAndAreKeptPerDevice(): void
+    {
+        $this->post('/api/push/subscribe', ['endpoint' => 'http://push.example/abc'], $this->token);
+        self::assertResponseStatusCodeSame(400);
+
+        $device = ['endpoint' => 'https://push.example/abc', 'p256dh' => 'key', 'auth' => 'secret'];
+        self::assertTrue($this->post('/api/push/subscribe', $device, $this->token));
+        self::assertTrue($this->post('/api/push/subscribe', $device, $this->as($this->alice))); // same phone, other account
+        $subscriptions = $this->em->getRepository(\App\Entity\PushSubscription::class)->findAll();
+        self::assertCount(1, $subscriptions);
+        self::assertSame($this->alice->getId(), $subscriptions[0]->getPlayer()->getId());
+    }
+}

@@ -22,7 +22,7 @@
             <tbody>
                 {% for pnj in pnjs %}
                     <tr>
-                        <td><img alt="token" class="token" src="{{ asset('uploads/' ~ pnj.token.image) }}" onerror="this.onerror=null;this.src='/uploads/default.png'"></td>
+                        <td><img alt="token" class="token" src="{{ asset('uploads/' ~ (pnj.token.image ?? 'default.png')) }}" onerror="this.onerror=null;this.src='/uploads/default.png'"></td>
                         <td><p>{{ pnj.name }}</p></td>
                         <td>
                             <a href="{{ path('app_mj_pnj_edit', {'pnj': pnj.id}) }}" class="btn btn-primary">Voir</a>
