@@ -22,9 +22,19 @@ export async function run(url, data = {}) {
     refresh();
 }
 
+// Toasts stack in one fixed column instead of piling on top of each other
+function toasts() {
+    let stack = document.querySelector('.fight-toasts');
+    if (!stack) {
+        stack = Object.assign(document.createElement('div'), { className: 'fight-toasts' });
+        document.body.append(stack);
+    }
+    return stack;
+}
+
 function toast(text, error = false) {
     const el = Object.assign(document.createElement('div'), { className: 'fight-toast' + (error ? ' error' : ''), textContent: text, role: 'status' });
-    document.body.append(el);
+    toasts().append(el);
     setTimeout(() => el.remove(), 6000);
 }
 
@@ -59,19 +69,37 @@ document.addEventListener('change', (e) => {
     run(input.dataset.actionChange, { ...JSON.parse(input.dataset.params || '{}'), [input.name]: input.value });
 });
 
-// Deletes with a 5 s "Annuler" instead of a blocking confirm()
+// Deletes with a 5 s "Annuler" instead of a blocking confirm().
+// Leaving the page (reload, navigation) sends the pending deletes right away instead of dropping them.
+const pending = new Map();
+
+function flush() {
+    const token = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
+    for (const [timer, { url, params }] of pending) {
+        clearTimeout(timer);
+        fetch(url, { method: 'POST', body: new URLSearchParams(params), headers: { 'X-CSRF-Token': token }, keepalive: true });
+    }
+    pending.clear();
+}
+window.addEventListener('pagehide', flush);
+document.addEventListener('turbo:before-visit', flush);
+
 function undoable(button) {
     const row = button.closest('li, .card') ?? button;
     row.hidden = true;
     const el = Object.assign(document.createElement('div'), { className: 'fight-toast', role: 'status', textContent: button.dataset.undo + ' ' });
     const cancel = Object.assign(document.createElement('button'), { className: 'btn btn-sm btn-link', textContent: 'Annuler' });
     el.append(cancel);
-    document.body.append(el);
+    toasts().append(el);
+    const params = JSON.parse(button.dataset.params || '{}');
     const timer = setTimeout(() => {
+        pending.delete(timer);
         el.remove();
-        run(button.dataset.action, JSON.parse(button.dataset.params || '{}'));
+        run(button.dataset.action, params);
     }, 5000);
+    pending.set(timer, { url: button.dataset.action, params });
     cancel.addEventListener('click', () => {
+        pending.delete(timer);
         clearTimeout(timer);
         row.hidden = false;
         el.remove();
