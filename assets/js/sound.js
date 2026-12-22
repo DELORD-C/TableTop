@@ -28,7 +28,12 @@ updatePlaylists()
 // Bound once: #music-player and #sound-effects are kept between pages (data-turbo-permanent)
 const once = (el) => el && !el.dataset.bound && (el.dataset.bound = '1');
 
-function initSoundEvents() {
+// The fight switches the game's ambiance (combat on start, chill on end): follow it without a page load
+document.addEventListener('live:replaced', (e) => {
+    if (e.target.dataset.live === 'ambiance') syncAmbiance();
+});
+
+function syncAmbiance() {
     if (document.getElementById("ambiance-selector")) {
         if (ambiance && ambiance !== document.querySelector('#ambiance-selector > a.active').dataset.ambiance) {
             ambiance = document.querySelector('#ambiance-selector > a.active').dataset.ambiance
@@ -44,6 +49,10 @@ function initSoundEvents() {
             ambiance = document.querySelector('#ambiance-selector > a.active').dataset.ambiance
         }
     }
+}
+
+function initSoundEvents() {
+    syncAmbiance();
 
     let musicBtns = document.querySelectorAll('.music-play');
     for (let musicBtn of musicBtns) {

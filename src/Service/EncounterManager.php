@@ -16,6 +16,7 @@ class EncounterManager
     public function start(Game $game, string $name): Encounter
     {
         $encounter = new Encounter($game, $name);
+        $game->setAmbiance('combat');
         foreach ($game->getPlayers() as $player) {
             if (!\in_array('ROLE_MJ', $player->getRoles(), true)) {
                 $encounter->addCombatant(Combatant::forPlayer($encounter, $player));

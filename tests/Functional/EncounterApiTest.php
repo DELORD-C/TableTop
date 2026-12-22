@@ -50,7 +50,9 @@ class EncounterApiTest extends TableTestCase
 
         $this->post($this->url('/end'), [], $this->token);
         self::assertNotNull($this->reload($this->encounter)->getEndedAt());
+        self::assertSame('chill', $this->reload($this->game)->getAmbiance()); // the music follows the fight
         self::assertTrue($this->post('/api/encounter/start', [], $this->token)); // a new one can start
+        self::assertSame('combat', $this->reload($this->game)->getAmbiance());
         self::assertStringStartsWith('Combat du ', $this->em->getRepository(Encounter::class)->findOneBy([], ['id' => \SortDirection::Descending])->getName());
     }
 

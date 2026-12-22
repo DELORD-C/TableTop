@@ -70,7 +70,11 @@ class Encounter implements GameAwareInterface
     public function getLog(): array { return $this->log; }
     public function getCreatedAt(): \DateTimeImmutable { return $this->createdAt; }
     public function getEndedAt(): ?\DateTimeImmutable { return $this->endedAt; }
-    public function end(): void { $this->endedAt = new \DateTimeImmutable(); }
+    public function end(): void
+    {
+        $this->endedAt = new \DateTimeImmutable();
+        $this->game->setAmbiance('chill');
+    }
 
     /** @return Collection<int, Combatant> */
     public function getCombatants(): Collection { return $this->combatants; }
