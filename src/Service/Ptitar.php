@@ -84,10 +84,13 @@ class Ptitar
                 ],
                 'timeout' => 90,
             ]);
-            $data = $response->toArray(false);
-            if (429 === $response->getStatusCode()) {
-                return '*clic-clic… pshhh* Surchauffe des engrenages. Repose ta question dans une minute.';
+            if (200 !== $status = $response->getStatusCode()) {
+                $this->logger->error('Ptitar: Gemini answered {status}', ['status' => $status, 'response' => $response->getContent(false)]);
+                return 429 === $status
+                    ? '*clic-clic… pshhh* Surchauffe des engrenages. Repose ta question dans une minute.'
+                    : \sprintf('*bzzzt… clonk* Mon cristal ne capte plus rien (erreur %d, le MJ peut regarder les logs).', $status);
             }
+            $data = $response->toArray(false);
             $text = implode('', array_column($data['candidates'][0]['content']['parts'] ?? [], 'text'));
             if ('' === trim($text)) {
                 $this->logger->warning('Ptitar: empty answer', ['response' => $data]);
