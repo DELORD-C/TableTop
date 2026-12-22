@@ -23,7 +23,7 @@ class ChangeRequestRepository extends ServiceEntityRepository
             ->join('r.player', 'p')
             ->where('p.game = :game')
             ->setParameter('game', $game)
-            ->orderBy('r.createdAt', 'ASC')
+            ->orderBy('r.createdAt', \SortDirection::Ascending)
             ->getQuery()->getResult();
     }
 

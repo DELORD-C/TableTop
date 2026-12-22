@@ -111,7 +111,7 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
 
     /** @var Collection<int, Ability> */
     #[ORM\OneToMany(targetEntity: Ability::class, mappedBy: 'player')]
-    #[ORM\OrderBy(['id' => 'ASC'])]
+    #[ORM\OrderBy(['id' => \SortDirection::Ascending])]
     #[Ignore]
     private Collection $abilities;
 

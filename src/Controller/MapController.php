@@ -51,7 +51,7 @@ class MapController extends AbstractController
             'pins' => $map ? $map->getPins()->filter(fn (Pin $p) => $mj || !$p->isHidden()) : [],
             'tokens' => $map ? $map->getTokens()->filter(fn (MapToken $t) => $mj || !$t->isHidden()) : [],
             'unplaced' => $game->getPlayers()->filter(fn (Player $p) => !isset($placed[$p->getId()]) && !\in_array('ROLE_MJ', $p->getRoles(), true)),
-            'pnjs' => $mj ? $this->em->getRepository(PNJ::class)->findBy(['game' => $game], ['name' => 'ASC']) : [],
+            'pnjs' => $mj ? $this->em->getRepository(PNJ::class)->findBy(['game' => $game], ['name' => \SortDirection::Ascending]) : [],
             'upload' => $mj ? $this->createForm(MapType::class, null, ['action' => $this->generateUrl('app_map_upload')]) : null,
         ]);
     }

@@ -45,7 +45,7 @@ class PNJController extends AbstractController
     #[Route('/list')]
     function list (PNJRepository $rep): Response
     {
-        $pnjs = $rep->findBy(['game' => $this->getUser()->getGame()], ['name' => 'ASC']);
+        $pnjs = $rep->findBy(['game' => $this->getUser()->getGame()], ['name' => \SortDirection::Ascending]);
         return $this->render('mj/PNJ/list.html.twig', [
             'pnjs' => $pnjs
         ]);

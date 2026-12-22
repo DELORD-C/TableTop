@@ -21,7 +21,7 @@ class RollRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('r')
             ->join('r.player', 'p')->addSelect('p')
             ->where('p.game = :game')->setParameter('game', $game)
-            ->orderBy('r.id', 'DESC')
+            ->orderBy('r.id', \SortDirection::Descending)
             ->setMaxResults($limit);
         if (!$withHidden) {
             $qb->andWhere('r.hidden = false');

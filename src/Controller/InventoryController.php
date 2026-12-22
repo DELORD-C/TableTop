@@ -42,7 +42,7 @@ class InventoryController extends AbstractController
     {
         $game = $this->game();
         $characters = array_values(array_filter(
-            $this->players->findBy(['game' => $game], ['username' => 'ASC']),
+            $this->players->findBy(['game' => $game], ['username' => \SortDirection::Ascending]),
             fn (Player $p) => !\in_array('ROLE_MJ', $p->getRoles(), true),
         ));
 

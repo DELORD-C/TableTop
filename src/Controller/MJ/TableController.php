@@ -49,7 +49,7 @@ class TableController extends AbstractController
     #[Route('/pnj/export', name: 'app_mj_pnj_export')]
     public function exportBestiary(PNJRepository $pnjs): JsonResponse
     {
-        return $this->download(array_map($this->pnjToArray(...), $pnjs->findBy(['game' => $this->game()], ['name' => 'ASC'])), 'bestiaire');
+        return $this->download(array_map($this->pnjToArray(...), $pnjs->findBy(['game' => $this->game()], ['name' => \SortDirection::Ascending])), 'bestiaire');
     }
 
     /** JSON from exportBestiary (or a hand-written list of {name, PVM, speed, hit, dmgDice, dmgFixed, strength, intel, social, perception, note}) */
@@ -114,7 +114,7 @@ class TableController extends AbstractController
                 'lore' => $p->getLore(), 'abilities' => array_map(fn ($a) => ['type' => $a->getType(), 'title' => $a->getTitle(), 'description' => $a->getDescription()], [...$p->getAbilities('active'), ...$p->getAbilities('passive')]), 'temp' => $p->getTemp(),
                 'token' => $p->getToken()?->getName(),
             ], $game->getPlayers()->toArray()),
-            'bestiary' => array_map($this->pnjToArray(...), $pnjs->findBy(['game' => $game], ['name' => 'ASC'])),
+            'bestiary' => array_map($this->pnjToArray(...), $pnjs->findBy(['game' => $game], ['name' => \SortDirection::Ascending])),
             'inventory' => array_map(fn ($category) => [
                 'name' => $category->getName(),
                 'items' => array_map(fn ($item) => [

@@ -26,7 +26,7 @@ class Game
 
     /** @var Collection<int, Map> */
     #[ORM\OneToMany(mappedBy: 'game', targetEntity: Map::class)]
-    #[ORM\OrderBy(['name' => 'ASC'])]
+    #[ORM\OrderBy(['name' => \SortDirection::Ascending])]
     private Collection $maps;
 
     /** The map players see */

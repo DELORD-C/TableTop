@@ -17,6 +17,6 @@ class EncounterRepository extends ServiceEntityRepository
 
     public function findRunning(Game $game): ?Encounter
     {
-        return $this->findOneBy(['game' => $game, 'endedAt' => null], ['id' => 'DESC']);
+        return $this->findOneBy(['game' => $game, 'endedAt' => null], ['id' => \SortDirection::Descending]);
     }
 }

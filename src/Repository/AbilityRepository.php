@@ -22,7 +22,7 @@ class AbilityRepository extends ServiceEntityRepository
             ->join('a.player', 'p')
             ->where('p.game = :game')->andWhere('a.pending IS NOT NULL')
             ->setParameter('game', $game)
-            ->orderBy('a.pendingAt', 'ASC')
+            ->orderBy('a.pendingAt', \SortDirection::Ascending)
             ->getQuery()->getResult();
     }
 }

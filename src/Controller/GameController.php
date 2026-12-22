@@ -91,7 +91,7 @@ class GameController extends AbstractController
         $game = $this->getUser()->getGame();
         return $this->render($this->isGranted('ROLE_MJ') ? 'mj/fight.html.twig' : 'player/fight.html.twig', [
             'encounter' => $encounterRepository->findRunning($game),
-            'pnjs' => $PNJRepository->findBy(['game' => $game], ['name' => 'ASC']),
+            'pnjs' => $PNJRepository->findBy(['game' => $game], ['name' => \SortDirection::Ascending]),
             'players' => $game->getPlayers(),
         ]);
     }

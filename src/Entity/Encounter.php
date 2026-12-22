@@ -39,7 +39,7 @@ class Encounter implements GameAwareInterface
 
     /** @var Collection<int, Combatant> */
     #[ORM\OneToMany(targetEntity: Combatant::class, mappedBy: 'encounter', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['position' => 'ASC', 'id' => 'ASC'])]
+    #[ORM\OrderBy(['position' => \SortDirection::Ascending, 'id' => \SortDirection::Ascending])]
     private Collection $combatants;
 
     /** Newest first: [{at: 'H:i', text: string}] */
