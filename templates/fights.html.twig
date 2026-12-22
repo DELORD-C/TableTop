@@ -14,6 +14,9 @@
                         · {{ encounter.round }} round{{ encounter.round > 1 ? 's' }}
                         · {{ encounter.endedAt ? 'terminé' : 'en cours' }}
                     </span>
+                    {% if is_granted('ROLE_MJ') %}
+                        <button type="button" class="btn btn-sm btn-outline-danger float-end" data-action="/api/encounter/{{ encounter.id }}/delete" data-undo="{{ encounter.name }} supprimé" aria-label="Supprimer ce combat"><i class="bi bi-trash"></i></button>
+                    {% endif %}
                 </summary>
                 <ul class="card-body fight-log">
                     {% for entry in log %}

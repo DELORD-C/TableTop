@@ -151,12 +151,23 @@ class EncounterApiTest extends TableTestCase
     public function testPlayersCannotRunTheFight(): void
     {
         $token = $this->as($this->alice);
-        foreach (['/players', '/next', '/previous', '/sort', '/end'] as $path) {
+        foreach (['/players', '/next', '/previous', '/sort', '/end', '/delete'] as $path) {
             $this->post($this->url($path), [], $token);
             self::assertResponseStatusCodeSame(403, $path);
         }
         $this->post('/api/encounter/start', [], $token);
         self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testMjDeletesAFightWithItsJournal(): void
+    {
+        $this->post($this->url('/players'), [], $this->token);
+        $this->post($this->url('/next'), [], $this->token); // sets a current combatant
+        self::assertTrue($this->post($this->url('/delete'), [], $this->token));
+        $this->em->clear();
+        self::assertNull($this->em->getRepository(Encounter::class)->findOneBy([]));
+        self::assertSame(0, $this->em->getRepository(Combatant::class)->count([]));
+        self::assertSame('chill', $this->reload($this->game)->getAmbiance()); // deleting the running fight stops its music
     }
 
     public function testPushSubscriptionsNeedHttpsAndAreKeptPerDevice(): void

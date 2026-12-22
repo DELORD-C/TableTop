@@ -54,6 +54,19 @@ class EncounterController extends AbstractController
         return $this->done();
     }
 
+    /** Removes a fight and its whole journal; a running one stops the combat music too. */
+    #[Route('/encounter/{encounter}/delete', methods: ['POST'])]
+    #[IsGranted(GameVoter::EDIT, 'encounter')]
+    public function delete(Encounter $encounter): JsonResponse
+    {
+        if (!$encounter->getEndedAt()) {
+            $encounter->getGame()->setAmbiance('chill');
+        }
+        $encounter->setCurrent(null); // break the encounter <-> combatant FK cycle before the delete
+        $this->em->remove($encounter);
+        return $this->done();
+    }
+
     #[Route('/encounter/{encounter}/players', methods: ['POST'])]
     #[IsGranted(GameVoter::EDIT, 'encounter')]
     public function addPlayers(Encounter $encounter, Request $request): JsonResponse
