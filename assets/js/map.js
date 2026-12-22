@@ -27,8 +27,14 @@ document.addEventListener('turbo:load', () => {
     viewport.addEventListener('pointercancel', up);
 });
 
+/** Smallest zoom: the map still covers the whole frame, width and height (the stage is as wide as the frame at scale 1) */
+function minScale() {
+    return stage.offsetHeight ? Math.max(1, viewport.clientHeight / stage.offsetHeight) : 1; // 0 until the image loads
+}
+
 function apply() {
-    // keep the image inside the frame: bounded pan, whatever the zoom
+    // keep the frame covered by the image: bounded zoom and pan
+    view.scale = Math.min(8, Math.max(minScale(), view.scale));
     const w = viewport.clientWidth * view.scale, h = stage.offsetHeight * view.scale;
     const vw = viewport.clientWidth, vh = viewport.clientHeight;
     view.x = Math.min(Math.max(0, vw - w), Math.max(Math.min(0, vw - w), view.x));
@@ -40,7 +46,7 @@ function apply() {
 
 function zoomAt(clientX, clientY, factor) {
     const rect = viewport.getBoundingClientRect();
-    const scale = Math.min(8, Math.max(0.5, view.scale * factor));
+    const scale = Math.min(8, Math.max(minScale(), view.scale * factor));
     const px = clientX - rect.left, py = clientY - rect.top;
     view.x = px - (px - view.x) * (scale / view.scale);
     view.y = py - (py - view.y) * (scale / view.scale);
@@ -129,11 +135,15 @@ document.addEventListener('click', (e) => {
     if (e.target.closest('dialog [data-close]')) {
         e.target.closest('dialog').close();
     }
+    if (e.target.closest('.map-fullscreen')) {
+        toggleFullscreen();
+    }
     const zoom = e.target.closest('[data-zoom]');
     if (zoom && viewport) {
         const rect = viewport.getBoundingClientRect();
-        if (zoom.dataset.zoom === '0') {
-            view = { scale: 1, x: 0, y: 0 };
+        if (zoom.dataset.zoom === '0') { // center at the smallest zoom
+            const scale = minScale();
+            view = { scale, x: (rect.width - rect.width * scale) / 2, y: (rect.height - stage.offsetHeight * scale) / 2 };
             apply();
         } else {
             zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, zoom.dataset.zoom === '1' ? 1.4 : 1 / 1.4);
@@ -141,3 +151,28 @@ document.addEventListener('click', (e) => {
     }
 });
 
+
+// Real fullscreen where the browser allows it on an element, a fixed overlay otherwise (iPhone Safari): same .is-fullscreen class.
+function toggleFullscreen() {
+    const page = viewport?.closest('.map-page');
+    if (!page) return;
+    if (document.fullscreenElement) return document.exitFullscreen();
+    if (page.classList.contains('is-fullscreen')) return setFullscreen(page, false);
+    setFullscreen(page, true);
+    page.requestFullscreen?.().catch(() => {});
+}
+
+function setFullscreen(page, on) {
+    page.classList.toggle('is-fullscreen', on);
+    const icon = page.querySelector('.map-fullscreen i');
+    icon?.classList.toggle('bi-fullscreen', !on);
+    icon?.classList.toggle('bi-fullscreen-exit', on);
+    apply();
+}
+
+document.addEventListener('fullscreenchange', () => {
+    const page = viewport?.closest('.map-page');
+    if (page && !document.fullscreenElement) setFullscreen(page, false);
+});
+
+window.addEventListener('resize', () => viewport?.isConnected && apply());

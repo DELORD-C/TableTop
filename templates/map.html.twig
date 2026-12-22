@@ -40,9 +40,10 @@
                 <button type="button" class="btn btn-sm btn-outline-light pin-mode" aria-pressed="false"><i class="bi bi-geo-alt"></i> Épingle</button>
                 <div class="btn-group btn-group-sm ms-auto zoom" role="group" aria-label="Zoom">
                     <button type="button" class="btn btn-outline-light" data-zoom="-1" aria-label="Dézoomer"><i class="bi bi-zoom-out"></i></button>
-                    <button type="button" class="btn btn-outline-light" data-zoom="0" aria-label="Vue entière"><i class="bi bi-arrows-fullscreen"></i></button>
+                    <button type="button" class="btn btn-outline-light" data-zoom="0" aria-label="Centrer la carte" title="Centrer la carte"><i class="bi bi-crosshair"></i></button>
                     <button type="button" class="btn btn-outline-light" data-zoom="1" aria-label="Zoomer"><i class="bi bi-zoom-in"></i></button>
                 </div>
+                <button type="button" class="btn btn-sm btn-outline-light map-fullscreen" aria-label="Plein écran" title="Plein écran"><i class="bi bi-fullscreen"></i></button>
                 {% if mj %}
                     <button class="btn btn-sm btn-outline-danger" data-action="/api/map/{{ map.id }}/delete" data-confirm="Supprimer la map {{ map.name }}, ses épingles et ses tokens ?" aria-label="Supprimer la map"><i class="bi bi-trash"></i></button>
                 {% endif %}
