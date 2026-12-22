@@ -31,7 +31,7 @@ class PushNotifier
     }
 
     /** ponytail: sent inline (a few hundred ms per device), move to Messenger if games get many devices. */
-    public function notify(Player $player, string $title, string $body, string $url = '/'): void
+    public function notify(Player $player, string $title, string $body, string $url = '/', string $tag = 'tabletop-turn'): void
     {
         if (!$this->publicKey || !$this->privateKey) {
             return;
@@ -48,7 +48,7 @@ class PushNotifier
             'privateKey' => $this->privateKey,
         ]], ['TTL' => 300, 'urgency' => 'high']);
 
-        $payload = json_encode(['title' => $title, 'body' => $body, 'url' => $url]);
+        $payload = json_encode(['title' => $title, 'body' => $body, 'url' => $url, 'tag' => $tag]);
         foreach ($subscriptions as $subscription) {
             $webPush->queueNotification(Subscription::create([
                 'endpoint' => $subscription->getEndpoint(),

@@ -22,6 +22,7 @@ require('./js/sound');
 require('./js/pwa');
 require('./js/live');
 require('./js/push');
+require('./js/chat');
 
 // Start the Stimulus application
 import './bootstrap';

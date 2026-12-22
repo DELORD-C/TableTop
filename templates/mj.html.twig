@@ -99,9 +99,10 @@
                             </nav>
                         </div>
 
-                        <button type="button" class="nav-link" data-bs-toggle="offcanvas" data-bs-target="#rolls" aria-controls="rolls">
-                            <div class="sb-nav-link-icon"><i class="bi bi-dice-5-fill"></i></div>
-                            Dés
+                        <button type="button" class="nav-link" data-bs-toggle="offcanvas" data-bs-target="#chat" aria-controls="chat">
+                            <div class="sb-nav-link-icon"><i class="bi bi-chat-dots-fill"></i></div>
+                            Messages
+                            <span class="chat-badge ms-auto" data-chat-total hidden></span>
                         </button>
 
                         <a class="nav-link{% if app.current_route starts with 'app_mj_library' and app.request.attributes.get('kind') == 'encounter' %} active{% endif %}" href="{{ path('app_mj_library', {kind: 'encounter'}) }}">

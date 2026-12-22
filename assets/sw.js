@@ -9,7 +9,7 @@ self.addEventListener('push', (event) => {
             body: data.body,
             icon: '/pwa/web-app-manifest-192x192.png',
             badge: '/pwa/favicon-96x96.png',
-            tag: 'tabletop-turn',
+            tag: data.tag || 'tabletop-turn', // one notification per conversation, replaced by the next message
             renotify: true,
             vibrate: [200, 100, 200],
             data: { url: data.url || '/' },

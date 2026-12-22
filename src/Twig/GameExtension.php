@@ -13,7 +13,8 @@ use Twig\TwigFunction;
 /**
  * Game data shown in the layout on every page:
  * pending_requests() for the MJ menu badge, latest_rolls() for the dice history panel,
- * pending_draws() for the loots waiting for a player's choice.
+ * pending_draws() for the loots waiting for a player's choice,
+ * chat_contacts() for the chat panel: everyone of the game but me, MJ first.
  */
 class GameExtension extends AbstractExtension
 {
@@ -33,6 +34,18 @@ class GameExtension extends AbstractExtension
                 ...$this->abilities->findPending($this->security->getUser()->getGame()),
             ]),
             new TwigFunction('pending_draws', fn () => $this->draws->findPending($this->security->getUser()->getGame())),
+            new TwigFunction('chat_contacts', function () {
+                $me = $this->security->getUser();
+                $players = array_filter($me->getGame()->getPlayers()->toArray(), fn ($p) => $p !== $me);
+                $isMj = fn ($p) => \in_array('ROLE_MJ', $p->getRoles(), true);
+                usort($players, fn ($a, $b) => [!$isMj($a), $a->getName() ?? $a->getUsername()] <=> [!$isMj($b), $b->getName() ?? $b->getUsername()]);
+                return array_map(fn ($p) => [
+                    'id' => $p->getId(),
+                    'name' => $isMj($p) ? 'MJ' : ($p->getName() ?: $p->getUsername()),
+                    'mj' => $isMj($p),
+                    'avatar' => $p->getToken()?->getImage(),
+                ], $players);
+            }),
             new TwigFunction('latest_rolls', fn () => $this->rolls->findLatest($this->security->getUser()->getGame(), $this->security->isGranted('ROLE_MJ'))),
         ];
     }

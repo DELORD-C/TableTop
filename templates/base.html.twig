@@ -33,6 +33,7 @@
         {% if is_granted('IS_AUTHENTICATED_REMEMBERED') %}
             {% include 'includes/_dice.html.twig' %}
             {% include 'includes/_notify.html.twig' %}
+            {% include 'includes/_chat.html.twig' %}
             {% include 'includes/_nav.html.twig' %}
         {% endif %}
         {% block body %}{% endblock %}

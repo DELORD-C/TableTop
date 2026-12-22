@@ -1,0 +1,43 @@
+{# Chat panel (assets/js/chat.js), opened by the "Messages" buttons ([data-bs-target="#chat"]); kept between pages #}
+{% set mj = is_granted('ROLE_MJ') %}
+<div class="offcanvas offcanvas-end chat-panel" tabindex="-1" id="chat" data-turbo-permanent data-bs-backdrop="false" data-bs-scroll="true"
+     aria-labelledby="chat-title" data-me="{{ app.user.id }}" data-contacts="{{ chat_contacts()|json_encode }}">
+    <div class="offcanvas-header">
+        <button type="button" class="btn btn-link chat-back" hidden aria-label="Retour aux conversations"><i class="bi bi-chevron-left"></i></button>
+        <div class="chat-head">
+            <h5 class="offcanvas-title" id="chat-title">Messages</h5>
+            <div class="chat-sub small text-secondary"></div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
+    </div>
+
+    <ul class="chat-list" role="list">
+        {% if not mj %}
+            <li><button type="button" data-channel="0">
+                <span class="chat-avatar group"><i class="bi bi-people-fill"></i></span>
+                <span class="chat-meta"><strong>Groupe</strong><span class="chat-preview">Tous les joueurs, sans le MJ</span></span>
+                <span class="chat-badge" hidden></span>
+            </button></li>
+        {% endif %}
+        {% for c in chat_contacts() %}
+            <li><button type="button" data-channel="{{ c.id }}">
+                <span class="chat-avatar{{ c.mj ? ' mj' }}">
+                    {% if c.mj %}<i class="bi bi-eye-fill"></i>{% elseif c.avatar %}<img src="{{ asset('uploads/' ~ c.avatar) }}" alt="" onerror="this.remove()">{% else %}{{ c.name|first|upper }}{% endif %}
+                    <span class="chat-dot"></span>
+                </span>
+                <span class="chat-meta"><strong>{{ c.name }}</strong><span class="chat-preview">{{ c.mj ? 'Maître du jeu' : 'Message privé' }}</span></span>
+                <span class="chat-badge" hidden></span>
+            </button></li>
+        {% endfor %}
+    </ul>
+
+    <div class="chat-thread" hidden>
+        <ol class="chat-messages" aria-live="polite"></ol>
+        <div class="chat-typing" hidden><span></span><i></i><i></i><i></i></div>
+        <form class="chat-form" autocomplete="off">
+            <textarea name="body" rows="1" maxlength="2000" placeholder="Écrire un message…" aria-label="Message" required></textarea>
+            <button type="submit" class="btn btn-warning" aria-label="Envoyer"><i class="bi bi-send-fill"></i></button>
+        </form>
+    </div>
+</div>
+<div class="chat-toasts" aria-live="polite"></div>

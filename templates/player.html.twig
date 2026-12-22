@@ -32,9 +32,10 @@
                             Map
                         </a>
                         <div class="sb-sidenav-menu-heading">Outils</div>
-                        <button type="button" class="nav-link" data-bs-toggle="offcanvas" data-bs-target="#rolls" aria-controls="rolls">
-                            <div class="sb-nav-link-icon"><i class="bi bi-dice-5-fill"></i></div>
-                            Dés
+                        <button type="button" class="nav-link" data-bs-toggle="offcanvas" data-bs-target="#chat" aria-controls="chat">
+                            <div class="sb-nav-link-icon"><i class="bi bi-chat-dots-fill"></i></div>
+                            Messages
+                            <span class="chat-badge ms-auto" data-chat-total hidden></span>
                         </button>
                     </div>
                 </div>
@@ -71,6 +72,6 @@
                 <i class="bi bi-{{ tab.icon }}"></i><span>{{ tab.label }}</span>
             </a>
         {% endfor %}
-        <button type="button" data-bs-toggle="offcanvas" data-bs-target="#rolls" aria-controls="rolls"><i class="bi bi-dice-5-fill"></i><span>Dés</span></button>
+        <button type="button" data-bs-toggle="offcanvas" data-bs-target="#chat" aria-controls="chat"><i class="bi bi-chat-dots-fill"></i><span>Chat</span><span class="chat-badge" data-chat-total hidden></span></button>
     </nav>
 {% endblock %}
