@@ -74,7 +74,7 @@
             {route: 'app_game_map', icon: 'map-fill', label: 'Map'},
             {route: 'app_game_notes', icon: 'file-earmark-text-fill', label: 'Notes'}
         ] %}
-            <a href="{{ path(tab.route) }}" class="{{ route == tab.route ? 'active' }}" {{ route == tab.route ? 'aria-current="page"' }}>
+            <a href="{{ path(tab.route) }}" class="{{ route == tab.route ? 'active' }}" {% if route == tab.route %}aria-current="page"{% endif %}>
                 <i class="bi bi-{{ tab.icon }}"></i><span>{{ tab.label }}</span>
             </a>
         {% endfor %}

@@ -14,7 +14,8 @@ document.addEventListener('turbo:load', () => {
     if (!viewport) return;
     stage = viewport.querySelector('.map-stage');
     view = JSON.parse(sessionStorage.getItem('map-view-' + viewport.dataset.map) ?? 'null') ?? { scale: 1, x: 0, y: 0 };
-    apply();
+    const image = stage.querySelector('img');
+    image.complete ? apply() : image.addEventListener('load', apply, { once: true }); // the clamp needs its height
 
     viewport.addEventListener('wheel', (e) => {
         e.preventDefault();
@@ -27,6 +28,11 @@ document.addEventListener('turbo:load', () => {
 });
 
 function apply() {
+    // keep the image inside the frame: bounded pan, whatever the zoom
+    const w = viewport.clientWidth * view.scale, h = stage.offsetHeight * view.scale;
+    const vw = viewport.clientWidth, vh = viewport.clientHeight;
+    view.x = Math.min(Math.max(0, vw - w), Math.max(Math.min(0, vw - w), view.x));
+    view.y = Math.min(Math.max(0, vh - h), Math.max(Math.min(0, vh - h), view.y));
     stage.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
     stage.style.setProperty('--zoom', view.scale);
     sessionStorage.setItem('map-view-' + viewport.dataset.map, JSON.stringify(view));
@@ -115,7 +121,7 @@ function up(e) {
     // a click
     if (g.item?.dataset.dialog) {
         document.getElementById(g.item.dataset.dialog)?.showModal();
-    } else if (pinMode && e.target.closest('.map-stage')) {
+    } else if (pinMode && document.elementFromPoint(e.clientX, e.clientY)?.closest('.map-stage')) { // e.target is the viewport (pointer capture)
         const p = toPercent(e.clientX, e.clientY);
         run('/api/map/' + viewport.dataset.map + '/pin', { x: p.x.toFixed(2), y: p.y.toFixed(2) });
         setPinMode(false);

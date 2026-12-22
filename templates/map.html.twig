@@ -84,7 +84,7 @@
                         {% for token in tokens %}
                             {% set movable = mj or (token.player and token.player.id == app.user.id) %}
                             <button type="button" class="map-token {{ token.hidden ? 'is-hidden' }} {{ token.player and token.player.id == app.user.id ? 'is-me' }}" style="left: {{ token.x }}%; top: {{ token.y }}%"
-                                    {{ movable ? 'data-move="/api/map-token/' ~ token.id ~ '/move"' }} data-dialog="token-{{ token.id }}" aria-label="{{ token.name }}">
+                                    {% if movable %}data-move="/api/map-token/{{ token.id }}/move"{% endif %} data-dialog="token-{{ token.id }}" aria-label="{{ token.name }}">
                                 <img src="{{ asset('uploads/' ~ (token.image ?? 'default.png')) }}" alt="" draggable="false" onerror="this.onerror=null;this.src='/uploads/default.png'">
                                 <span>{{ token.name }}</span>
                             </button>
