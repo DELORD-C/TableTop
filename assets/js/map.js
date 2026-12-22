@@ -6,16 +6,19 @@ import { run } from './actions';
 
 let view = { scale: 1, x: 0, y: 0 };
 let viewport, stage, pinMode = false;
+let shownMap = null; // map of the previous page: the same one again (Turbo reload after an action) keeps the view, otherwise centered
 const pointers = new Map();
 let gesture = null;
 
 document.addEventListener('turbo:load', () => {
     viewport = document.querySelector('.map-viewport');
+    const arriving = viewport?.dataset.map !== shownMap;
+    shownMap = viewport?.dataset.map ?? null;
     if (!viewport) return;
     stage = viewport.querySelector('.map-stage');
-    view = JSON.parse(sessionStorage.getItem('map-view-' + viewport.dataset.map) ?? 'null') ?? { scale: 1, x: 0, y: 0 };
     const image = stage.querySelector('img');
-    image.complete ? apply() : image.addEventListener('load', apply, { once: true }); // the clamp needs its height
+    const show = arriving ? center : apply;
+    image.complete ? show() : image.addEventListener('load', show, { once: true }); // both need its height
 
     viewport.addEventListener('wheel', (e) => {
         e.preventDefault();
@@ -27,21 +30,27 @@ document.addEventListener('turbo:load', () => {
     viewport.addEventListener('pointercancel', up);
 });
 
-/** Smallest zoom: the map still covers the whole frame, width and height (the stage is as wide as the frame at scale 1) */
+/** Smallest zoom: the whole map in the frame, no smaller (the stage is as wide as the frame at scale 1) */
 function minScale() {
-    return stage.offsetHeight ? Math.max(1, viewport.clientHeight / stage.offsetHeight) : 1; // 0 until the image loads
+    return stage.offsetHeight ? Math.min(1, viewport.clientHeight / stage.offsetHeight) : 1; // 0 until the image loads
 }
 
 function apply() {
-    // keep the frame covered by the image: bounded zoom and pan
+    // bounded zoom; pan bounded to the image, centered on an axis where it is smaller than the frame
     view.scale = Math.min(8, Math.max(minScale(), view.scale));
     const w = viewport.clientWidth * view.scale, h = stage.offsetHeight * view.scale;
     const vw = viewport.clientWidth, vh = viewport.clientHeight;
-    view.x = Math.min(Math.max(0, vw - w), Math.max(Math.min(0, vw - w), view.x));
-    view.y = Math.min(Math.max(0, vh - h), Math.max(Math.min(0, vh - h), view.y));
+    view.x = w <= vw ? (vw - w) / 2 : Math.min(0, Math.max(vw - w, view.x));
+    view.y = h <= vh ? (vh - h) / 2 : Math.min(0, Math.max(vh - h, view.y));
     stage.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
     stage.style.setProperty('--zoom', view.scale);
-    sessionStorage.setItem('map-view-' + viewport.dataset.map, JSON.stringify(view));
+}
+
+/** Smallest zoom, image centered in the frame */
+function center() {
+    const scale = minScale();
+    view = { scale, x: (viewport.clientWidth - viewport.clientWidth * scale) / 2, y: (viewport.clientHeight - stage.offsetHeight * scale) / 2 };
+    apply();
 }
 
 function zoomAt(clientX, clientY, factor) {
@@ -141,10 +150,8 @@ document.addEventListener('click', (e) => {
     const zoom = e.target.closest('[data-zoom]');
     if (zoom && viewport) {
         const rect = viewport.getBoundingClientRect();
-        if (zoom.dataset.zoom === '0') { // center at the smallest zoom
-            const scale = minScale();
-            view = { scale, x: (rect.width - rect.width * scale) / 2, y: (rect.height - stage.offsetHeight * scale) / 2 };
-            apply();
+        if (zoom.dataset.zoom === '0') {
+            center();
         } else {
             zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, zoom.dataset.zoom === '1' ? 1.4 : 1 / 1.4);
         }
