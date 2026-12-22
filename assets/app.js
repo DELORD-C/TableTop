@@ -7,7 +7,6 @@ import 'bootstrap-icons/font/bootstrap-icons.scss';
 require('bootstrap');
 
 // Theme
-require('trix');
 
 
 // Custom Scripts

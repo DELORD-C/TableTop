@@ -29,15 +29,14 @@ class ApiController extends AbstractController
 
     /** Polled by assets/js/live.js: a different number means something changed in the game. */
     #[Route('/version', methods: ['GET'])]
-    public function version(): JsonResponse
+    public function version(EntityManagerInterface $em): JsonResponse
     {
+        // presence for the MJ dashboard; raw SQL so it doesn't bump the game version
+        $em->getConnection()->executeStatement(
+            'UPDATE player SET last_seen_at = NOW() WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < NOW() - INTERVAL 20 SECOND)',
+            [$this->getUser()->getId()],
+        );
         return $this->json($this->game()->getVersion());
-    }
-
-    #[Route('/game', methods: ['GET'])]
-    public function getGame(): JsonResponse
-    {
-        return $this->json(['notes' => $this->game()->getNotes()]);
     }
 
     #[Route('/player/{player}', methods: ['GET'])]

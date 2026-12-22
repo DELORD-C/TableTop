@@ -1,0 +1,23 @@
+{% extends is_granted('ROLE_MJ') ? 'mj.html.twig' : 'player.html.twig' %}
+
+{% block main %}
+    {% set game = app.user.game %}
+    {% set text = book == 'shared' ? game.notes : (book == 'mj' ? game.mjNotes : app.user.notes) %}
+    <div class="container-fluid px-4 notes-page">
+        <h1>Notes</h1>
+        <nav class="bag-tabs" aria-label="Carnets">
+            {% for key, label in books %}
+                <a href="{{ path('app_game_notes', {book: key}) }}" class="{{ key == book ? 'active' }}">
+                    <i class="bi bi-{{ key == 'shared' ? 'people-fill' : 'lock-fill' }}"></i> {{ label }}
+                </a>
+            {% endfor %}
+        </nav>
+        <p class="small text-secondary my-2">
+            {{ book == 'shared' ? 'Visibles et modifiables par toute la table.' : (book == 'mj' ? 'Toi seul les vois.' : 'Toi seul les vois, même le MJ ne les lit pas.') }}
+            <span class="save-state" aria-live="polite"></span>
+        </p>
+        <div class="notes-editor" data-live="notes-{{ book }}">
+            <textarea class="form-control" name="text" aria-label="Notes" data-action-input="/api/notes/{{ book }}" spellcheck="true">{{ text }}</textarea>
+        </div>
+    </div>
+{% endblock %}

@@ -14,24 +14,6 @@
 
     .bag-tabs { margin: 0; align-items: center; }
   }
-
-  // same pills as the inventory bags
-  .bag-tabs {
-    display: flex;
-    gap: .5rem;
-    overflow-x: auto;
-
-    a {
-      white-space: nowrap;
-      padding: .3rem .8rem;
-      border-radius: 999px;
-      border: 1px solid $dark1;
-      color: rgba(255, 255, 255, .7);
-      text-decoration: none;
-
-      &.active { background: #FFA52B; border-color: #FFA52B; color: #000; font-weight: 600; }
-    }
-  }
 }
 
 .map-upload {

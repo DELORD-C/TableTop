@@ -4,6 +4,7 @@ import { post } from './api';
 //   <button data-action="/api/..." data-params='{"k":1}' data-confirm="...">
 //   <form data-action-form action="/api/...">   (the clicked submit button's name/value is sent too)
 //   <input data-action-change="/api/..." name="value" data-params='{"k":1}'>
+//   <textarea data-action-input="/api/..." name="text">: autosaved 600 ms after typing stops
 //   <button data-action="/api/.../delete" data-undo="X supprimé">: hidden at once, sent after 5 s unless cancelled
 
 const refresh = () => document.dispatchEvent(new Event('live:refresh'));
@@ -76,3 +77,17 @@ function undoable(button) {
         el.remove();
     });
 }
+
+// Autosave while typing
+let inputTimer;
+document.addEventListener('input', (e) => {
+    const input = e.target.closest('[data-action-input]');
+    if (!input) return;
+    const state = document.querySelector('.save-state');
+    if (state) state.textContent = '…';
+    clearTimeout(inputTimer);
+    inputTimer = setTimeout(async () => {
+        const response = await post(input.dataset.actionInput, { ...JSON.parse(input.dataset.params || '{}'), [input.name]: input.value });
+        if (state) state.textContent = response.ok ? 'Enregistré' : "Échec de l'enregistrement";
+    }, 600);
+});

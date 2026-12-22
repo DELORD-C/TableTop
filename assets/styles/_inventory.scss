@@ -3,29 +3,6 @@
 .inventory {
   padding-bottom: 1rem;
 
-  .bag-tabs {
-    display: flex;
-    gap: .5rem;
-    overflow-x: auto;
-    margin-bottom: 1rem;
-
-    a {
-      white-space: nowrap;
-      padding: .4rem .9rem;
-      border-radius: 999px;
-      border: 1px solid $dark1;
-      color: rgba(255, 255, 255, .7);
-      text-decoration: none;
-
-      &.active {
-        background: #FFA52B;
-        border-color: #FFA52B;
-        color: #000;
-        font-weight: 600;
-      }
-    }
-  }
-
   .gold {
     display: flex;
     align-items: center;

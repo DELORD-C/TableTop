@@ -112,6 +112,16 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $temp = null;
 
+    /** Personal notebook, only its owner reads it */
+    #[ORM\Column(type: \Doctrine\DBAL\Types\Types::TEXT, nullable: true)]
+    #[Ignore]
+    private ?string $notes = null;
+
+    /** Last /api/version poll: "connected" on the MJ dashboard */
+    #[ORM\Column(nullable: true)]
+    #[Ignore]
+    private ?\DateTimeImmutable $lastSeenAt = null;
+
     /** Personal gold; the group's gold is Inventory::money */
     #[ORM\Column(options: ['default' => 0])]
     private int $gold = 0;
@@ -243,6 +253,27 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
         $this->PD = $PD;
 
         return $this;
+    }
+
+    public function getNotes(): ?string
+    {
+        return $this->notes;
+    }
+
+    public function setNotes(?string $notes): self
+    {
+        $this->notes = $notes;
+        return $this;
+    }
+
+    public function getLastSeenAt(): ?\DateTimeImmutable
+    {
+        return $this->lastSeenAt;
+    }
+
+    public function isOnline(): bool
+    {
+        return $this->lastSeenAt && time() - $this->lastSeenAt->getTimestamp() < 60;
     }
 
     public function getGold(): int

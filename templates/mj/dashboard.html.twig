@@ -1,0 +1,48 @@
+{% extends 'mj.html.twig' %}
+
+{% block main %}
+    <div class="container-fluid px-4 dashboard">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <h1 class="me-auto">Table</h1>
+            <a class="btn btn-sm btn-outline-light" href="{{ path('app_mj_export') }}"><i class="bi bi-download"></i> Exporter la partie</a>
+        </div>
+        <div class="dashboard-grid" data-live="dashboard">
+            {% for p in players %}
+                <article class="player-card card">
+                    <div class="card-body">
+                        <header>
+                            <img class="token" alt="" src="{{ asset('uploads/' ~ (p.token.image ?? 'default.png')) }}" onerror="this.onerror=null;this.src='/uploads/default.png'">
+                            <div class="flex-grow-1">
+                                <h2>{{ p.username }} <small>{{ p.name }}</small></h2>
+                                <div class="small text-secondary">{{ [p.race, p.class, p.spec]|filter(v => v)|join(' · ') }} · niv. {{ p.lvl }}</div>
+                            </div>
+                            <span class="presence {{ p.online ? 'online' }}" title="{{ p.lastSeenAt ? 'Vu à ' ~ p.lastSeenAt|date('H:i') : 'Jamais connecté' }}">
+                                {{ p.online ? 'en ligne' : 'hors ligne' }}
+                            </span>
+                        </header>
+                        {% for r in [{k: 'PV', m: 'PVM', c: 'hp'}, {k: 'PC', m: 'PCM', c: 'pc'}, {k: 'PM', m: 'PMM', c: 'pm'}] %}
+                            {% set v = attribute(p, r.k) ?? 0 %}{% set max = attribute(p, r.m) ?? 0 %}
+                            <div class="gauge {{ r.c }}" title="{{ r.k }} {{ v }}/{{ max }}">
+                                <span>{{ r.k }}</span>
+                                <div class="bar"><div style="width: {{ max > 0 ? min(100, v * 100 / max) : 0 }}%"></div></div>
+                                <strong>{{ v }}/{{ max }}</strong>
+                            </div>
+                        {% endfor %}
+                        <div class="meta">
+                            <span><i class="bi bi-coin"></i> {{ p.gold }}</span>
+                            {% for c in conditions[p.id] ?? [] %}
+                                <span class="badge text-bg-warning">{{ c.name }}{{ c.rounds ? ' · ' ~ c.rounds }}</span>
+                            {% endfor %}
+                            {% if pending[p.id] is defined %}
+                                <a class="badge text-bg-info" href="{{ path('app_mj_requests') }}">{{ pending[p.id]|length }} demande{{ pending[p.id]|length > 1 ? 's' }}</a>
+                            {% endif %}
+                            <a class="ms-auto small" href="{{ path('app_mj_player_edit', {player: p.id}) }}">Fiche</a>
+                        </div>
+                    </div>
+                </article>
+            {% else %}
+                <p class="text-secondary">Aucun joueur dans la partie.</p>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}

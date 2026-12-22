@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Tests\Functional;
+
+use App\Entity\PNJ;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+
+class MjToolsTest extends TableTestCase
+{
+    public function testNotebooksArePrivate(): void
+    {
+        $token = $this->as($this->alice);
+        $this->post('/api/notes/mine', ['text' => 'Je soupçonne le MJ'], $token);
+        $this->post('/api/notes/shared', ['text' => 'Rendez-vous à la taverne'], $token);
+        $this->post('/api/notes/mj', ['text' => 'hack'], $token);
+        self::assertResponseStatusCodeSame(404);
+
+        $mjToken = $this->as($this->mj);
+        $this->post('/api/notes/mj', ['text' => 'Le traître est Bob'], $mjToken);
+        $crawler = $this->client->request('GET', '/notes?book=mine'); // MJ has no "mine": falls back to shared
+        self::assertSame('Rendez-vous à la taverne', $crawler->filter('textarea')->text());
+
+        $this->as($this->bob);
+        $crawler = $this->client->request('GET', '/notes?book=mj');
+        self::assertStringNotContainsString('traître', $crawler->filter('textarea')->text());
+        $crawler = $this->client->request('GET', '/notes?book=mine');
+        self::assertSame('', $crawler->filter('textarea')->text());
+    }
+
+    public function testDashboardAndBestiaryRoundTrip(): void
+    {
+        $this->as($this->mj);
+        $crawler = $this->client->request('GET', '/mj/dashboard');
+        self::assertCount(2, $crawler->filter('.player-card'));
+
+        $file = tempnam(sys_get_temp_dir(), 'bestiary');
+        file_put_contents($file, json_encode([['name' => 'Loup', 'PVM' => 12, 'speed' => 40, 'dmgDice' => '1', 'dmgFixed' => 2, 'hit' => 60], ['nope' => 1]]));
+        $crawler = $this->client->request('GET', '/mj/pnj/list');
+        $form = $crawler->filter('form[action$="/mj/pnj/import"]')->form();
+        $form['file']->upload($file);
+        $this->client->submit($form);
+        $wolf = $this->em->getRepository(PNJ::class)->findOneBy(['name' => 'Loup']);
+        self::assertSame([12, 12, 60], [$wolf->getPVM(), $wolf->getPV(), $wolf->getHit()]);
+
+        $this->client->request('GET', '/mj/pnj/export');
+        self::assertSame('Loup', json_decode($this->client->getResponse()->getContent(), true)[0]['name']);
+
+        $this->client->request('GET', '/mj/export');
+        $export = json_decode($this->client->getResponse()->getContent(), true);
+        self::assertCount(3, $export['players']);
+        self::assertStringNotContainsString('password', $this->client->getResponse()->getContent());
+
+        $this->as($this->alice);
+        $this->client->request('GET', '/mj/export');
+        self::assertResponseStatusCodeSame(403);
+    }
+}

@@ -6,7 +6,6 @@ use App\Entity\Game;
 use App\Entity\Inventory;
 use App\Entity\Player;
 use App\Form\GameType;
-use App\Form\NotesType;
 use App\Repository\EncounterRepository;
 use App\Repository\PNJRepository;
 use App\Service\TokenCreator;
@@ -73,35 +72,6 @@ class GameController extends AbstractController
 
         return $this->render('game/create.html.twig', [
             'registrationForm' => $form->createView(),
-        ]);
-    }
-
-    #[Route('/notes')]
-    #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
-    function notes(Request $request, EntityManagerInterface $em): Response
-    {
-        $form = $this->createForm(NotesType::class, $this->getUser()->getGame(), ['attr' => [
-            'class' => 'api-form form-full',
-            'update' => 'game'
-        ]]);
-
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            $em->flush();
-            return $this->redirectToRoute("app_game_notes");
-        }
-
-        if ($this->isGranted('ROLE_MJ')) {
-            $template = 'mj/form.html.twig';
-        }
-        else {
-            $template = 'player/form.html.twig';
-        }
-
-        return $this->render($template, [
-            'form' => $form->createView(),
-            'title' => 'Notes'
         ]);
     }
 

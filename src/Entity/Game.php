@@ -19,6 +19,11 @@ class Game
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $notes = null;
 
+    /** Only the MJ reads these */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    #[\Symfony\Component\Serializer\Attribute\Ignore]
+    private ?string $mjNotes = null;
+
     /** @var Collection<int, Map> */
     #[ORM\OneToMany(mappedBy: 'game', targetEntity: Map::class)]
     #[ORM\OrderBy(['name' => 'ASC'])]
@@ -73,6 +78,17 @@ class Game
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function getMjNotes(): ?string
+    {
+        return $this->mjNotes;
+    }
+
+    public function setMjNotes(?string $mjNotes): self
+    {
+        $this->mjNotes = $mjNotes;
+        return $this;
     }
 
     public function getNotes(): ?string
