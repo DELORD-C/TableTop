@@ -46,6 +46,38 @@ class PNJ implements GameAwareInterface
     #[ORM\Column(nullable: true)]
     private ?int $hit = null;
 
+    /** d100 test stats, same as the players' (Player::TEST_STATS), rolled from the fight by the MJ (EncounterManager::test) */
+    #[ORM\Column(options: ['default' => 50])]
+    private int $strength = 50;
+
+    #[ORM\Column(options: ['default' => 50])]
+    private int $intel = 50;
+
+    #[ORM\Column(options: ['default' => 50])]
+    private int $social = 50;
+
+    #[ORM\Column(options: ['default' => 50])]
+    private int $perception = 50;
+
+    public function getStrength(): int { return $this->strength; }
+    public function setStrength(?int $value): self { $this->strength = (int) $value; return $this; }
+    public function getIntel(): int { return $this->intel; }
+    public function setIntel(?int $value): self { $this->intel = (int) $value; return $this; }
+    public function getSocial(): int { return $this->social; }
+    public function setSocial(?int $value): self { $this->social = (int) $value; return $this; }
+    public function getPerception(): int { return $this->perception; }
+    public function setPerception(?int $value): self { $this->perception = (int) $value; return $this; }
+
+    /** @return array<string, array{label: string, target: int}> */
+    public function getTests(): array
+    {
+        $tests = [];
+        foreach (Player::TEST_STATS as $stat => $label) {
+            $tests[$stat] = ['label' => $label, 'target' => $this->{'get' . ucfirst($stat)}()];
+        }
+        return $tests;
+    }
+
     public function __construct() {
         $this->hit = 50;
     }

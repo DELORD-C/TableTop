@@ -60,6 +60,26 @@ class PNJType extends AbstractType
                     'class' => 'form-floating mb-3',
                 ]
             ])
+            ->add('strength', IntegerType::class, [
+                'label' => 'Force',
+                'attr' => ['placeholder' => 'Force'],
+                'row_attr' => ['class' => 'form-floating mb-3'],
+            ])
+            ->add('intel', IntegerType::class, [
+                'label' => 'Intelligence',
+                'attr' => ['placeholder' => 'Intelligence'],
+                'row_attr' => ['class' => 'form-floating mb-3'],
+            ])
+            ->add('social', IntegerType::class, [
+                'label' => 'Social',
+                'attr' => ['placeholder' => 'Social'],
+                'row_attr' => ['class' => 'form-floating mb-3'],
+            ])
+            ->add('perception', IntegerType::class, [
+                'label' => 'Perception',
+                'attr' => ['placeholder' => 'Perception'],
+                'row_attr' => ['class' => 'form-floating mb-3'],
+            ])
             ->add('note', TextareaType::class, [
                 'label' => 'Note',
                 'attr' => ['placeholder' => 'Note'],

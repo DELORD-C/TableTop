@@ -188,6 +188,17 @@ class EncounterController extends AbstractController
         return $this->done($this->manager->attack($combatant));
     }
 
+    #[Route('/combatant/{combatant}/test', methods: ['POST'])]
+    #[IsGranted(GameVoter::EDIT, 'combatant')]
+    public function test(Combatant $combatant, Request $request): JsonResponse
+    {
+        $stat = $request->getPayload()->getString('stat');
+        if (!$combatant->getPnj() || !isset(\App\Entity\Player::TEST_STATS[$stat])) {
+            throw new BadRequestHttpException('Test impossible');
+        }
+        return $this->done($this->manager->test($combatant, $stat));
+    }
+
     #[Route('/combatant/{combatant}/remove', methods: ['POST'])]
     #[IsGranted(GameVoter::EDIT, 'combatant')]
     public function remove(Combatant $combatant): JsonResponse

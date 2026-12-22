@@ -52,7 +52,7 @@ class TableController extends AbstractController
         return $this->download(array_map($this->pnjToArray(...), $pnjs->findBy(['game' => $this->game()], ['name' => 'ASC'])), 'bestiaire');
     }
 
-    /** JSON from exportBestiary (or a hand-written list of {name, PVM, speed, hit, dmgDice, dmgFixed, note}) */
+    /** JSON from exportBestiary (or a hand-written list of {name, PVM, speed, hit, dmgDice, dmgFixed, strength, intel, social, perception, note}) */
     #[Route('/pnj/import', name: 'app_mj_pnj_import', methods: ['POST'])]
     #[IsCsrfTokenValid('bestiary-import')]
     public function importBestiary(Request $request, EntityManagerInterface $em, TokenRepository $tokens): Response
@@ -80,6 +80,10 @@ class TableController extends AbstractController
                 ->setDmgDice(isset($row['dmgDice']) ? (string) $row['dmgDice'] : null)
                 ->setDmgFixed(isset($row['dmgFixed']) ? (int) $row['dmgFixed'] : null)
                 ->setHit(isset($row['hit']) ? (int) $row['hit'] : null)
+                ->setStrength((int) ($row['strength'] ?? 50))
+                ->setIntel((int) ($row['intel'] ?? 50))
+                ->setSocial((int) ($row['social'] ?? 50))
+                ->setPerception((int) ($row['perception'] ?? 50))
                 ->setToken($tokens->getDefault())
                 ->setGame($this->game());
             $em->persist($pnj);
@@ -128,7 +132,7 @@ class TableController extends AbstractController
     private function pnjToArray(PNJ $pnj): array
     {
         return [
-            'name' => $pnj->getName(), 'PVM' => $pnj->getPVM(), 'speed' => $pnj->getSpeed(), 'hit' => $pnj->getHit(),
+            'name' => $pnj->getName(), 'PVM' => $pnj->getPVM(), 'speed' => $pnj->getSpeed(), 'hit' => $pnj->getHit(), 'strength' => $pnj->getStrength(), 'intel' => $pnj->getIntel(), 'social' => $pnj->getSocial(), 'perception' => $pnj->getPerception(),
             'dmgDice' => $pnj->getDmgDice(), 'dmgFixed' => $pnj->getDmgFixed(), 'note' => $pnj->getNote(),
         ];
     }

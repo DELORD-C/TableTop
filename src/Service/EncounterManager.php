@@ -162,6 +162,16 @@ class EncounterManager
         return $text;
     }
 
+    /** PNJ stat test (Player::TEST_STATS key): d100 under the stat. Returns the log line. */
+    public function test(Combatant $combatant, string $stat): string
+    {
+        $test = $combatant->getPnj()?->getTests()[$stat] ?? throw new \InvalidArgumentException('Unknown stat ' . $stat);
+        $roll = random_int(1, 100);
+        $text = sprintf('%s teste %s : %d/%d, %s', $combatant->getName(), $test['label'], $roll, $test['target'], $roll <= $test['target'] ? 'réussi' : 'raté');
+        $combatant->getEncounter()->addLog($text);
+        return $text;
+    }
+
     /** @return Combatant[] */
     private function order(Encounter $encounter): array
     {

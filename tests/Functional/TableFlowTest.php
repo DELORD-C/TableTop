@@ -104,4 +104,28 @@ class TableFlowTest extends TableTestCase
         $this->as($this->alice);
         self::assertCount(4, $this->client->request('GET', '/character')->filter('[data-stat]'));
     }
+
+    public function testMjRollsAPnjStatTestFromTheFight(): void
+    {
+        $wolf = (new \App\Entity\PNJ())->setName('Loup')->setPVM(5)->setPV(5)->setSpeed(1)->setGame($this->game);
+        self::assertSame(50, $wolf->getStrength()); // default for a new PNJ
+        $wolf->setPerception(100);
+        $this->em->persist($wolf);
+        $this->em->flush();
+
+        $mjToken = $this->as($this->mj);
+        $this->post('/api/encounter/start', ['name' => 'Test'], $mjToken);
+        $encounter = $this->em->getRepository(Encounter::class)->findOneBy([]);
+        $this->post('/api/encounter/' . $encounter->getId() . '/pnj/' . $wolf->getId(), ['count' => 1], $mjToken);
+        $loup = $this->reload($encounter)->getCombatants()->filter(fn ($c) => $c->getPnj())->first();
+
+        $text = $this->post('/api/combatant/' . $loup->getId() . '/test', ['stat' => 'perception'], $mjToken);
+        self::assertMatchesRegularExpression('/^Loup.* teste Perception : \d+\/100, réussi$/', $text);
+        self::assertStringContainsString('teste Perception', implode("\n", array_column($this->reload($encounter)->getLog(), 'text')));
+
+        $this->post('/api/combatant/' . $loup->getId() . '/test', ['stat' => 'speed'], $mjToken);
+        self::assertResponseStatusCodeSame(400);
+        $this->post('/api/combatant/' . $loup->getId() . '/test', ['stat' => 'strength'], $this->as($this->alice));
+        self::assertResponseStatusCodeSame(403);
+    }
 }

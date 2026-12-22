@@ -64,6 +64,13 @@
                                             </form>
                                         </details>
                                     </div>
+                                    {% if c.pnj %}
+                                        <div class="pnj-tests" role="group" aria-label="Tests de {{ c.name }}">
+                                            {% for key, test in c.pnj.tests %}
+                                                <button class="btn btn-sm btn-outline-secondary" data-action="/api/combatant/{{ c.id }}/test" data-params="{{ {stat: key}|json_encode }}" title="Test de {{ test.label }} : d100 sous {{ test.target }}">{{ test.label|slice(0, 3) }} <strong>{{ test.target }}</strong></button>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
                                     {% if c.player %}
                                         <div class="small text-secondary">PC {{ c.player.PC }}/{{ c.player.PCM }} · PM {{ c.player.PM }}/{{ c.player.PMM }}</div>
                                     {% endif %}
