@@ -10,7 +10,7 @@
                         <img class="token" alt="" src="{{ asset('uploads/' ~ (request.player.token.image ?? 'default.png')) }}" onerror="this.onerror=null;this.src='/uploads/default.png'">
                         <div class="flex-grow-1">
                             <strong>{{ request.player.username }}</strong> demande
-                            <strong>{{ request.label }}</strong> : {{ request.current ?? 0 }} → <strong class="text-warning">{{ request.value }}</strong>
+                            <strong>{{ request.label }}</strong> : {{ request.item and request.item.pending ? 'ajout' : request.current ?? 0 }} → <strong class="text-warning">{{ request.value }}</strong>
                             <div class="small text-secondary">{{ request.createdAt|date('d/m H:i') }}</div>
                         </div>
                         <button class="btn btn-success" data-action="/mj/requests/{{ request.id }}/approve"><i class="bi bi-check-lg me-1"></i>Accepter</button>
@@ -21,6 +21,6 @@
                 <p class="text-secondary">Aucune demande en attente.</p>
             {% endfor %}
         </div>
-        <p class="small text-secondary mt-3">Les joueurs modifient librement leur fiche, sauf les PV/PC/PM max et le niveau qui passent par ici.</p>
+        <p class="small text-secondary mt-3">Passent par ici : PV/PC/PM max, niveau, stats, initiative, bonus/malus, et ce que les joueurs gagnent en objets et en or. Refuser un nouvel objet le supprime.</p>
     </div>
 {% endblock %}

@@ -15,7 +15,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 /**
  * Every game object is only reachable by members of its game.
  * VIEW: any member. EDIT: the MJ, or the player on their own sheet.
- * Shared objects (inventory, pins) are editable by every member.
+ * Shared objects (group bag, categories, visible pins) are editable by every member; a character's items only by its player.
  */
 class GameVoter extends Voter
 {
@@ -40,7 +40,7 @@ class GameVoter extends Voter
 
         return $subject === $user
             || $subject instanceof Category
-            || $subject instanceof Item
+            || ($subject instanceof Item && \in_array($subject->getOwner(), [null, $user], true))
             || ($subject instanceof Pin && !$subject->isHidden());
     }
 

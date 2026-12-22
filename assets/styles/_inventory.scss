@@ -123,3 +123,7 @@
   padding: 0 0 0 .5rem;
   vertical-align: baseline;
 }
+
+// waits for the MJ (ChangeRequest)
+.inventory .item.is-pending { opacity: .6; border-style: dashed; }
+.inventory .pending-hint { color: $brass; }

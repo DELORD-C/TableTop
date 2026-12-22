@@ -14,7 +14,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-/** Pending changes of maxima / level asked by players (see App\Controller\PlayerController::character). */
+/** Pending changes asked by players (App\Service\ChangeRequests): sheet fields, gold, items. */
 #[Route('/mj/requests')]
 #[IsGranted('ROLE_MJ')]
 #[IsCsrfTokenValid('api', tokenKey: 'X-CSRF-Token', methods: ['POST'], tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
@@ -40,6 +40,9 @@ class RequestController extends AbstractController
     #[IsGranted(GameVoter::EDIT, 'changeRequest')]
     public function reject(ChangeRequest $changeRequest, EntityManagerInterface $em, PushNotifier $notifier): JsonResponse
     {
+        if ($changeRequest->getItem()?->isPending()) {
+            $em->remove($changeRequest->getItem()); // new item refused
+        }
         return $this->resolve($changeRequest, 'refusée', $em, $notifier);
     }
 
@@ -51,7 +54,7 @@ class RequestController extends AbstractController
             $changeRequest->getPlayer(),
             'Demande ' . $outcome,
             sprintf('%s : %d', $changeRequest->getLabel(), $changeRequest->getValue()),
-            '/character'
+            $changeRequest->getLink()
         );
         return $this->json(true);
     }

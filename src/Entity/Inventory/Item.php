@@ -37,6 +37,13 @@ class Item implements GameAwareInterface
     #[Ignore]
     private ?Player $owner = null;
 
+    /** Added by a player, waits for the MJ (ChangeRequest on "item:id"): count 0 until approved, deleted if rejected */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $pending = false;
+
+    public function isPending(): bool { return $this->pending; }
+    public function setPending(bool $pending): static { $this->pending = $pending; return $this; }
+
     function __construct(string $name) {
         $this->name = $name;
         $this->count = 1;

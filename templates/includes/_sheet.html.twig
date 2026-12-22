@@ -7,11 +7,20 @@
 {% macro guarded(field, label, pending) %}
     <div class="guarded" data-live="pending-{{ field.vars.name }}">
         <label for="{{ field.vars.id }}" class="small text-secondary">{{ label }}</label>
-        {{ form_widget(field, {attr: {'data-no-sync': '', class: 'form-control form-control-sm' ~ (pending[field.vars.name] is defined ? ' is-pending')}}) }}
-        {% if pending[field.vars.name] is defined %}
-            <small class="pending-hint" title="Le MJ doit valider ce changement"><i class="bi bi-hourglass-split"></i> en attente · actuel {{ pending[field.vars.name].current ?? 0 }}</small>
-        {% endif %}
+        {{ _self.widget(field, pending, 'form-control-sm') }}
+        {{ _self.hint(field, pending) }}
     </div>
+{% endmacro %}
+
+{# A guarded input: shows the value asked for, [data-no-sync] so polling doesn't reset it #}
+{% macro widget(field, pending, size = '') %}
+    {{ form_widget(field, {attr: {'data-no-sync': '', class: 'form-control ' ~ size ~ (pending[field.vars.name] is defined ? ' is-pending')}}) }}
+{% endmacro %}
+
+{% macro hint(field, pending, what = '') %}
+    {% if pending[field.vars.name] is defined %}
+        <small class="pending-hint" title="Le MJ doit valider ce changement"><i class="bi bi-hourglass-split"></i> {{ what }} en attente · actuel {{ pending[field.vars.name].current ?? 0 }}</small>
+    {% endif %}
 {% endmacro %}
 
 {{ form_start(form) }}
@@ -60,13 +69,14 @@
         {field: form.social, mod: form.socialMod, key: 'social', label: 'Social'},
         {field: form.perception, mod: form.perceptionMod, key: 'perception', label: 'Perception'}
     ] %}
-        <div class="stat-tile card">
+        <div class="stat-tile card" data-live="pending-{{ s.key }}">
             <label for="{{ s.field.vars.id }}">{{ s.label }}</label>
-            {{ form_widget(s.field, {attr: {class: 'form-control'}}) }}
+            {{ _self.widget(s.field, pending) }}
             <div class="mod">
                 <label for="{{ s.mod.vars.id }}" class="small text-secondary">Bonus / malus</label>
-                {{ form_widget(s.mod, {attr: {class: 'form-control form-control-sm'}}) }}
+                {{ _self.widget(s.mod, pending, 'form-control-sm') }}
             </div>
+            {{ _self.hint(s.field, pending) }}{{ _self.hint(s.mod, pending, 'bonus') }}
             {% if not mj %}
                 <button type="button" class="btn btn-sm btn-outline-light" data-stat="{{ s.key }}" title="Test de {{ s.label }} : d100 sous la valeur, bonus compris">
                     <i class="bi bi-dice-5"></i> Tester
@@ -74,9 +84,10 @@
             {% endif %}
         </div>
     {% endfor %}
-    <div class="stat-tile card">
+    <div class="stat-tile card" data-live="pending-speed">
         <label for="{{ form.speed.vars.id }}">Initiative</label>
-        {{ form_widget(form.speed, {attr: {class: 'form-control'}}) }}
+        {{ _self.widget(form.speed, pending) }}
+        {{ _self.hint(form.speed, pending) }}
     </div>
     <div class="stat-tile card">
         <label>Dégâts</label>

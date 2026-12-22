@@ -6,7 +6,10 @@ use App\Entity\Game;
 use App\Entity\Inventory\Category;
 use App\Entity\Inventory\Item;
 use App\Entity\Player;
+use App\Entity\ChangeRequest;
+use App\Repository\ChangeRequestRepository;
 use App\Repository\PlayerRepository;
+use App\Service\ChangeRequests;
 use App\Security\GameVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -19,14 +22,20 @@ use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Group bag + one bag per character (Item::owner), gold for each. Everyone at the table can edit every bag.
+ * Group bag + one bag per character (Item::owner), gold for each. The MJ sees and edits every bag,
+ * a player only the group bag and their own; they can still give an item to another character.
+ * A player's gains (new item, more of one, more gold) wait for the MJ (App\Service\ChangeRequests), losses apply at once.
  * Page: templates/inventory.html.twig, actions through data-action (assets/js/fight.js) and live refresh.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 #[IsCsrfTokenValid('api', tokenKey: 'X-CSRF-Token', methods: ['POST'], tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
 class InventoryController extends AbstractController
 {
-    public function __construct(private readonly PlayerRepository $players) {}
+    public function __construct(
+        private readonly PlayerRepository $players,
+        private readonly ChangeRequests $changes,
+        private readonly ChangeRequestRepository $requests,
+    ) {}
 
     #[Route('/inventory', name: 'app_game_inventory', methods: ['GET'])]
     public function index(Request $request): Response
@@ -37,11 +46,12 @@ class InventoryController extends AbstractController
             fn (Player $p) => !\in_array('ROLE_MJ', $p->getRoles(), true),
         ));
 
-        // ?bag=group | player id; a player opens their own bag by default
-        $bag = $request->query->get('bag', $this->isGranted('ROLE_MJ') ? 'group' : (string) $this->getUser()->getId());
+        // ?bag=group | player id; a player opens their own bag by default and can't open the others'
+        $mj = $this->isGranted('ROLE_MJ');
+        $bag = $request->query->get('bag', $mj ? 'group' : (string) $this->getUser()->getId());
         $owner = null;
         foreach ($characters as $character) {
-            if ((string) $character->getId() === $bag) {
+            if ((string) $character->getId() === $bag && ($mj || $character === $this->getUser())) {
                 $owner = $character;
             }
         }
@@ -49,7 +59,9 @@ class InventoryController extends AbstractController
         return $this->render('inventory.html.twig', [
             'inventory' => $game->getInventory(),
             'characters' => $characters,
+            'bags' => $mj ? $characters : [$this->getUser()],
             'owner' => $owner,
+            'pending' => $this->pending($game),
         ]);
     }
 
@@ -73,6 +85,7 @@ class InventoryController extends AbstractController
     }
 
     #[Route('/api/category/{category}/delete', methods: ['POST'])]
+    #[IsGranted('ROLE_MJ')] // shared by every bag: a player would delete the others' items
     #[IsGranted(GameVoter::EDIT, 'category')]
     public function deleteCategory(Category $category, EntityManagerInterface $em): JsonResponse
     {
@@ -87,9 +100,16 @@ class InventoryController extends AbstractController
     {
         $item = new Item($this->text($request, 'name'));
         $item->setCategory($category);
-        $item->setOwner($this->character($request->getPayload()->getString('owner')));
+        $item->setOwner($this->bag($request->getPayload()->getString('owner')));
+        if (!$this->isGranted('ROLE_MJ')) {
+            $item->setPending(true)->setCount(0); // shown greyed until the MJ approves
+        }
         $em->persist($item);
         $em->flush();
+        if ($item->isPending()) {
+            $this->changes->changeItem($this->getUser(), $item, 1);
+            $em->flush();
+        }
         return $this->json(true);
     }
 
@@ -105,11 +125,12 @@ class InventoryController extends AbstractController
         if ($payload->has('description')) {
             $item->setDescription(trim($payload->getString('description')) ?: null);
         }
-        if ($payload->has('count')) {
-            $item->setCount(max(0, $payload->getInt('count')));
-        }
-        if ($payload->has('delta')) {
-            $item->setCount(max(0, $item->getCount() + $payload->getInt('delta')));
+        if ($payload->has('count') || $payload->has('delta')) {
+            $base = $this->changes->expected($this->getUser(), 'item:' . $item->getId()) ?? $item->getCount();
+            $count = max(0, $payload->has('count') ? $payload->getInt('count') : $base + $payload->getInt('delta'));
+            $item->isPending() && !$count && !$this->isGranted('ROLE_MJ')
+                ? $em->remove($item) // a new item taken back to 0: request withdrawn with it
+                : $this->changes->changeItem($this->getUser(), $item, $count);
         }
         $em->flush();
         return $this->json(true);
@@ -120,8 +141,11 @@ class InventoryController extends AbstractController
     #[IsGranted(GameVoter::EDIT, 'item')]
     public function giveItem(Item $item, Request $request, EntityManagerInterface $em): JsonResponse
     {
-        $owner = $this->character($request->getPayload()->getString('owner'));
+        $owner = $this->character($request->getPayload()->getString('owner')); // any character: giving is allowed
         $count = $request->getPayload()->getInt('count', $item->getCount());
+        if ($item->isPending()) {
+            throw new BadRequestHttpException('Item waiting for the MJ');
+        }
 
         if ($count > 0 && $count < $item->getCount()) {
             $item->setCount($item->getCount() - $count);
@@ -150,10 +174,33 @@ class InventoryController extends AbstractController
     public function gold(Request $request, EntityManagerInterface $em): JsonResponse
     {
         $value = max(0, $request->getPayload()->getInt('value'));
-        $owner = $this->character($request->getPayload()->getString('owner'));
-        $owner ? $owner->setGold($value) : $this->game()->getInventory()->setMoney($value);
+        $owner = $this->bag($request->getPayload()->getString('owner'));
+        $owner
+            ? $this->changes->change($owner, 'gold', $value, true)
+            : $this->changes->change($this->getUser(), ChangeRequest::GROUP_GOLD, $value, true);
         $em->flush();
         return $this->json(true);
+    }
+
+    /** A bag the user may fill: the group, their own, any for the MJ */
+    private function bag(string $id): ?Player
+    {
+        $owner = $this->character($id);
+        if ($owner && $owner !== $this->getUser() && !$this->isGranted('ROLE_MJ')) {
+            throw $this->createAccessDeniedException();
+        }
+        return $owner;
+    }
+
+    /** @return array<string, ChangeRequest> pending gains by field ("item:id", "groupGold", "gold:<player id>") */
+    private function pending(Game $game): array
+    {
+        $pending = [];
+        foreach ($this->requests->findForGame($game) as $request) {
+            $field = $request->getField();
+            $pending['gold' === $field ? 'gold:' . $request->getPlayer()->getId() : $field] = $request;
+        }
+        return $pending;
     }
 
     private function character(string $id): ?Player

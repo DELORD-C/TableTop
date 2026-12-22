@@ -76,6 +76,9 @@ class TableFlowTest extends TableTestCase
         $token = $this->as($this->alice);
 
         $this->post('/api/player/' . $this->alice->getId() . '/mod', ['stat' => 'perception', 'delta' => 15], $token);
+        self::assertSame(0, $this->reload($this->alice)->getPerceptionMod()); // waits for the MJ
+        $this->post('/api/player/' . $this->alice->getId() . '/mod', ['stat' => 'perception', 'value' => 15], $this->as($this->mj));
+        $token = $this->as($this->alice);
         $roll = $this->post('/api/roll', ['formula' => '1d100', 'stat' => 'perception', 'target' => 99], $token);
         self::assertSame(55, $roll['target']); // the client's target is ignored
         self::assertSame('Perception +15', $roll['label']);
