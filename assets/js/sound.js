@@ -100,6 +100,7 @@ function initSoundEvents() {
                     document.querySelector('#music-toggle > i').classList.add('bi-play');
                 }
                 pause = !pause;
+                if ('mediaSession' in navigator) navigator.mediaSession.playbackState = pause ? 'paused' : 'playing';
             }
             else {
                 if (playlists[ambiance][current]) {
@@ -159,8 +160,10 @@ function playSound(file, next = false) {
         }
     }
 
+    // html5: real <audio> element, so the OS media keys / Media Session see it (Web Audio doesn't register)
     let music = new Howl({
         src: [file],
+        html5: true,
         onend: onend
     });
 
@@ -171,6 +174,10 @@ function playSound(file, next = false) {
     pause = false;
     elapsed = 0;
     music.fade(0, 0.7, 5000)
+    if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({title: file.replace('/uploads/music/', '')});
+        navigator.mediaSession.playbackState = 'playing';
+    }
 
     let old = playing
     playing = music;
@@ -181,6 +188,14 @@ function playSound(file, next = false) {
     }, 5000);
 
     return true;
+}
+
+// Keyboard / OS media keys: reuse the player buttons
+if ('mediaSession' in navigator) {
+    const click = (id) => document.getElementById(id)?.click();
+    navigator.mediaSession.setActionHandler('play', () => (!playing || pause) && click('music-toggle'));
+    navigator.mediaSession.setActionHandler('pause', () => playing && !pause && click('music-toggle'));
+    navigator.mediaSession.setActionHandler('nexttrack', () => click('music-next'));
 }
 
 musicInterval = setInterval(function () {
