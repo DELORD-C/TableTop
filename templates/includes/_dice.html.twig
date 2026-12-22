@@ -1,4 +1,56 @@
+{# 3D dice overlay (assets/js/dice.js) and the table's roll history, on every page #}
 <div id="dices">
     <div id="dice-box"></div>
     <div id="dice-result"></div>
 </div>
+
+<div class="offcanvas offcanvas-end text-bg-dark rolls-panel" tabindex="-1" id="rolls" aria-labelledby="rolls-title">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="rolls-title">Jets de dés</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
+    </div>
+    <div class="offcanvas-body">
+        <form class="roll-form" autocomplete="off">
+            <div class="input-group">
+                <input type="text" name="formula" class="form-control" placeholder="2d6+3, 1d100, 4d6kh3…" aria-label="Formule" required maxlength="40" list="roll-formulas">
+                <button class="btn btn-warning" type="submit"><i class="bi bi-dice-5"></i> Lancer</button>
+            </div>
+            <datalist id="roll-formulas">
+                <option value="1d100"><option value="1d20"><option value="2d6"><option value="4d6kh3"><option value="2d20kh1"><option value="2d20kl1">
+            </datalist>
+            <input type="text" name="label" class="form-control form-control-sm mt-2" placeholder="Pour quoi ? (facultatif)" maxlength="60" aria-label="Libellé">
+            <div class="quick-dice mt-2">
+                {% for d in [4, 6, 8, 10, 12, 20, 100] %}
+                    <button type="button" class="btn btn-sm btn-outline-light" data-dice="1d{{ d }}">d{{ d }}</button>
+                {% endfor %}
+            </div>
+            {% if is_granted('ROLE_MJ') %}
+                <div class="form-check form-switch mt-2">
+                    <input class="form-check-input" type="checkbox" role="switch" name="hidden" id="roll-hidden" value="1">
+                    <label class="form-check-label" for="roll-hidden">Jet caché (visible par le MJ seulement)</label>
+                </div>
+            {% endif %}
+        </form>
+
+        <ol class="roll-list" data-live="rolls">
+            {% for roll in latest_rolls() %}
+                <li data-roll="{{ roll.id }}" data-mine="{{ roll.player.id == app.user.id ? 1 : 0 }}" class="{{ roll.hidden ? 'is-hidden' }}"
+                    data-text="{{ roll.player.username }} : {{ roll.label ? roll.label ~ ' ' }}{{ roll.total }}{{ roll.outcome ? ' · ' ~ roll.outcome }}">
+                    <div class="roll-total {{ roll.success is same as(true) ? 'success' : (roll.success is same as(false) ? 'failure') }}">{{ roll.total }}</div>
+                    <div class="roll-info">
+                        <div><strong>{{ roll.player.username }}</strong>{% if roll.label %} · {{ roll.label }}{% endif %}{% if roll.hidden %} <i class="bi bi-eye-slash" title="Jet caché"></i>{% endif %}</div>
+                        <div class="small text-secondary">
+                            {{ roll.formula }}{% if roll.target is not null %} sous {{ roll.target }}{% endif %} :
+                            {% for g in roll.detail %}{% if not loop.first %} {{ g.sign < 0 ? '−' : '+' }} {% endif %}[{% for v in g.values %}<span class="{{ g.kept[loop.index0] ? '' : 'dropped' }}">{{ v }}</span>{{ loop.last ? '' : ', ' }}{% endfor %}]{% endfor %}
+                            {% if roll.outcome %}<span class="ms-1 {{ roll.success ? 'text-success' : 'text-danger' }}">{{ roll.outcome }}</span>{% endif %}
+                        </div>
+                    </div>
+                    <time class="small text-secondary" datetime="{{ roll.createdAt|date('c') }}">{{ roll.createdAt|date('H:i') }}</time>
+                </li>
+            {% else %}
+                <li class="text-secondary small">Aucun jet pour l'instant.</li>
+            {% endfor %}
+        </ol>
+    </div>
+</div>
+<div class="roll-toasts" aria-live="polite"></div>

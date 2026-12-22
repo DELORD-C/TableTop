@@ -78,7 +78,7 @@
                 <div class="d-flex align-items-center gap-1">
                     {{ form_widget(form.dmgDice, {attr: {class: 'form-control', 'aria-label': 'Nombre de d6'}}) }}<span>d6 +</span>{{ form_widget(form.dmgFixed, {attr: {class: 'form-control', 'aria-label': 'Dégâts fixes'}}) }}
                 </div>
-                <button type="button" class="btn btn-sm btn-outline-light" data-dice="{{ (p.dmgDice ?: 1) ~ 'd6' }}" title="Lancer les dés de dégâts (+{{ p.dmgFixed ?? 0 }})">
+                <button type="button" class="btn btn-sm btn-outline-light" data-dice="{{ (p.dmgDice ?: 1) ~ 'd6+' ~ (p.dmgFixed ?? 0) }}" data-label="Dégâts" title="Lancer les dégâts">
                     <i class="bi bi-dice-5"></i> Lancer
                 </button>
             </div>

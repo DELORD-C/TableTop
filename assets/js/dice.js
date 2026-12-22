@@ -1,61 +1,111 @@
-import DiceBox from '@3d-dice/dice-box';
-let diceBox;
-let diceTimeout;
+import DiceBox from '@3d-dice/dice-box-threejs';
+import { post } from './api';
 
-document.addEventListener('turbo:load', function () {
-    // Turbo swaps the body on each visit: a new box per page
-    if (document.getElementById('dice-box')) {
-        diceBox = new DiceBox({
-            container: "#dice-box",
-            assetPath: "/assets/",
-            theme: "diceOfRolling-fate",
-            scale: 6,
-            gravity: 4
-        });
-        diceBox.init();
-    }
-});
+// The server rolls (RollController), the 3D dice replay its values ("2d6@3,5"), every roll lands in the
+// table history (templates/includes/_dice.html.twig) and other players get a toast through the live refresh.
 
-// <button data-dice="1d20"> rolls; add data-check="45" data-label="Force" for a d100 test under a value.
+let box, boxContainer, hideTimeout, lastSeen = 0;
+const mine = new Set();
+
+async function getBox() {
+    const container = document.getElementById('dice-box');
+    if (box && boxContainer === container) return box;
+    boxContainer = container;
+    box = new DiceBox('#dice-box', {
+        assetPath: '/assets/dice/',
+        theme_colorset: 'black',
+        theme_material: 'plastic',
+        sounds: true,
+        sound_dieMaterial: 'plastic',
+        shadows: false,
+        baseScale: 90,
+        gravity_multiplier: 400,
+    });
+    await box.initialize();
+    return box;
+}
+
+// <button data-dice="1d20">; data-check / data-check-input="#field" + data-label: d100 test under a value
 document.addEventListener('click', (e) => {
     const button = e.target.closest('[data-dice]');
-    if (!button || !diceBox) return;
+    if (!button) return;
     e.preventDefault();
-    const check = button.dataset.checkInput ? document.querySelector(button.dataset.checkInput)?.value : button.dataset.check;
-    rollDice(button.dataset.dice, check !== undefined ? { target: parseInt(check, 10), label: button.dataset.label } : null);
+    const target = button.dataset.checkInput ? document.querySelector(button.dataset.checkInput)?.value : button.dataset.check;
+    roll({ formula: button.dataset.dice, label: button.dataset.label ?? '', target: target ?? '' });
 });
 
-function rollDice(dice, check = null) {
-    clearTimeout(diceTimeout);
-    const result = document.getElementById('dice-result');
-    document.getElementById('dices').style.opacity = 1;
-    result.textContent = '';
-    result.style.color = 'unset';
+document.addEventListener('submit', (e) => {
+    const form = e.target.closest('.roll-form');
+    if (!form) return;
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    roll(data).then((ok) => ok && form.reset());
+});
 
-    new Audio('/assets/themes/dice.mp3').play().catch(() => {});
-
-    diceBox.roll([dice]).then((results) => {
-        let total = results.reduce((sum, r) => sum + r.value, 0);
-        if (dice === '1d100' && total === 0) {
-            total = 100;
-        }
-
-        let text = String(total);
-        if (dice === '1d100') {
-            // Critical success on 1-5, critical failure on 96-100; otherwise success when under the tested value
-            const critical = total <= 5 ? 'success' : (total >= 96 ? 'failure' : null);
-            const success = critical ? critical === 'success' : (check && total <= check.target);
-            if (critical || check) {
-                result.style.color = success ? '#2fb36b' : '#dc3545';
-            }
-            if (check) {
-                text = `${check.label ?? ''} ${check.target} : ${total}\n${critical ? (success ? 'Réussite critique' : 'Échec critique') : (success ? 'Réussite' : 'Échec')}`;
-            }
-        }
-
-        result.textContent = text;
-        diceTimeout = setTimeout(function () {
-            document.getElementById('dices').style.opacity = '0';
-        }, check ? 4000 : 3000);
-    });
+async function roll(data) {
+    const response = await post('/api/roll', data);
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+        toast(result.error ?? 'Le jet a échoué', 'failure');
+        return false;
+    }
+    mine.add(result.id);
+    document.dispatchEvent(new Event('live:refresh'));
+    await show(result);
+    return true;
 }
+
+async function show(result) {
+    clearTimeout(hideTimeout);
+    const overlay = document.getElementById('dices');
+    const text = document.getElementById('dice-result');
+    text.textContent = '';
+    text.className = '';
+    overlay.classList.add('visible');
+
+    try {
+        const dice = await getBox();
+        // The 3D roll is decoration: never wait more than 5 s for it (unsupported die, no WebGL…)
+        await Promise.race([dice.roll(result.notation), new Promise((r) => setTimeout(r, 5000))]);
+    } catch (error) {
+        console.warn(error);
+    }
+
+    text.textContent = [
+        (result.label ? result.label + (result.target !== null ? ' ' + result.target : '') + ' : ' : '') + result.total,
+        result.outcome,
+    ].filter(Boolean).join('\n');
+    if (result.success !== null) text.className = result.success ? 'success' : 'failure';
+
+    hideTimeout = setTimeout(() => {
+        overlay.classList.remove('visible');
+        box?.clearDice();
+    }, result.outcome ? 4000 : 3000);
+}
+
+function toast(text, type = '') {
+    const container = document.querySelector('.roll-toasts');
+    if (!container) return;
+    const el = Object.assign(document.createElement('div'), { className: 'roll-toast ' + type, textContent: text, role: 'status' });
+    container.append(el);
+    setTimeout(() => el.remove(), 6000);
+}
+
+// Rolls of the other players appear as toasts when the history refreshes
+function newest() {
+    return parseInt(document.querySelector('[data-live="rolls"] [data-roll]')?.dataset.roll ?? '0', 10);
+}
+
+document.addEventListener('turbo:load', () => { lastSeen = Math.max(lastSeen, newest()); });
+
+document.addEventListener('live:replaced', (e) => {
+    if (e.target.dataset.live !== 'rolls') return;
+    for (const item of [...e.target.querySelectorAll('[data-roll]')].reverse()) {
+        const id = parseInt(item.dataset.roll, 10);
+        if (id > lastSeen && !mine.has(id) && item.dataset.mine !== '1') {
+            toast(item.dataset.text, item.querySelector('.roll-total').classList.contains('success') ? 'success'
+                : (item.querySelector('.roll-total').classList.contains('failure') ? 'failure' : ''));
+        }
+    }
+    lastSeen = Math.max(lastSeen, newest());
+});

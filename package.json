@@ -24,7 +24,7 @@
         "build": "encore production --progress"
     },
     "dependencies": {
-        "@3d-dice/dice-box": "^1.1.4",
+        "@3d-dice/dice-box-threejs": "^0.0.12",
         "bootstrap": "^5.2.3",
         "bootstrap-icons": "^1.10.4",
         "file-loader": "^6.2.0",

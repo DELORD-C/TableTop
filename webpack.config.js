@@ -31,8 +31,8 @@ Encore
         to: '../uploads/[path][name].[ext]'
     })
     .copyFiles({
-        from: './assets/dice-themes',
-        to: '../assets/themes/[path][name].[ext]',
+        from: './node_modules/@3d-dice/dice-box-threejs/public',
+        to: '../assets/dice/[path][name].[ext]',
         includeSubdirectories: true
     })
     .copyFiles({
