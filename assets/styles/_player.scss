@@ -197,8 +197,12 @@
       padding-left: 0 !important;
     }
 
-    main > div:not(.loot-offers) {
-      height: calc(100vh - 56px - 60px);
+    main {
+      padding-bottom: calc(60px + env(safe-area-inset-bottom));
+
+      > .map-page {
+        height: calc(100dvh - 56px - 60px);
+      }
     }
 
     footer {
