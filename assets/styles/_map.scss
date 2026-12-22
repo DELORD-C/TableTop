@@ -42,7 +42,6 @@
   margin: .75rem 0;
 
   .map-name { max-width: 200px; }
-  .place-token { width: auto; }
   .pin-mode.active { background: $accent; color: #000; }
 }
 
@@ -103,7 +102,6 @@
   }
 
   &.is-hidden { opacity: .45; }
-  &[data-move] { cursor: move; }
 }
 
 .map-pin {

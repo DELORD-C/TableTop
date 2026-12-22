@@ -3,7 +3,7 @@
 {#
   Map page for everyone (App\Controller\MapController, assets/js/map.js).
   Pins and tokens sit in % of the image inside .map-stage, which map.js zooms / pans with a CSS transform.
-  Click a pin or a token: its <dialog>. Drag it ([data-move]): saved on drop.
+  Click a pin or a token: its <dialog>. Nothing is dragged: a misplaced pin is deleted and added again.
 #}
 {% block main %}
     {% set mj = is_granted('ROLE_MJ') %}
@@ -38,30 +38,6 @@
                     {% endif %}
                 {% endif %}
                 <button type="button" class="btn btn-sm btn-outline-light pin-mode" aria-pressed="false"><i class="bi bi-geo-alt"></i> Épingle</button>
-                {% if unplaced|length %}
-                    <form class="place-token input-group input-group-sm" data-action-form action="/api/map/{{ map.id }}/token">
-                        {% if mj %}
-                            <select class="form-select" name="player" aria-label="Joueur à placer">
-                                {% for p in unplaced %}<option value="{{ p.id }}">{{ p.username }}</option>{% endfor %}
-                            </select>
-                        {% elseif unplaced|filter(p => p.id == app.user.id)|length %}
-                            <input type="hidden" name="player" value="{{ app.user.id }}">
-                        {% endif %}
-                        {% if mj or unplaced|filter(p => p.id == app.user.id)|length %}
-                            <input type="hidden" name="x" class="view-x"><input type="hidden" name="y" class="view-y">
-                            <button class="btn btn-outline-light"><i class="bi bi-person-plus"></i> {{ mj ? 'Placer' : 'Placer mon token' }}</button>
-                        {% endif %}
-                    </form>
-                {% endif %}
-                {% if mj and pnjs|length %}
-                    <form class="place-token input-group input-group-sm" data-action-form action="/api/map/{{ map.id }}/token">
-                        <select class="form-select" name="pnj" aria-label="PNJ à placer">
-                            {% for p in pnjs %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
-                        </select>
-                        <input type="hidden" name="x" class="view-x"><input type="hidden" name="y" class="view-y">
-                        <button class="btn btn-outline-light" title="Placé caché aux joueurs"><i class="bi bi-plus-lg"></i> PNJ</button>
-                    </form>
-                {% endif %}
                 <div class="btn-group btn-group-sm ms-auto zoom" role="group" aria-label="Zoom">
                     <button type="button" class="btn btn-outline-light" data-zoom="-1" aria-label="Dézoomer"><i class="bi bi-zoom-out"></i></button>
                     <button type="button" class="btn btn-outline-light" data-zoom="0" aria-label="Vue entière"><i class="bi bi-arrows-fullscreen"></i></button>
@@ -77,15 +53,12 @@
                     <img src="{{ asset('uploads/' ~ map.image) }}" alt="{{ map.name }}" draggable="false">
                     <div class="map-layer" data-live="map-layer">
                         {% for pin in pins %}
-                            <button type="button" class="map-pin {{ pin.hidden ? 'is-hidden' }}" style="left: {{ pin.x }}%; top: {{ pin.y }}%; {{ pin.color ? '--pin: ' ~ pin.color }}"
-                                    data-move="/api/pin/{{ pin.id }}/move" data-dialog="pin-{{ pin.id }}" aria-label="Épingle {{ pin.name }}">
-                                <i class="bi bi-geo-alt-fill"></i>{% if pin.name %}<span>{{ pin.name }}</span>{% endif %}
+                            <button type="button" class="map-pin {{ pin.hidden ? 'is-hidden' }}" style="left: {{ pin.x }}%; top: {{ pin.y }}%; {{ pin.color ? '--pin: ' ~ pin.color }}" data-dialog="pin-{{ pin.id }}" aria-label="Épingle {{ pin.name }}">
+                                {% if pin.name %}<span>{{ pin.name }}</span>{% endif %}<i class="bi bi-geo-alt-fill"></i>{# label first: the tip of the pin stays on the spot #}
                             </button>
                         {% endfor %}
                         {% for token in tokens %}
-                            {% set movable = mj or (token.player and token.player.id == app.user.id) %}
-                            <button type="button" class="map-token {{ token.hidden ? 'is-hidden' }} {{ token.player and token.player.id == app.user.id ? 'is-me' }}" style="left: {{ token.x }}%; top: {{ token.y }}%"
-                                    {% if movable %}data-move="/api/map-token/{{ token.id }}/move"{% endif %} data-dialog="token-{{ token.id }}" aria-label="{{ token.name }}">
+                            <button type="button" class="map-token {{ token.hidden ? 'is-hidden' }} {{ token.player and token.player.id == app.user.id ? 'is-me' }}" style="left: {{ token.x }}%; top: {{ token.y }}%" data-dialog="token-{{ token.id }}" aria-label="{{ token.name }}">
                                 <img src="{{ asset('uploads/' ~ (token.image ?? 'default.png')) }}" alt="" draggable="false" onerror="this.onerror=null;this.src='/uploads/default.png'">
                                 <span>{{ token.name }}</span>
                             </button>
@@ -138,7 +111,7 @@
                     </div>
                 </div>
             </div>
-            <p class="small text-secondary mt-2 d-none d-lg-block">Molette pour zoomer, glisser le fond pour se déplacer, glisser une épingle ou un token pour le bouger.</p>
+            <p class="small text-secondary mt-2 d-none d-lg-block">Molette pour zoomer, glisser le fond pour se déplacer.</p>
         {% elseif mj %}
             <p class="text-secondary">Aucune map. Ajoute une image avec « Nouvelle map ».</p>
         {% else %}

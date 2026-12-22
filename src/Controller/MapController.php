@@ -6,8 +6,6 @@ use App\Entity\Game;
 use App\Entity\Map;
 use App\Entity\MapToken;
 use App\Entity\Pin;
-use App\Entity\Player;
-use App\Entity\PNJ;
 use App\Form\MapType;
 use App\Security\GameVoter;
 use App\Service\FileUploader;
@@ -22,7 +20,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Maps of a game (templates/map.html.twig, assets/js/map.js). Players only see the active map,
- * without hidden pins and tokens. Pins: anyone at the table. Tokens: the MJ, or a player for their own.
+ * without hidden pins and tokens. Pins: anyone at the table, never moved
+ * (deleted and added again). Tokens are no longer placed: the existing ones can only be hidden or removed.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 class MapController extends AbstractController
@@ -39,19 +38,10 @@ class MapController extends AbstractController
             $map = $game->getMaps()->findFirst(fn ($k, Map $m) => $m->getId() === $request->query->getInt('map')) ?? $map;
         }
 
-        $placed = [];
-        foreach ($map?->getTokens() ?? [] as $token) {
-            if ($token->getPlayer()) {
-                $placed[$token->getPlayer()->getId()] = true;
-            }
-        }
-
         return $this->render('map.html.twig', [
             'map' => $map,
             'pins' => $map ? $map->getPins()->filter(fn (Pin $p) => $mj || !$p->isHidden()) : [],
             'tokens' => $map ? $map->getTokens()->filter(fn (MapToken $t) => $mj || !$t->isHidden()) : [],
-            'unplaced' => $game->getPlayers()->filter(fn (Player $p) => !isset($placed[$p->getId()]) && !\in_array('ROLE_MJ', $p->getRoles(), true)),
-            'pnjs' => $mj ? $this->em->getRepository(PNJ::class)->findBy(['game' => $game], ['name' => \SortDirection::Ascending]) : [],
             'upload' => $mj ? $this->createForm(MapType::class, null, ['action' => $this->generateUrl('app_map_upload')]) : null,
         ]);
     }
@@ -140,63 +130,11 @@ class MapController extends AbstractController
     }
 
     #[IsCsrfTokenValid('api', tokenKey: 'X-CSRF-Token', methods: ['POST'], tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
-    #[Route('/api/pin/{pin}/move', methods: ['POST'])]
-    #[IsGranted(GameVoter::EDIT, 'pin')]
-    public function movePin(Pin $pin, Request $request): JsonResponse
-    {
-        $this->place($pin, $request);
-        return $this->done();
-    }
-
-    #[IsCsrfTokenValid('api', tokenKey: 'X-CSRF-Token', methods: ['POST'], tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     #[Route('/api/pin/{pin}/delete', methods: ['POST'])]
     #[IsGranted(GameVoter::EDIT, 'pin')]
     public function deletePin(Pin $pin): JsonResponse
     {
         $this->em->remove($pin);
-        return $this->done();
-    }
-
-    /** "player": id (a player may only place themself) or "pnj": id (MJ, placed hidden) */
-    #[IsCsrfTokenValid('api', tokenKey: 'X-CSRF-Token', methods: ['POST'], tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
-    #[Route('/api/map/{map}/token', methods: ['POST'])]
-    #[IsGranted(GameVoter::VIEW, 'map')]
-    public function addToken(Map $map, Request $request): JsonResponse
-    {
-        $this->denyUnlessVisible($map);
-        $payload = $request->getPayload();
-        $mj = $this->isGranted('ROLE_MJ');
-
-        if ($payload->has('pnj') && $mj) {
-            $pnj = $this->em->find(PNJ::class, $payload->getInt('pnj'));
-            $this->denyAccessUnlessGranted(GameVoter::VIEW, $pnj);
-            $number = $map->getTokens()->filter(fn (MapToken $t) => $t->getPnj() === $pnj)->count() + 1;
-            $token = MapToken::forPnj($map, $pnj, $pnj->getName() . ' ' . $number);
-        } else {
-            $player = $this->em->find(Player::class, $payload->getInt('player'));
-            if (!$player || $player->getGame() !== $this->game() || (!$mj && $player !== $this->getUser())) {
-                throw $this->createAccessDeniedException();
-            }
-            if ($map->getTokens()->exists(fn ($k, MapToken $t) => $t->getPlayer() === $player)) {
-                return $this->done(false);
-            }
-            $token = MapToken::forPlayer($map, $player);
-        }
-
-        $token->moveTo($payload->has('x') ? (float) $payload->get('x') : 50, $payload->has('y') ? (float) $payload->get('y') : 50);
-        $this->em->persist($token);
-        return $this->done();
-    }
-
-    #[IsCsrfTokenValid('api', tokenKey: 'X-CSRF-Token', methods: ['POST'], tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
-    #[Route('/api/map-token/{token}/move', methods: ['POST'])]
-    #[IsGranted(GameVoter::VIEW, 'token')]
-    public function moveToken(MapToken $token, Request $request): JsonResponse
-    {
-        if (!$this->isGranted('ROLE_MJ') && $token->getPlayer() !== $this->getUser()) {
-            throw $this->createAccessDeniedException();
-        }
-        $token->moveTo((float) $request->getPayload()->get('x'), (float) $request->getPayload()->get('y'));
         return $this->done();
     }
 

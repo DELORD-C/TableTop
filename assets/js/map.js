@@ -1,7 +1,7 @@
 import { run } from './actions';
 
-// Map page (templates/map.html.twig): zoom / pan of .map-stage with a CSS transform, drag of [data-move]
-// pins and tokens (saved on drop, in % of the image), click = its <dialog>, "Épingle" mode = next click adds a pin.
+// Map page (templates/map.html.twig): zoom / pan of .map-stage with a CSS transform, click on a pin or token = its <dialog>,
+// "Épingle" mode = next click adds a pin (in % of the image). Nothing is dragged: a misplaced pin is deleted and added again.
 // Pointer events: the same code for mouse, pen and touch (pinch = two pointers).
 
 let view = { scale: 1, x: 0, y: 0 };
@@ -67,11 +67,8 @@ function down(e) {
         gesture = { type: 'pinch', distance: Math.hypot(a.x - b.x, a.y - b.y) };
         return;
     }
-    const item = e.target.closest('[data-move], [data-dialog]');
-    gesture = { type: item?.dataset.move ? 'drag' : 'pan', item, startX: e.clientX, startY: e.clientY, moved: false, view: { ...view } };
-    if (gesture.type === 'drag') {
-        item.closest('[data-live]').dataset.pending = ''; // no live refresh while dragging
-    }
+    const item = e.target.closest('[data-dialog]');
+    gesture = { type: 'pan', item, startX: e.clientX, startY: e.clientY, moved: false };
 }
 
 function move(e) {
@@ -90,11 +87,7 @@ function move(e) {
     if (Math.hypot(e.clientX - gesture.startX, e.clientY - gesture.startY) > 4) gesture.moved = true;
     if (!gesture.moved) return;
 
-    if (gesture.type === 'drag') {
-        const p = toPercent(e.clientX, e.clientY);
-        gesture.item.style.left = p.x + '%';
-        gesture.item.style.top = p.y + '%';
-    } else if (gesture.type === 'pan') {
+    if (gesture.type === 'pan') {
         view.x += e.clientX - previous.x;
         view.y += e.clientY - previous.y;
         apply();
@@ -109,13 +102,6 @@ function up(e) {
     gesture = null;
     if (!g || g.type === 'pinch') return;
 
-    const layer = viewport.querySelector('[data-live]');
-    if (g.type === 'drag' && g.moved) {
-        const p = toPercent(e.clientX, e.clientY);
-        run(g.item.dataset.move, { x: p.x.toFixed(2), y: p.y.toFixed(2) }).finally(() => delete layer.dataset.pending);
-        return;
-    }
-    delete layer.dataset.pending;
     if (g.moved) return;
 
     // a click
@@ -155,11 +141,3 @@ document.addEventListener('click', (e) => {
     }
 });
 
-// Tokens are placed in the middle of what is on screen
-document.addEventListener('submit', (e) => {
-    if (!e.target.closest('.place-token') || !viewport) return;
-    const rect = viewport.getBoundingClientRect();
-    const p = toPercent(rect.left + rect.width / 2, rect.top + rect.height / 2);
-    e.target.querySelector('.view-x').value = p.x.toFixed(2);
-    e.target.querySelector('.view-y').value = p.y.toFixed(2);
-}, true);
