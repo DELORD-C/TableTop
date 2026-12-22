@@ -97,8 +97,12 @@ class EncounterApiTest extends TableTestCase
         // MJ: damage and heal buttons, clamped between 0 and the max, logged
         self::assertSame(5, $this->post('/api/combatant/' . $wolf->getId() . '/hp', ['amount' => 3, 'sign' => -1], $this->token));
         self::assertSame(0, $this->post('/api/combatant/' . $wolf->getId() . '/hp', ['delta' => -50], $this->token));
+        $last = fn () => $this->reload($this->encounter)->getLog()[0];
+        self::assertSame('Loup : -8 PV (0/8)', $last()['text']); // back-to-back changes are summed into one line
+        self::assertSame('Loup : -8 PV (À terre)', $last()['public']);
         self::assertSame(8, $this->post('/api/combatant/' . $wolf->getId() . '/hp', ['amount' => 99, 'sign' => 1], $this->token));
-        self::assertStringContainsString('-3 PV (5/8)', implode("\n", array_column($this->reload($this->encounter)->getLog(), 'text')));
+        self::assertSame('Début du combat', $last()['text']); // net 0 (the real +8, not the 99 asked): line gone
+        $this->post('/api/combatant/' . $wolf->getId() . '/hp', ['delta' => -3], $this->token);
 
         // a player changes their own HP only; it lands on their sheet
         $aliceToken = $this->as($this->alice);
@@ -129,7 +133,6 @@ class EncounterApiTest extends TableTestCase
         $public = implode("\n", array_column($this->reload($this->encounter)->getPublicLog(), 'text'));
         self::assertStringContainsString('Loup : -3 PV (Blessé)', $public);
         self::assertStringNotContainsString('5/8', $public);
-        self::assertStringContainsString('Loup : +8 PV (Indemne)', $public); // the real change, not the 99 asked
         self::assertStringNotContainsString('Invisible', $public);
         self::assertStringContainsString('Loup : Invisible', implode("\n", array_column($this->reload($this->encounter)->getLog(), 'text')));
 

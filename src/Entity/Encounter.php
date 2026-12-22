@@ -42,7 +42,7 @@ class Encounter implements GameAwareInterface
     #[ORM\OrderBy(['position' => \SortDirection::Ascending, 'id' => \SortDirection::Ascending])]
     private Collection $combatants;
 
-    /** Newest first: [{at: 'H:i', text: string, public?: ?string}], see addLog(). */
+    /** Newest first: [{at: 'H:i', text: string, public?: ?string, hp?: [combatant id, delta]}], see addLog(). */
     #[ORM\Column(type: Types::JSON)]
     private array $log = [];
 
@@ -104,6 +104,28 @@ class Encounter implements GameAwareInterface
             }
         }
         return $log;
+    }
+
+    /**
+     * HP change already applied to $combatant. Back-to-back changes on the same combatant
+     * (spamming +1) are summed into one line; a net 0 drops the line.
+     */
+    public function logHp(Combatant $combatant, int $delta): void
+    {
+        if (($this->log[0]['hp'][0] ?? null) === $combatant->getId()) {
+            $delta += array_shift($this->log)['hp'][1];
+        }
+        if (!$delta) {
+            return;
+        }
+        $text = sprintf('%s : %s%d PV', $combatant->getName(), $delta > 0 ? '+' : '', $delta);
+        // players read a PNJ's health state, never its numbers
+        $this->addLog(sprintf('%s (%d/%d)', $text, $combatant->getHp(), $combatant->getHpMax()), match (true) {
+            $combatant->isHidden() => null,
+            $combatant->isPlayer() => '',
+            default => $text . ' (' . $combatant->getHealthState() . ')',
+        });
+        $this->log[0]['hp'] = [$combatant->getId(), $delta];
     }
 
     /**

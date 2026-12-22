@@ -137,14 +137,7 @@ class EncounterController extends AbstractController
         $hp = $combatant->changeHp($delta);
         $delta = $hp - $before; // clamped
         if ($delta && $this->isGranted('ROLE_MJ')) {
-            $text = sprintf('%s : %s%d PV', $combatant->getName(), $delta > 0 ? '+' : '', $delta);
-            $full = sprintf('%s (%d/%d)', $text, $hp, $combatant->getHpMax());
-            // players read a PNJ's health state, never its numbers
-            $combatant->getEncounter()->addLog($full, match (true) {
-                $combatant->isHidden() => null,
-                $combatant->isPlayer() => '',
-                default => $text . ' (' . $combatant->getHealthState() . ')',
-            });
+            $combatant->getEncounter()->logHp($combatant, $delta);
         }
         return $this->done($hp);
     }
