@@ -48,7 +48,7 @@ class TokenController extends AbstractController
         }
 
         return $this->render('mj/token/create.html.twig', [
-            'form' => $form->createView()
+            'form' => $form
         ]);
     }
 

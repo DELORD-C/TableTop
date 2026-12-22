@@ -23,7 +23,6 @@ function updatePlaylists() {
             }
         });
 }
-updatePlaylists()
 
 // Bound once: #music-player and #sound-effects are kept between pages (data-turbo-permanent)
 const once = (el) => el && !el.dataset.bound && (el.dataset.bound = '1');
@@ -52,6 +51,8 @@ function syncAmbiance() {
 }
 
 function initSoundEvents() {
+    // Login and every form go through Turbo now: the first fetch may have run logged out (403)
+    if (!playlists) updatePlaylists();
     syncAmbiance();
 
     let musicBtns = document.querySelectorAll('.music-play');

@@ -52,7 +52,7 @@ class PlayerController extends AbstractController
         }
 
         return $this->render('mj/player/create.html.twig', [
-            'form' => $form->createView()
+            'form' => $form
         ]);
     }
 

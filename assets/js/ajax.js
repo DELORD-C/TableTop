@@ -4,6 +4,9 @@ let timeout;
 
 document.addEventListener('turbo:load', initAjax);
 
+// Autosave forms are never submitted (Enter in a field would post them and land on the JSON answer)
+document.addEventListener('submit', (e) => e.target.matches('.api-form') && e.preventDefault());
+
 // Autosave of .api-form forms. Delegated: live refresh may replace the inputs.
 for (const type of ['input', 'change']) {
     document.addEventListener(type, function (e) {

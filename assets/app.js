@@ -24,5 +24,3 @@ require('./js/push');
 
 // Start the Stimulus application
 import './bootstrap';
-
-Turbo.config.forms.mode = 'off'

@@ -38,7 +38,7 @@ class PNJController extends AbstractController
         }
 
         return $this->render('mj/PNJ/create.html.twig', [
-            'form' => $form->createView()
+            'form' => $form
         ]);
     }
 
@@ -70,7 +70,7 @@ class PNJController extends AbstractController
         }
 
         return $this->render('mj/PNJ/edit.html.twig', [
-            'form' => $form->createView()
+            'form' => $form
         ]);
     }
 

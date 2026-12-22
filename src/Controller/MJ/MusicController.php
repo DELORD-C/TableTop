@@ -49,7 +49,7 @@ class MusicController extends AbstractController
         }
 
         return $this->render('mj/music/create.html.twig', [
-            'form' => $form->createView()
+            'form' => $form
         ]);
     }
 

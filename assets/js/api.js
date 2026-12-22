@@ -18,5 +18,5 @@ document.addEventListener('click', (e) => {
     const input = Object.assign(document.createElement('input'), { type: 'hidden', name: '_token', value: csrfToken() });
     form.append(input);
     document.body.append(form);
-    form.submit();
+    form.requestSubmit(); // through Turbo: no full reload, the music keeps playing
 });

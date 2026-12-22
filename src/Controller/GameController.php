@@ -80,7 +80,7 @@ class GameController extends AbstractController
         }
 
         return $this->render('game/create.html.twig', [
-            'registrationForm' => $form->createView(),
+            'registrationForm' => $form,
         ]);
     }
 

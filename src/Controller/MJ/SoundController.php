@@ -51,7 +51,7 @@ class SoundController extends AbstractController
         }
 
         return $this->render('mj/sound/create.html.twig', [
-            'form' => $form->createView()
+            'form' => $form
         ]);
     }
 

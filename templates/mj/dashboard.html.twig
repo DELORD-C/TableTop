@@ -4,7 +4,7 @@
     <div class="container-fluid px-4 dashboard">
         <div class="d-flex align-items-center gap-3 flex-wrap">
             <h1 class="me-auto">Table</h1>
-            <a class="btn btn-sm btn-outline-light" href="{{ path('app_mj_export') }}"><i class="bi bi-download"></i> Exporter la partie</a>
+            <a data-turbo="false" class="btn btn-sm btn-outline-light" href="{{ path('app_mj_export') }}"><i class="bi bi-download"></i> Exporter la partie</a>
         </div>
         <div class="dashboard-grid" data-live="dashboard">
             {% for p in players %}
