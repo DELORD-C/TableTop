@@ -42,11 +42,12 @@
                                     data-confirm="Supprimer la catégorie {{ category.name }} et tous ses objets, dans tous les sacs ?" aria-label="Supprimer la catégorie {{ category.name }}"><i class="bi bi-trash"></i></button>
                         {% endif %}
                     </div>
-                    <ul class="items">
+                    <ul class="items" data-category="{{ category.id }}">
                         {% for item in items %}
                             {% set itemRequest = pending['item:' ~ item.id] ?? null %}
                             <li class="item{{ item.pending ? ' is-pending' }}" data-id="{{ item.id }}">
                                 <div class="item-main">
+                                    <i class="bi bi-grip-vertical handle" title="Glisser vers une autre catégorie"></i>
                                     <input class="form-control item-name" name="name" value="{{ item.name }}" aria-label="Nom" data-action-change="/api/item/{{ item.id }}/update">
                                     {% if item.pending %}
                                     <div class="count"><small class="pending-hint"><i class="bi bi-hourglass-split"></i> {{ itemRequest.value ?? 1 }} en attente</small></div>

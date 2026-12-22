@@ -36,6 +36,13 @@ class InventoryTest extends TableTestCase
         self::assertSame(5, $item->getCount());
         self::assertSame(15, $this->em->find(Player::class, $this->alice->getId())->getGold());
 
+        // drag & drop to another category of the same inventory
+        $this->post('/api/category/create', ['name' => 'Divers'], $mjToken);
+        $other = $this->em->getRepository(Category::class)->findOneBy(['name' => 'Divers']);
+        $this->post('/api/item/' . $item->getId() . '/update', ['category' => $other->getId()], $mjToken);
+        $this->em->clear();
+        self::assertSame($other->getId(), $this->em->find(Item::class, $item->getId())->getCategory()->getId());
+
         // losses and gifts apply at once
         $token = $this->as($this->alice);
         $this->post('/api/gold', ['owner' => $this->alice->getId(), 'value' => 10], $token);

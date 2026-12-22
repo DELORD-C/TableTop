@@ -28,6 +28,16 @@ function initSortable() {
     });
 }
 
+// Inventory: drag an item to another category, saved on drop.
+function initInventory() {
+    document.querySelectorAll('.inventory .items[data-category]').forEach(list => Sortable.create(list, {
+        group: 'inventory',
+        handle: '.handle',
+        animation: 100,
+        onAdd: (e) => run('/api/item/' + e.item.dataset.id + '/update', { category: list.dataset.category }),
+    }));
+}
+
 // Player side: buzz when the turn comes to me.
 let myTurn = false;
 
@@ -58,10 +68,12 @@ function beep() {
 
 document.addEventListener('turbo:load', () => {
     initSortable();
+    initInventory();
     checkTurn(false);
 });
 
 document.addEventListener('live:replaced', (e) => {
     if (e.target.dataset.live === 'fight-order') initSortable();
+    if (e.target.dataset.live === 'bag') initInventory();
     if (e.target.dataset.live === 'fight-turn') checkTurn(true);
 });

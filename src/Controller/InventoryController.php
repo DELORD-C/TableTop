@@ -115,7 +115,7 @@ class InventoryController extends AbstractController
         return $this->json(true);
     }
 
-    /** Any of name, description, count (absolute) or delta (relative) */
+    /** Any of name, description, category (id), count (absolute) or delta (relative) */
     #[Route('/api/item/{item}/update', methods: ['POST'])]
     #[IsGranted(GameVoter::EDIT, 'item')]
     public function updateItem(Item $item, Request $request, EntityManagerInterface $em): JsonResponse
@@ -126,6 +126,13 @@ class InventoryController extends AbstractController
         }
         if ($payload->has('description')) {
             $item->setDescription(trim($payload->getString('description')) ?: null);
+        }
+        if ($payload->has('category')) { // drag & drop to another category of the same inventory
+            $category = $em->find(Category::class, $payload->getInt('category'));
+            if (!$category || $category->getInventory() !== $item->getCategory()->getInventory()) {
+                throw new BadRequestHttpException('Unknown category');
+            }
+            $item->setCategory($category);
         }
         if ($payload->has('count') || $payload->has('delta')) {
             $base = $this->changes->expected($this->getUser(), 'item:' . $item->getId()) ?? $item->getCount();
