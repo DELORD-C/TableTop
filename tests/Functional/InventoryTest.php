@@ -64,6 +64,19 @@ class InventoryTest extends TableTestCase
         self::assertSame('2', $crawler->filter('.item [name=count]')->attr('value'));
     }
 
+    public function testQuickAddTakesALeadingQuantity(): void
+    {
+        $category = (new Category('Divers'))->setInventory($this->game->getInventory());
+        $this->em->persist($category);
+        $this->em->flush();
+
+        $this->post('/api/category/' . $category->getId() . '/item', ['name' => '3x Torches', 'owner' => ''], $this->as($this->mj));
+        $this->post('/api/category/' . $category->getId() . '/item', ['name' => '2 Potions de soin', 'owner' => $this->alice->getId()], $this->as($this->alice));
+        $this->em->clear();
+        self::assertSame(3, $this->em->getRepository(Item::class)->findOneBy(['name' => 'Torches'])->getCount());
+        self::assertSame(2, $this->em->getRepository(ChangeRequest::class)->findOneBy([])->getValue()); // a player's gain waits for the MJ
+    }
+
     public function testPlayersOnlySeeTheirOwnBag(): void
     {
         $category = (new Category('Divers'))->setInventory($this->game->getInventory());

@@ -3,102 +3,141 @@
 {#
   One bag at a time: the group's (owner null) or a character's; a player only gets the group's and their own (bags).
   Categories are shared by every bag. A player's gains wait for the MJ: pending (ChangeRequests by field) shows them.
-  Actions: data-action / data-action-form / data-action-change (assets/js/fight.js), data-undo delays a delete 5 s.
+  Actions: data-action / data-action-form / data-action-change (assets/js/actions.js), data-undo delays a delete 5 s.
+  Search, collapse, quick add, item sheets and drag & drop (to a category or onto a bag tab): assets/js/inventory.js.
 #}
 {% block main %}
     {% set ownerId = owner ? owner.id : '' %}
+    {% set mj = is_granted('ROLE_MJ') %}
     <div class="container-fluid px-4 inventory">
-        <h1>Inventaire</h1>
+        <header class="inv-head">
+            <h1>Inventaire</h1>
+            {% set gold = owner ? owner.gold : (inventory.money ?? 0) %}
+            <div class="purse" data-live="gold-{{ ownerId ?: 'group' }}">
+                <i class="bi bi-coin" aria-hidden="true"></i>
+                <input id="gold" class="purse-value" inputmode="numeric" autocomplete="off" name="value" value="{{ gold }}" data-relative="{{ gold }}"
+                       data-action-change="/api/gold" data-params='{{ {owner: ownerId}|json_encode }}'
+                       aria-label="Pièces d'or {{ owner ? 'de ' ~ owner.username : 'du groupe' }}" title="Tape un montant, ou +10 / -5 pour ajouter ou retirer">
+                <span class="purse-unit">po</span>
+                {% set goldRequest = pending[owner ? 'gold:' ~ owner.id : 'groupGold'] ?? null %}
+                {% if goldRequest %}<small class="pending-hint"><i class="bi bi-hourglass-split"></i> {{ goldRequest.value }} en attente du MJ</small>{% endif %}
+            </div>
+        </header>
 
-        <nav class="bag-tabs" aria-label="Sacs">
-            <a href="{{ path('app_game_inventory', {bag: 'group'}) }}" class="{{ owner ? '' : 'active' }}"><i class="bi bi-people-fill"></i> Groupe</a>
+        <nav class="bag-tabs" aria-label="Sacs" data-live="bag-tabs">
+            <a href="{{ path('app_game_inventory', {bag: 'group'}) }}" class="{{ owner ? '' : 'active' }}" data-owner="">
+                <i class="bi bi-people-fill"></i> Groupe <span class="bag-count">{{ counts.group ?? 0 }}</span>
+            </a>
             {% for character in bags %}
-                <a href="{{ path('app_game_inventory', {bag: character.id}) }}" class="{{ owner and owner.id == character.id ? 'active' }}">
-                    {{ character.username }}{% if character.id == app.user.id %} (moi){% endif %}
+                <a href="{{ path('app_game_inventory', {bag: character.id}) }}" class="{{ owner and owner.id == character.id ? 'active' }}" data-owner="{{ character.id }}">
+                    {{ character.username }}{% if character.id == app.user.id %} (moi){% endif %} <span class="bag-count">{{ counts[character.id] ?? 0 }}</span>
                 </a>
             {% endfor %}
         </nav>
 
-        <div class="gold" data-live="gold-{{ ownerId ?: 'group' }}">
-            <label for="gold"><i class="bi bi-coin"></i> Pièces d'or {{ owner ? 'de ' ~ owner.username : 'du groupe' }}</label>
-            <input id="gold" class="form-control" type="number" min="0" name="value" value="{{ owner ? owner.gold : (inventory.money ?? 0) }}"
-                   data-action-change="/api/gold" data-params='{{ {owner: ownerId}|json_encode }}'>
-            {% set goldRequest = pending[owner ? 'gold:' ~ owner.id : 'groupGold'] ?? null %}
-            {% if goldRequest %}<small class="pending-hint"><i class="bi bi-hourglass-split"></i> {{ goldRequest.value }} en attente du MJ</small>{% endif %}
+        <div class="inv-toolbar">
+            <label class="inv-search">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" placeholder="Chercher un objet" aria-label="Chercher un objet" data-inventory-search autocomplete="off">
+                <kbd>/</kbd>
+            </label>
+            {% if inventory.categories|length %}
+                <form data-action-form action="/api/category/{{ inventory.categories.first.id }}/item" class="quick-add" data-live="quick-add">
+                    <input type="hidden" name="owner" value="{{ ownerId }}">
+                    <input class="form-control" name="name" placeholder="Ajouter un objet, ex. 3 torches" aria-label="Nouvel objet (quantité en tête possible)" autocomplete="off" required>
+                    <select class="form-select" data-quick-category aria-label="Catégorie du nouvel objet">
+                        {% for category in inventory.categories %}<option value="{{ category.id }}">{{ category.name }}</option>{% endfor %}
+                    </select>
+                    <button class="btn btn-primary"><i class="bi bi-plus-lg"></i><span> Ajouter</span></button>
+                </form>
+            {% endif %}
         </div>
-        {% if not is_granted('ROLE_MJ') %}
-            <p class="small text-secondary">Ce que tu gagnes (objet, quantité, or) attend la validation du MJ. Ce que tu utilises ou donnes est retiré tout de suite.</p>
+        {% if not mj %}
+            <p class="inv-note">Ce que tu gagnes (objet, quantité, or) attend la validation du MJ. Ce que tu utilises ou donnes part tout de suite.</p>
         {% endif %}
 
         <div class="categories" data-live="bag">
             {% for category in inventory.categories %}
                 {% set items = category.items|filter(i => (i.owner ? i.owner.id : '') == ownerId) %}
-                <section class="category card">
-                    <div class="card-header">
-                        <input class="form-control category-name" name="name" value="{{ category.name }}" aria-label="Nom de la catégorie"
+                <section class="category" data-category-id="{{ category.id }}">
+                    <header class="category-head">
+                        <button type="button" class="btn-icon category-toggle" data-collapse aria-expanded="true" aria-label="Replier {{ category.name }}"><i class="bi bi-chevron-down"></i></button>
+                        <input class="category-name" name="name" value="{{ category.name }}" aria-label="Nom de la catégorie"
                                data-action-change="/api/category/{{ category.id }}/update">
-                        {% if is_granted('ROLE_MJ') %}
-                            <button class="btn btn-sm btn-outline-danger" data-action="/api/category/{{ category.id }}/delete"
-                                    data-confirm="Supprimer la catégorie {{ category.name }} et tous ses objets, dans tous les sacs ?" aria-label="Supprimer la catégorie {{ category.name }}"><i class="bi bi-trash"></i></button>
+                        <span class="category-count" title="Objets dans ce sac">{{ items|length }}</span>
+                        <button type="button" class="btn-icon" data-quick-add="{{ category.id }}" aria-label="Ajouter un objet dans {{ category.name }}"><i class="bi bi-plus-lg"></i></button>
+                        {% if mj %}
+                            <button class="btn-icon danger" data-action="/api/category/{{ category.id }}/delete"
+                                    data-confirm="Supprimer la catégorie {{ category.name }} et tous ses objets, dans tous les sacs ?" aria-label="Supprimer la catégorie {{ category.name }}"><i class="bi bi-trash3"></i></button>
                         {% endif %}
-                    </div>
+                    </header>
                     <ul class="items" data-category="{{ category.id }}">
                         {% for item in items %}
                             {% set itemRequest = pending['item:' ~ item.id] ?? null %}
-                            <li class="item{{ item.pending ? ' is-pending' }}" data-id="{{ item.id }}">
-                                <div class="item-main">
-                                    <i class="bi bi-grip-vertical handle" title="Glisser vers une autre catégorie"></i>
-                                    <input class="form-control item-name" name="name" value="{{ item.name }}" aria-label="Nom" data-action-change="/api/item/{{ item.id }}/update">
-                                    {% if item.pending %}
-                                    <div class="count"><small class="pending-hint"><i class="bi bi-hourglass-split"></i> {{ itemRequest.value ?? 1 }} en attente</small></div>
-                                    {% else %}
-                                    <div class="count">
-                                        <button class="btn btn-sm btn-outline-light" data-action="/api/item/{{ item.id }}/update" data-params='{"delta":-1}' aria-label="Un {{ item.name }} de moins">−</button>
-                                        <input class="form-control" name="count" type="number" min="0" value="{{ item.count }}" aria-label="Quantité" data-action-change="/api/item/{{ item.id }}/update">
-                                        <button class="btn btn-sm btn-outline-light" data-action="/api/item/{{ item.id }}/update" data-params='{"delta":1}' aria-label="Un {{ item.name }} de plus">+</button>
+                            <li class="item{{ item.pending ? ' is-pending' }}" data-id="{{ item.id }}" data-search="{{ (item.name ~ ' ' ~ item.description)|lower }}">
+                                <span class="handle" title="Glisser vers une catégorie, ou sur un sac pour le donner"><i class="bi bi-grip-vertical"></i></span>
+                                <button type="button" class="item-open" data-sheet="sheet-{{ item.id }}" aria-haspopup="dialog">
+                                    <span class="item-name">{{ item.name }}</span>
+                                    {% if item.description %}<span class="item-desc">{{ item.description }}</span>{% endif %}
+                                    {% if itemRequest and not item.pending %}<span class="pending-hint"><i class="bi bi-hourglass-split"></i> {{ itemRequest.value }} en attente du MJ</span>{% endif %}
+                                </button>
+                                {% if item.pending %}
+                                    <span class="pending-hint"><i class="bi bi-hourglass-split"></i> {{ itemRequest.value ?? 1 }} en attente</span>
+                                {% else %}
+                                    <div class="stepper">
+                                        <button data-action="/api/item/{{ item.id }}/update" data-params='{"delta":-1}' aria-label="Un {{ item.name }} de moins"><i class="bi bi-dash"></i></button>
+                                        <output aria-label="Quantité">{{ item.count }}</output>
+                                        <button data-action="/api/item/{{ item.id }}/update" data-params='{"delta":1}' aria-label="Un {{ item.name }} de plus"><i class="bi bi-plus"></i></button>
                                     </div>
+                                {% endif %}
+
+                                <dialog id="sheet-{{ item.id }}" class="item-sheet" aria-label="{{ item.name }}">
+                                    <form method="dialog" class="sheet-close"><button class="btn-icon" aria-label="Fermer"><i class="bi bi-x-lg"></i></button></form>
+                                    <input class="sheet-name" name="name" value="{{ item.name }}" aria-label="Nom" data-action-change="/api/item/{{ item.id }}/update">
+                                    <div class="sheet-row">
+                                        {% if not item.pending %}
+                                            <label>Quantité
+                                                <input class="form-control" type="number" min="0" name="count" value="{{ item.count }}" data-action-change="/api/item/{{ item.id }}/update">
+                                            </label>
+                                        {% endif %}
+                                        <label>Catégorie
+                                            <select class="form-select" name="category" data-action-change="/api/item/{{ item.id }}/update">
+                                                {% for c in inventory.categories %}<option value="{{ c.id }}"{{ c.id == category.id ? ' selected' }}>{{ c.name }}</option>{% endfor %}
+                                            </select>
+                                        </label>
+                                    </div>
+                                    <label>Description
+                                        <textarea class="form-control" name="description" rows="3" placeholder="Effets, poids, provenance…" data-action-change="/api/item/{{ item.id }}/update">{{ item.description }}</textarea>
+                                    </label>
+                                    {% if not item.pending %}
+                                        <form data-action-form action="/api/item/{{ item.id }}/give" class="give">
+                                            <span class="sheet-label">Donner</span>
+                                            <div class="give-row">
+                                                <input class="form-control" type="number" name="count" min="1" max="{{ item.count }}" value="{{ item.count }}" aria-label="Quantité à donner">
+                                                {% if owner %}<button class="chip" name="owner" value=""><i class="bi bi-people-fill"></i> Groupe</button>{% endif %}
+                                                {% for character in characters|filter(c => c.id != ownerId) %}
+                                                    <button class="chip" name="owner" value="{{ character.id }}">{{ character.username }}</button>
+                                                {% endfor %}
+                                            </div>
+                                        </form>
                                     {% endif %}
-                                    <details class="item-more">
-                                        <summary class="btn btn-sm btn-outline-secondary" aria-label="Détails et transfert"><i class="bi bi-three-dots"></i></summary>
-                                        <div class="item-panel">
-                                            <label class="small text-secondary" for="desc-{{ item.id }}">Description</label>
-                                            <textarea id="desc-{{ item.id }}" class="form-control" name="description" rows="2" data-action-change="/api/item/{{ item.id }}/update">{{ item.description }}</textarea>
-                                            {% if not item.pending %}
-                                            <form data-action-form action="/api/item/{{ item.id }}/give" class="give">
-                                                <label class="small text-secondary">Donner</label>
-                                                <div class="input-group input-group-sm">
-                                                    <input class="form-control" type="number" name="count" min="1" max="{{ item.count }}" value="{{ item.count }}" aria-label="Quantité à donner">
-                                                    <select class="form-select" name="owner" aria-label="À qui">
-                                                        {% if owner %}<option value="">au groupe</option>{% endif %}
-                                                        {% for character in characters|filter(c => c.id != ownerId) %}
-                                                            <option value="{{ character.id }}">à {{ character.username }}</option>
-                                                        {% endfor %}
-                                                    </select>
-                                                    <button class="btn btn-warning">OK</button>
-                                                </div>
-                                            </form>
-                                            {% endif %}
-                                            <button class="btn btn-sm btn-outline-danger mt-2" data-action="/api/item/{{ item.id }}/delete" data-undo="{{ item.name }} supprimé"><i class="bi bi-trash"></i> Supprimer</button>
-                                        </div>
-                                    </details>
-                                </div>
-                                {% if itemRequest and not item.pending %}<small class="pending-hint"><i class="bi bi-hourglass-split"></i> {{ itemRequest.value }} en attente du MJ</small>{% endif %}
-                                {% if item.description %}<div class="item-desc small text-secondary">{{ item.description }}</div>{% endif %}
+                                    <button class="btn btn-sm btn-outline-danger sheet-delete" data-action="/api/item/{{ item.id }}/delete" data-undo="{{ item.name }} supprimé"><i class="bi bi-trash3"></i> Supprimer</button>
+                                </dialog>
                             </li>
                         {% endfor %}
                     </ul>
-                    <form data-action-form action="/api/category/{{ category.id }}/item" class="add-item">
-                        <input type="hidden" name="owner" value="{{ ownerId }}">
-                        <input class="form-control form-control-sm" name="name" placeholder="Nouvel objet" aria-label="Nouvel objet dans {{ category.name }}" required>
-                        <button class="btn btn-sm btn-outline-light" aria-label="Ajouter"><i class="bi bi-plus-lg"></i></button>
-                    </form>
+                    <p class="category-empty">Rien ici. Glisse un objet ou ajoute-en un avec <i class="bi bi-plus-lg"></i>.</p>
                 </section>
+            {% else %}
+                <p class="inv-empty">Pas encore de catégorie. Crée la première juste en dessous : armes, potions, trésors…</p>
             {% endfor %}
         </div>
+        <p class="inv-noresult" hidden>Aucun objet ne correspond.</p>
 
         <form data-action-form action="/api/category/create" class="add-category">
+            <i class="bi bi-folder-plus" aria-hidden="true"></i>
             <input class="form-control" name="name" placeholder="Nouvelle catégorie (commune à tous les sacs)" aria-label="Nouvelle catégorie" required>
-            <button class="btn btn-outline-light">Ajouter</button>
+            <button class="btn btn-outline-light">Créer</button>
         </form>
     </div>
 {% endblock %}

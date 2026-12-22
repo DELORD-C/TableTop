@@ -58,8 +58,17 @@ class InventoryController extends AbstractController
             }
         }
 
+        $counts = []; // stacks per bag, shown on the tabs
+        foreach ($game->getInventory()->getCategories() as $category) {
+            foreach ($category->getItems() as $item) {
+                $key = $item->getOwner()?->getId() ?? 'group';
+                $counts[$key] = ($counts[$key] ?? 0) + 1;
+            }
+        }
+
         return $this->render('inventory.html.twig', [
             'inventory' => $game->getInventory(),
+            'counts' => $counts,
             'characters' => $characters,
             'bags' => $mj ? $characters : [$this->getUser()],
             'owner' => $owner,
@@ -96,11 +105,19 @@ class InventoryController extends AbstractController
         return $this->json(true);
     }
 
+    /** "name" may start with a quantity: "3 torches", "3x torches" */
     #[Route('/api/category/{category}/item', methods: ['POST'])]
     #[IsGranted(GameVoter::EDIT, 'category')]
     public function createItem(Category $category, Request $request, EntityManagerInterface $em): JsonResponse
     {
-        $item = new Item($this->text($request, 'name'));
+        $name = $this->text($request, 'name');
+        $count = 1;
+        if (preg_match('/^(\d{1,4})\s*x?\s+(\S.*)$/iu', $name, $m)) {
+            [, $count, $name] = $m;
+            $count = max(1, (int) $count);
+        }
+        $item = new Item($name);
+        $item->setCount($count);
         $item->setCategory($category);
         $item->setOwner($this->bag($request->getPayload()->getString('owner')));
         if (!$this->isGranted('ROLE_MJ')) {
@@ -109,7 +126,7 @@ class InventoryController extends AbstractController
         $em->persist($item);
         $em->flush();
         if ($item->isPending()) {
-            $this->changes->changeItem($this->getUser(), $item, 1);
+            $this->changes->changeItem($this->getUser(), $item, $count);
             $em->flush();
         }
         return $this->json(true);

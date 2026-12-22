@@ -16,6 +16,7 @@ require('./js/dice');
 require('./js/ajax');
 require('./js/actions');
 require('./js/fight');
+require('./js/inventory');
 require('./js/map');
 require('./js/sound');
 require('./js/pwa');

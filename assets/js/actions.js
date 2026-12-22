@@ -43,12 +43,12 @@ document.addEventListener('click', (e) => {
     if (!button || button.disabled) return;
     e.preventDefault();
     if (button.dataset.confirm && !confirm(button.dataset.confirm)) return;
+    button.closest('dialog')?.close();
     if (button.dataset.undo) {
         undoable(button);
         return;
     }
     button.disabled = true;
-    button.closest('dialog')?.close();
     run(button.dataset.action, JSON.parse(button.dataset.params || '{}')).finally(() => { button.disabled = false; });
 });
 

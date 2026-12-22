@@ -7,6 +7,7 @@ const INTERVAL = 2000;
 let version = null;
 let busy = false;
 let again = false;
+let stale = false; // a region was skipped (being edited): refresh it on the next tick even if nothing else changed
 
 async function poll() {
     if (busy) {
@@ -19,7 +20,7 @@ async function poll() {
         const response = await fetch('/api/version', { headers: { Accept: 'application/json' } });
         if (!response.ok) return;
         const current = await response.json();
-        if (version !== null && current !== version) {
+        if ((version !== null && current !== version) || stale) {
             await refreshRegions();
             document.dispatchEvent(new CustomEvent('game:changed'));
         }
@@ -36,6 +37,7 @@ async function poll() {
 }
 
 async function refreshRegions() {
+    stale = false;
     const regions = document.querySelectorAll('[data-live]');
     if (!regions.length) return;
 
@@ -52,11 +54,13 @@ async function refreshRegions() {
     for (const region of regions) {
         const next = fresh.querySelector(`[data-live="${region.dataset.live}"]`);
         const editing = document.activeElement?.matches('input, textarea, select') && region.contains(document.activeElement);
-        if (!next || editing || region.querySelector('[data-pending], details[open], dialog[open], .sortable-chosen')) continue;
-        if (next.innerHTML !== region.innerHTML) {
-            region.replaceWith(next);
-            next.dispatchEvent(new CustomEvent('live:replaced', { bubbles: true, detail: { previous: region } }));
+        if (!next || next.innerHTML === region.innerHTML) continue;
+        if (editing || region.querySelector('[data-pending], details[open], dialog[open], .sortable-chosen')) {
+            stale = true; // ponytail: refetches the page every tick while it stays open, fine for a few players
+            continue;
         }
+        region.replaceWith(next);
+        next.dispatchEvent(new CustomEvent('live:replaced', { bubbles: true, detail: { previous: region } }));
     }
 }
 
