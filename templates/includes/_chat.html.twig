@@ -19,6 +19,11 @@
                 <span class="chat-badge" hidden></span>
             </button></li>
         {% endif %}
+        <li><button type="button" data-channel="-1">
+            <span class="chat-avatar ptitar"><i class="bi bi-gear-wide-connected"></i></span>
+            <span class="chat-meta"><strong>Ptitar</strong><span class="chat-preview">Automate archiviste, connaît le lore et la campagne</span></span>
+            <span class="chat-badge" hidden></span>
+        </button></li>
         {% for c in chat_contacts() %}
             <li><button type="button" data-channel="{{ c.id }}">
                 <span class="chat-avatar{{ c.mj ? ' mj' }}">

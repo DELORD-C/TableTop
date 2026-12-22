@@ -14,7 +14,7 @@ use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Three notebooks: "shared" (the table), "mj" (MJ only), "mine" (each player's own, private).
+ * Notebooks: "shared" (the table), "mj" (MJ only), "ptitar" (MJ only: what Ptitar knows), "mine" (each player's own, private).
  * Autosaved while typing (templates/notes.html.twig, data-action-input in assets/js/actions.js).
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
@@ -23,7 +23,7 @@ class NotesController extends AbstractController
     #[Route('/notes', name: 'app_game_notes', methods: ['GET'])]
     public function index(Request $request): Response
     {
-        $books = ['shared' => 'Partagées', ($this->isGranted('ROLE_MJ') ? 'mj' : 'mine') => $this->isGranted('ROLE_MJ') ? 'Privées MJ' : 'Mes notes'];
+        $books = ['shared' => 'Partagées'] + ($this->isGranted('ROLE_MJ') ? ['mj' => 'Privées MJ', 'ptitar' => 'Mémoire de Ptitar'] : ['mine' => 'Mes notes']);
         $book = $request->query->get('book', 'shared');
 
         return $this->render('notes.html.twig', [
@@ -32,7 +32,7 @@ class NotesController extends AbstractController
         ]);
     }
 
-    #[Route('/api/notes/{book}', requirements: ['book' => 'shared|mj|mine'], methods: ['POST'])]
+    #[Route('/api/notes/{book}', requirements: ['book' => 'shared|mj|ptitar|mine'], methods: ['POST'])]
     #[IsCsrfTokenValid('api', tokenKey: 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     public function save(string $book, Request $request, EntityManagerInterface $em): JsonResponse
     {
@@ -42,6 +42,7 @@ class NotesController extends AbstractController
         match ($book) {
             'shared' => $user->getGame()->setNotes($text),
             'mj' => $this->isGranted('ROLE_MJ') ? $user->getGame()->setMjNotes($text) : throw new NotFoundHttpException(),
+            'ptitar' => $this->isGranted('ROLE_MJ') ? $user->getGame()->setPtitarMemory($text) : throw new NotFoundHttpException(),
             'mine' => $user->setNotes($text),
         };
         $em->flush();

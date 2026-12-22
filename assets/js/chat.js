@@ -2,10 +2,11 @@ import { Offcanvas } from 'bootstrap';
 import { post } from './api';
 
 // Chat panel (templates/includes/_chat.html.twig, App\Controller\ChatController).
-// A channel is seen from my side: 0 = players' group, otherwise the other player's id.
+// A channel is seen from my side: 0 = players' group, -1 = Ptitar (the archive bot), otherwise the other player's id.
 // Polls /api/chat for new messages, read markers, typing and presence; sends are optimistic.
 const POLL = 2000;
 const GROUP_GAP = 5 * 60 * 1000; // same sender within 5 min: one bubble group
+const PTITAR = -1;
 
 let s = null; // state of the logged-in player, reset when the panel belongs to someone else
 
@@ -13,7 +14,7 @@ function reset(panel) {
     s = {
         panel,
         me: +panel.dataset.me,
-        contacts: new Map(JSON.parse(panel.dataset.contacts).map((c) => [c.id, c])),
+        contacts: new Map([[PTITAR, { id: PTITAR, name: 'Ptitar' }], ...JSON.parse(panel.dataset.contacts).map((c) => [c.id, c])]),
         messages: new Map(), // channel => [{id, from, to, body, at, pending?, failed?}]
         after: 0,
         reads: [], // [player, channel, lastRead]
@@ -141,7 +142,7 @@ function renderThread() {
     }
     const seen = seenLabel(list);
     if (seen) html.push(`<li class="chat-seen">${escape(seen)}</li>`);
-    if (!list.length) html.push(`<li class="chat-empty">${s.open === 0 ? 'Le MJ ne voit pas cette conversation.' : 'Aucun message pour l\'instant.'}</li>`);
+    if (!list.length) html.push(`<li class="chat-empty">${s.open === 0 ? 'Le MJ ne voit pas cette conversation.' : s.open === PTITAR ? 'Pose une question à Ptitar sur le lore ou la campagne. Il se souvient de tout ce qu\'on lui a dit.' : 'Aucun message pour l\'instant.'}</li>`);
     const next = html.join('');
     if (box.innerHTML !== next) {
         box.innerHTML = next;
@@ -154,7 +155,7 @@ function renderThread() {
     indicator.querySelector('span').textContent = typing.length ? typing.map((t) => nameOf(t.from)).join(', ') + ' écrit' : '';
     const sub = s.panel.querySelector('.chat-sub');
     sub.textContent = s.open === 0 ? [...s.contacts.values()].filter((c) => !c.mj).map((c) => c.name).join(', ')
-        : s.online.includes(s.open) ? 'En ligne' : 'Hors ligne';
+        : s.open === PTITAR ? 'Automate archiviste' : s.online.includes(s.open) ? 'En ligne' : 'Hors ligne';
 }
 
 // "Vu" under my last message: by the other in a DM, by who read it in the group
@@ -278,7 +279,7 @@ document.addEventListener('turbo:load', () => {
     if (!s || s.panel !== panel || s.me !== +panel.dataset.me) reset(panel);
     else if (s.loaded) renderBadges(); // the new page brought its own <title>
     // push notification click: /#chat=<channel>
-    const hash = location.hash.match(/^#chat=(\d+)$/);
+    const hash = location.hash.match(/^#chat=(-?\d+)$/);
     if (hash) {
         history.replaceState(null, '', location.pathname + location.search);
         show(+hash[1]);

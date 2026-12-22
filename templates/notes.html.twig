@@ -2,18 +2,23 @@
 
 {% block main %}
     {% set game = app.user.game %}
-    {% set text = book == 'shared' ? game.notes : (book == 'mj' ? game.mjNotes : app.user.notes) %}
+    {% set text = {shared: game.notes, mj: game.mjNotes, ptitar: game.ptitarMemory, mine: app.user.notes}[book] %}
     <div class="container-fluid px-4 notes-page">
         <h1>Notes</h1>
         <nav class="bag-tabs" aria-label="Carnets">
             {% for key, label in books %}
                 <a href="{{ path('app_game_notes', {book: key}) }}" class="{{ key == book ? 'active' }}">
-                    <i class="bi bi-{{ key == 'shared' ? 'people-fill' : 'lock-fill' }}"></i> {{ label }}
+                    <i class="bi bi-{{ {shared: 'people-fill', ptitar: 'gear-wide-connected'}[key] ?? 'lock-fill' }}"></i> {{ label }}
                 </a>
             {% endfor %}
         </nav>
         <p class="small text-secondary my-2">
-            {{ book == 'shared' ? 'Visibles et modifiables par toute la table.' : (book == 'mj' ? 'Toi seul les vois.' : 'Toi seul les vois, même le MJ ne les lit pas.') }}
+            {{ {
+                shared: 'Visibles et modifiables par toute la table. Ptitar les lit aussi.',
+                mj: 'Toi seul les vois. Ptitar ne les lit pas.',
+                ptitar: 'Ce que Ptitar sait de la campagne : sessions passées, PNJ, lieux, événements. Les joueurs ne voient pas ce carnet, mais Ptitar ne révèle un secret que si tu écris qu\'il peut le faire (ex. « Révélation autorisée si on te parle du journal : … »).',
+                mine: 'Toi seul les vois, même le MJ ne les lit pas.',
+            }[book] }}
             <span class="save-state" aria-live="polite"></span>
         </p>
         <div class="notes-editor" data-live="notes-{{ book }}">

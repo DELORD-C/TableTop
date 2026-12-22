@@ -24,6 +24,11 @@ class Game
     #[\Symfony\Component\Serializer\Attribute\Ignore]
     private ?string $mjNotes = null;
 
+    /** What Ptitar knows (App\Service\Ptitar): lore, past sessions, revelations. Written by the MJ, never shown to players. */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    #[\Symfony\Component\Serializer\Attribute\Ignore]
+    private ?string $ptitarMemory = null;
+
     /** @var Collection<int, Map> */
     #[ORM\OneToMany(mappedBy: 'game', targetEntity: Map::class)]
     #[ORM\OrderBy(['name' => \SortDirection::Ascending])]
@@ -296,6 +301,18 @@ class Game
                 $sound->setGame(null);
             }
         }
+
+        return $this;
+    }
+
+    public function getPtitarMemory(): ?string
+    {
+        return $this->ptitarMemory;
+    }
+
+    public function setPtitarMemory(?string $ptitarMemory): static
+    {
+        $this->ptitarMemory = $ptitarMemory;
 
         return $this;
     }

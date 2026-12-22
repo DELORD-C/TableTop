@@ -85,6 +85,7 @@
   img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
   &.group { background: rgba($pm, .2); color: $pm; }
   &.mj { background: rgba($brass, .2); color: $brass; }
+  &.ptitar { background: rgba($success, .2); color: $success; }
 }
 
 .chat-dot {
