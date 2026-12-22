@@ -71,21 +71,14 @@ class TableFlowTest extends TableTestCase
 
     public function testStatTestUsesTheSheetAndItsModifier(): void
     {
-        $this->alice->setPerception(40);
+        $this->alice->setPerception(40)->setPerceptionMod(15);
         $this->em->flush();
-        $token = $this->as($this->alice);
-
-        $this->post('/api/player/' . $this->alice->getId() . '/mod', ['stat' => 'perception', 'delta' => 15], $token);
-        self::assertSame(0, $this->reload($this->alice)->getPerceptionMod()); // waits for the MJ
-        $this->post('/api/player/' . $this->alice->getId() . '/mod', ['stat' => 'perception', 'value' => 15], $this->as($this->mj));
         $token = $this->as($this->alice);
         $roll = $this->post('/api/roll', ['formula' => '1d100', 'stat' => 'perception', 'target' => 99], $token);
         self::assertSame(55, $roll['target']); // the client's target is ignored
         self::assertSame('Perception +15', $roll['label']);
         self::assertNotNull($roll['outcome'] ?? ($roll['total'] > 5 && $roll['total'] < 96 ? 'x' : null));
 
-        $this->post('/api/player/' . $this->bob->getId() . '/mod', ['stat' => 'perception', 'value' => 50], $token);
-        self::assertResponseStatusCodeSame(403);
         $this->post('/api/roll', ['formula' => '1d100', 'stat' => 'speed'], $token);
         self::assertResponseStatusCodeSame(422);
     }

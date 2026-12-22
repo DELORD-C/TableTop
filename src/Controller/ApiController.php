@@ -7,8 +7,6 @@ use App\Entity\Player;
 use App\Entity\PNJ;
 use App\Repository\MusicRepository;
 use App\Security\GameVoter;
-use App\Entity\ChangeRequest;
-use App\Service\ChangeRequests;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -46,23 +44,6 @@ class ApiController extends AbstractController
     public function getPlayer(Player $player): JsonResponse
     {
         return $this->json($player);
-    }
-
-    /** Bonus / malus of a test stat: "stat" (Player::TEST_STATS) and "value" or "delta". A player's change waits for the MJ. */
-    #[Route('/player/{player}/mod', methods: ['POST'])]
-    #[IsGranted(GameVoter::EDIT, 'player')]
-    public function updateMod(Player $player, Request $request, EntityManagerInterface $em, ChangeRequests $changes): JsonResponse
-    {
-        $stat = $request->getPayload()->getString('stat');
-        if (!isset(Player::TEST_STATS[$stat])) {
-            throw new BadRequestHttpException('Unknown stat');
-        }
-        $field = $stat . 'Mod';
-        $payload = $request->getPayload();
-        $value = $payload->has('value') ? $payload->getInt('value') : $changes->expected($player, $field) + $payload->getInt('delta');
-        $changes->change($player, $field, max(-100, min(100, $value)));
-        $em->flush();
-        return $this->json($this->isGranted('ROLE_MJ') ? true : sprintf('Demande envoyée au MJ : %s %+d', ChangeRequest::FIELDS[$field], $value));
     }
 
     #[Route('/pnj/{pnj}', methods: ['GET'])]
