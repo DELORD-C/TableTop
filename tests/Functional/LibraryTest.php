@@ -34,7 +34,7 @@ class LibraryTest extends TableTestCase
         $draw = $this->em->getRepository(Draw::class)->findOneBy([]);
         self::assertTrue($draw->isPending());
         $chooser = $draw->getChooser();
-        $other = $chooser === $this->alice ? $this->bob : $this->alice;
+        $other = $chooser->getId() === $this->alice->getId() ? $this->bob : $this->alice;
 
         // unique and given: out of the draws
         $this->client->request('GET', '/mj/library/loot?draw=1');
@@ -72,6 +72,25 @@ class LibraryTest extends TableTestCase
         self::assertNull($items[0]->getOwner());
         self::assertSame('Butin', $items[0]->getCategory()->getName());
         self::assertCount(2, $this->em->getRepository(Draw::class)->findAll());
+    }
+
+    public function testGoldLootGoesToTheBagGold(): void
+    {
+        $purse = (new LibraryEntry(LibraryEntry::LOOT))->setName('Bourse')->setGold(true)->setQuantity('3d6x10');
+        $this->em->persist($purse);
+        $this->em->flush();
+        $token = $this->as($this->mj);
+
+        $crawler = $this->client->request('GET', '/mj/library/loot?entry=' . $purse->getId());
+        $amount = (int) $crawler->filter('#quantity')->attr('value');
+        self::assertSame(0, $amount % 10);
+        self::assertGreaterThanOrEqual(30, $amount);
+
+        $this->client->request('POST', '/mj/library/entry/' . $purse->getId() . '/validate', ['_token' => $token, 'quantity' => 40, 'to' => '']);
+        $this->client->request('POST', '/mj/library/entry/' . $purse->getId() . '/validate', ['_token' => $token, 'quantity' => 15, 'to' => $this->bob->getId()]);
+        self::assertSame(40, $this->reload($this->game)->getInventory()->getMoney());
+        self::assertSame(15, $this->em->find(\App\Entity\Player::class, $this->bob->getId())->getGold());
+        self::assertCount(0, $this->em->getRepository(Item::class)->findAll());
     }
 
     public function testThreatStartsAFightWithItsPnj(): void

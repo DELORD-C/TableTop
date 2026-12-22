@@ -3,7 +3,7 @@
     {% for draw in pending_draws() %}
         <div class="card loot-offer border-warning m-3">
             <div class="card-body">
-                <h2 class="h5 mb-1"><i class="bi bi-gem text-warning me-1"></i> Butin trouvé : {{ draw.name }}{% if draw.quantity > 1 %} ×{{ draw.quantity }}{% endif %}</h2>
+                <h2 class="h5 mb-1"><i class="bi bi-gem text-warning me-1"></i> Butin trouvé : {{ draw.name }} {{ draw.quantityLabel }}</h2>
                 {% if draw.description %}<p class="small text-secondary mb-2">{{ draw.description|nl2br }}</p>{% endif %}
                 {% if draw.chooser and draw.chooser.id == app.user.id %}
                     <p class="mb-2">À toi de décider où il va.</p>

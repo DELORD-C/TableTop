@@ -40,6 +40,10 @@ class Draw implements GameAwareInterface
     #[ORM\Column]
     private int $quantity = 1;
 
+    /** Loot: pieces of gold rather than an item */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $gold = false;
+
     /** Encounter: the groups met ("3 Loup, 1 Chef bandit") */
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $detail = null;
@@ -66,6 +70,7 @@ class Draw implements GameAwareInterface
         $this->kind = $entry->getKind();
         $this->name = $entry->getName();
         $this->description = $entry->getDescription();
+        $this->gold = $entry->isGold();
         $this->createdAt = new \DateTimeImmutable();
     }
 
@@ -77,6 +82,14 @@ class Draw implements GameAwareInterface
     public function getDescription(): ?string { return $this->description; }
     public function getQuantity(): int { return $this->quantity; }
     public function setQuantity(int $quantity): static { $this->quantity = $quantity; return $this; }
+    public function isGold(): bool { return $this->gold; }
+
+    /** "×3", "25 po", "" for a single item */
+    public function getQuantityLabel(): string
+    {
+        return $this->gold ? $this->quantity . ' po' : ($this->quantity > 1 ? '×' . $this->quantity : '');
+    }
+
     public function getDetail(): ?string { return $this->detail; }
     public function setDetail(?string $detail): static { $this->detail = $detail; return $this; }
     public function getChooser(): ?Player { return $this->chooser; }

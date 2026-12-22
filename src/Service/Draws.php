@@ -63,7 +63,20 @@ class Draws
 
     public function rollQuantity(LibraryEntry $entry): int
     {
-        return max(1, $this->dice->roll($entry->getQuantity())['total']);
+        return $this->rollFormula($entry->getQuantity());
+    }
+
+    /**
+     * Dice formula with an optional multiplier for gold: "3d6x10", "2d4*5". At least 1.
+     * @throws \InvalidArgumentException on a wrong formula
+     */
+    public function rollFormula(string $formula): int
+    {
+        $multiplier = 1;
+        if (preg_match('/^(.+?)\s*[x×*]\s*(\d+)$/u', trim($formula), $m)) {
+            [$formula, $multiplier] = [$m[1], (int) $m[2]];
+        }
+        return max(1, $this->dice->roll($formula)['total'] * $multiplier);
     }
 
     /** Composition with its dice rolled: "3 Loup\n1 Chef bandit", for the MJ to adjust before validating */
@@ -111,10 +124,18 @@ class Draws
         return $draw;
     }
 
-    /** Puts the loot in a bag (null: the group's), stacked on the same item if there is one */
+    /** Puts the loot in a bag (null: the group's), stacked on the same item if there is one; gold goes to the bag's gold */
     public function place(Draw $draw, ?Player $owner): void
     {
+        $draw->setPending(false)->setOutcome($owner ? $owner->getUsername() : 'Groupe');
         $inventory = $draw->getGame()->getInventory();
+        if ($draw->isGold()) {
+            $owner
+                ? $owner->setGold($owner->getGold() + $draw->getQuantity())
+                : $inventory->setMoney(($inventory->getMoney() ?? 0) + $draw->getQuantity());
+            return;
+        }
+
         $categoryName = $draw->getEntry()?->getCategory() ?: 'Butin';
         $category = $inventory->getCategories()->findFirst(fn ($k, Category $c) => mb_strtolower($c->getName()) === mb_strtolower($categoryName));
         if (!$category) {
@@ -132,8 +153,6 @@ class Draws
             $category->getItems()->add($item);
             $this->em->persist($item);
         }
-
-        $draw->setPending(false)->setOutcome($owner ? $owner->getUsername() : 'Groupe');
     }
 
     /** Records the encounter; a fight adds its PNJ (created bare if the game has none of that name) to the running fight, or starts one */

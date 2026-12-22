@@ -3,7 +3,6 @@
 namespace App\Form;
 
 use App\Entity\LibraryEntry;
-use App\Service\DiceRoller;
 use App\Service\Draws;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
@@ -20,7 +19,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 /** Loot or encounter of the library: fields follow the entry's kind */
 class LibraryEntryType extends AbstractType
 {
-    public function __construct(private readonly DiceRoller $dice, private readonly Draws $draws) {}
+    public function __construct(private readonly Draws $draws) {}
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
@@ -53,19 +52,25 @@ class LibraryEntryType extends AbstractType
 
         if ($entry->isLoot()) {
             $builder
+                ->add('gold', CheckboxType::class, [
+                    'label' => 'Pièces d\'or : la quantité est le nombre de pièces, ajouté à l\'or du sac',
+                    'required' => false,
+                    'row_attr' => ['class' => 'form-check mb-3'],
+                ])
                 ->add('quantity', TextType::class, [
                     'label' => 'Quantité (nombre ou dés)',
+                    'help' => 'Ex. 1d4, 2d6+1, ou 3d6x10 pour de l\'or.',
                     'attr' => ['placeholder' => '1d4'],
                     'constraints' => [new Callback(function (?string $value, ExecutionContextInterface $context) {
                         try {
-                            $this->dice->roll($value ?: '1');
+                            $this->draws->rollFormula($value ?: '1');
                         } catch (\InvalidArgumentException) {
-                            $context->addViolation('Formule invalide : un nombre ou des dés, comme 1d4 ou 2d6+1.');
+                            $context->addViolation('Formule invalide : un nombre ou des dés, comme 1d4, 2d6+1 ou 3d6x10.');
                         }
                     })],
                 ] + $floating)
                 ->add('category', TextType::class, [
-                    'label' => 'Catégorie de l\'inventaire',
+                    'label' => 'Catégorie de l\'inventaire (objets)',
                     'attr' => ['placeholder' => 'Butin'],
                     'constraints' => [new NotBlank()],
                 ] + $floating);

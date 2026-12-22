@@ -51,9 +51,13 @@ class LibraryEntry
     #[ORM\Column(type: Types::JSON)]
     private array $tags = [];
 
-    /** Loot: dice formula of the quantity ("1", "1d4") */
+    /** Loot: dice formula of the quantity ("1", "1d4", "3d6x10") */
     #[ORM\Column(length: 40)]
     private string $quantity = '1';
+
+    /** Loot: pieces of gold (quantity = how many), credited to the bag's gold instead of an item */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $gold = false;
 
     /** Loot: inventory category it lands in */
     #[ORM\Column(length: 255, nullable: true)]
@@ -97,6 +101,8 @@ class LibraryEntry
     public function getTags(): array { return $this->tags; }
     public function getQuantity(): string { return $this->quantity; }
     public function setQuantity(?string $quantity): static { $this->quantity = trim((string) $quantity) ?: '1'; return $this; }
+    public function isGold(): bool { return $this->gold; }
+    public function setGold(bool $gold): static { $this->gold = $gold; return $this; }
     public function getCategory(): ?string { return $this->category; }
     public function setCategory(?string $category): static { $this->category = $category; return $this; }
     public function getDisposition(): ?string { return $this->disposition; }
