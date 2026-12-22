@@ -24,6 +24,7 @@ namespace :tabletop do
           execute fetch(:php), fetch(:symfony_console), "doctrine:migrations:migrate", "--no-interaction", "--allow-no-migration", "--env=prod"
         else
           execute fetch(:php), fetch(:symfony_console), "doctrine:schema:create", "--env=prod"
+          execute fetch(:php), fetch(:symfony_console), "doctrine:migrations:sync-metadata-storage", "--env=prod"
           execute fetch(:php), fetch(:symfony_console), "doctrine:migrations:version", "--add", "--all", "--no-interaction", "--env=prod"
         end
       end
