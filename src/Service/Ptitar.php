@@ -6,6 +6,7 @@ use App\Entity\Game;
 use App\Entity\Message;
 use App\Entity\Player;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Cache\CacheItemPoolInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
@@ -16,7 +17,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * Ptitar, the Explorers' League archive automaton, answering in the chat (channel -1 of ChatController).
  * One shared memory per game: what the MJ wrote in his notebook (Game::ptitarMemory), the shared notes,
- * the characters, and every conversation any player had with him. Gemini (free tier) with Google Search for the WoW lore.
+ * the characters, and every conversation any player had with him. Gemini (free tier), with Google Search for the WoW lore when the project has quota.
  */
 class Ptitar
 {
@@ -49,6 +50,7 @@ class Ptitar
         private readonly HttpClientInterface $http,
         private readonly LoggerInterface $logger,
         private readonly PushNotifier $notifier,
+        private readonly CacheItemPoolInterface $cache,
         #[Autowire('%env(GEMINI_API_KEY)%')] private readonly string $apiKey,
         #[Autowire('%env(GEMINI_MODEL)%')] private readonly string $model,
     ) {}
@@ -67,41 +69,66 @@ class Ptitar
         $this->notifier->notify($asker, 'Ptitar', mb_strlen($answer) > 140 ? mb_substr($answer, 0, 140) . '…' : $answer, '/#chat=-1', 'chat-ptitar');
     }
 
-    /** Ptitar's answer to the last messages of $asker, always a sentence (errors are told in character). */
+    /**
+     * Ptitar's answer to the last messages of $asker, always a sentence (errors are told in character).
+     * Interactions API (the AQ. keys of AI Studio get a 404 on generateContent). GEMINI_MODEL is a list:
+     * the next model is tried when one is overloaded (503, frequent on the free tier) or gone (404).
+     */
     public function answer(Player $asker): string
     {
         if (!$this->apiKey) {
             return '*bzzzt* Mon cristal est éteint. Le MJ doit me brancher (GEMINI_API_KEY).';
         }
 
+        $body = ['store' => false, 'system_instruction' => $this->context($asker->getGame()), 'input' => $this->history($asker)];
+        $noSearch = $this->cache->getItem('ptitar_no_search');
+        $search = !$noSearch->isHit();
+        $status = 0;
         try {
-            $response = $this->http->request('POST', \sprintf('https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent', $this->model), [
-                'headers' => ['x-goog-api-key' => $this->apiKey],
-                'json' => [
-                    'systemInstruction' => ['parts' => [['text' => $this->context($asker->getGame())]]],
-                    'contents' => $this->history($asker),
-                    'tools' => [['google_search' => new \stdClass()]],
-                ],
-                'timeout' => 90,
-            ]);
-            if (200 !== $status = $response->getStatusCode()) {
-                $this->logger->error('Ptitar: Gemini answered {status}', ['status' => $status, 'response' => $response->getContent(false)]);
-                return 429 === $status
-                    ? '*clic-clic… pshhh* Surchauffe des engrenages. Repose ta question dans une minute.'
-                    : \sprintf('*bzzzt… clonk* Mon cristal ne capte plus rien (erreur %d, le MJ peut regarder les logs).', $status);
-            }
-            $data = $response->toArray(false);
-            $text = implode('', array_column($data['candidates'][0]['content']['parts'] ?? [], 'text'));
-            if ('' === trim($text)) {
-                $this->logger->warning('Ptitar: empty answer', ['response' => $data]);
-                return '*ding ?* Ma mémoire a sauté une page. Tu peux reformuler ?';
-            }
+            foreach (array_filter(array_map('trim', explode(',', $this->model))) as $model) {
+                do {
+                    $response = $this->http->request('POST', 'https://generativelanguage.googleapis.com/v1beta/interactions', [
+                        'headers' => ['x-goog-api-key' => $this->apiKey],
+                        'json' => ['model' => $model] + $body + ($search ? ['tools' => [['type' => 'google_search']]] : []),
+                        'timeout' => 90,
+                    ]);
+                    $status = $response->getStatusCode();
+                    // Google Search has no free quota on some projects: answer without it, retry it in an hour
+                    $retry = 429 === $status && $search;
+                    if ($retry) {
+                        $search = false;
+                        $this->cache->save($noSearch->set(true)->expiresAfter(3600));
+                    }
+                } while ($retry);
 
-            return trim($text);
+                if (200 === $status) {
+                    $text = '';
+                    foreach ($response->toArray(false)['steps'] ?? [] as $step) {
+                        if ('model_output' === ($step['type'] ?? null)) {
+                            $text .= implode('', array_column(array_filter($step['content'] ?? [], fn ($c) => 'text' === ($c['type'] ?? 'text')), 'text'));
+                        }
+                    }
+                    if ('' !== trim($text)) {
+                        return trim($text);
+                    }
+                    $this->logger->warning('Ptitar: empty answer', ['model' => $model, 'response' => $response->getContent(false)]);
+                    return '*ding ?* Ma mémoire a sauté une page. Tu peux reformuler ?';
+                }
+                $this->logger->error('Ptitar: {model} answered {status}', ['model' => $model, 'status' => $status, 'response' => $response->getContent(false)]);
+                if (!\in_array($status, [404, 503], true)) {
+                    break;
+                }
+            }
         } catch (\Throwable $e) {
             $this->logger->error('Ptitar: ' . $e->getMessage());
             return '*bzzzt… clonk* Un rouage s\'est coincé. Réessaie plus tard.';
         }
+
+        return match ($status) {
+            429 => '*clic-clic… pshhh* Surchauffe des engrenages. Repose ta question dans une minute.',
+            503 => '*pshhh* Tous mes cristaux sont saturés en ce moment. Réessaie dans quelques minutes.',
+            default => \sprintf('*bzzzt… clonk* Mon cristal ne capte plus rien (erreur %d, le MJ peut regarder les logs).', $status),
+        };
     }
 
     private function context(Game $game): string
@@ -121,37 +148,33 @@ class Ptitar
             . "\n\n# Les notes partagées des joueurs (ce qu'ils savent)\n" . (trim((string) $game->getNotes()) ?: '(vides)');
     }
 
-    /** Every conversation with Ptitar in the game, oldest first, in Gemini's user/model turns. */
+    /** Every conversation with Ptitar in the game, oldest first, as Interactions steps (user_input / model_output). */
     private function history(Player $asker): array
     {
         $messages = array_reverse($this->em->getRepository(Message::class)->findBy(
             ['game' => $asker->getGame(), 'ptitar' => true], ['id' => 'DESC'], self::HISTORY,
         ));
 
-        $turns = [];
+        $steps = [];
         foreach ($messages as $m) {
             $sender = $m->getSender();
-            [$role, $text] = $sender
-                ? ['user', \sprintf('[%s] %s', $this->label($sender), $m->getBody())]
-                : ['model', $m->getBody()];
-            if ($turns && end($turns)['role'] === $role) {
-                $turns[array_key_last($turns)]['parts'][] = ['text' => $text];
-            } else {
-                $turns[] = ['role' => $role, 'parts' => [['text' => $text]]];
+            $type = $sender ? 'user_input' : 'model_output';
+            $text = ['type' => 'text', 'text' => $sender ? \sprintf('[%s] %s', $this->label($sender), $m->getBody()) : $m->getBody()];
+            if ($steps && end($steps)['type'] === $type) {
+                $steps[array_key_last($steps)]['content'][] = $text;
+            } elseif ($steps || 'user_input' === $type) { // a user turn first
+                $steps[] = ['type' => $type, 'content' => [$text]];
             }
         }
-        if ($turns && 'model' === $turns[0]['role']) {
-            array_shift($turns); // Gemini wants a user turn first
-        }
         // the question being answered is the asker's: say it, other players' questions may sit in the same turn
-        $nudge = ['text' => \sprintf('(Réponds maintenant à %s.)', $this->label($asker))];
-        if ($turns && 'user' === end($turns)['role']) {
-            $turns[array_key_last($turns)]['parts'][] = $nudge;
+        $nudge = ['type' => 'text', 'text' => \sprintf('(Réponds maintenant à %s.)', $this->label($asker))];
+        if ($steps && 'user_input' === end($steps)['type']) {
+            $steps[array_key_last($steps)]['content'][] = $nudge;
         } else {
-            $turns[] = ['role' => 'user', 'parts' => [$nudge]];
+            $steps[] = ['type' => 'user_input', 'content' => [$nudge]];
         }
 
-        return $turns;
+        return $steps;
     }
 
     private function label(Player $p): string

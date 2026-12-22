@@ -37,21 +37,26 @@ class PtitarTest extends TableTestCase
         $this->em->persist(new Message($this->alice, null, 'Message de groupe, pas pour Ptitar'));
         $this->em->flush();
 
-        $sent = null;
-        $http = new MockHttpClient(function ($method, $url, $options) use (&$sent) {
-            $sent = json_decode($options['body'], true);
-            return new JsonMockResponse(['candidates' => [['content' => ['parts' => [['text' => 'Ding !']]]]]]);
+        // search refused (429), first model overloaded (503), the second one answers without search
+        $sent = [];
+        $replies = [new JsonMockResponse([], ['http_code' => 429]), new JsonMockResponse([], ['http_code' => 503]),
+            new JsonMockResponse(['steps' => [['type' => 'thought'], ['type' => 'model_output', 'content' => [['type' => 'text', 'text' => 'Ding !']]]]])];
+        $http = new MockHttpClient(function ($method, $url, $options) use (&$sent, &$replies) {
+            $sent[] = json_decode($options['body'], true);
+            return array_shift($replies);
         });
-        $ptitar = new Ptitar($this->em, $http, new NullLogger(), static::getContainer()->get(\App\Service\PushNotifier::class), 'key', 'model');
+        $ptitar = new Ptitar($this->em, $http, new NullLogger(), static::getContainer()->get(\App\Service\PushNotifier::class), new \Symfony\Component\Cache\Adapter\ArrayAdapter(), 'key', 'first, second');
 
         self::assertSame('Ding !', $ptitar->answer($this->alice));
-        $system = $sent['systemInstruction']['parts'][0]['text'];
+        self::assertSame([['first', true], ['first', false], ['second', false]], array_map(fn ($b) => [$b['model'], isset($b['tools'])], $sent));
+        $sent = end($sent);
+        $system = $sent['system_instruction'];
         self::assertStringContainsString('vaincu Sargha', $system);
         self::assertStringContainsString('Valdrakken', $system);
         self::assertStringNotContainsString('traître', $system);
-        self::assertSame(['user', 'model', 'user'], array_column($sent['contents'], 'role'));
-        self::assertStringNotContainsString('groupe', json_encode($sent['contents'], \JSON_UNESCAPED_UNICODE));
-        self::assertStringContainsString('Réponds maintenant à ' . $this->alice->getUsername(), json_encode($sent['contents'], \JSON_UNESCAPED_UNICODE));
+        self::assertSame(['user_input', 'model_output', 'user_input'], array_column($sent['input'], 'type'));
+        self::assertStringNotContainsString('groupe', json_encode($sent['input'], \JSON_UNESCAPED_UNICODE));
+        self::assertStringContainsString('Réponds maintenant à ' . $this->alice->getUsername(), json_encode($sent['input'], \JSON_UNESCAPED_UNICODE));
     }
 
     public function testPtitarNotebookIsMjOnly(): void
