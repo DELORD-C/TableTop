@@ -148,8 +148,19 @@ class MjCrudTest extends TableTestCase
         $lists = json_decode($this->client->request('GET', '/api/playlists') ? $this->client->getResponse()->getContent() : '', true);
         self::assertSame([0, 1, 0], [\count($lists['chill']), \count($lists['suspense']), \count($lists['combat'])]);
 
-        $this->client->request('POST', '/mj/music/delete/' . $music->getId(), ['_token' => $token]);
-        self::assertResponseRedirects('/mj/music/list');
+        $this->client->request('GET', '/mj/music/list');
+        self::assertSelectorCount(1, '.music-list[data-list="1"] .music-track');
+
+        $headers = ['HTTP_X-CSRF-Token' => $token];
+        $this->client->request('POST', '/mj/music/update/' . $music->getId(), ['list' => 2, 'title' => '  Le grand frisson '], [], $headers);
+        self::assertSame(['name' => 'Le grand frisson', 'list' => 2], json_decode($this->client->getResponse()->getContent(), true));
+        $this->client->request('POST', '/mj/music/update/' . $music->getId(), ['title' => ''], [], $headers);
+        self::assertNull($this->reload($music)->getTitle());
+        $this->client->request('POST', '/mj/music/update/' . $music->getId(), ['list' => 7], [], $headers);
+        self::assertResponseStatusCodeSame(400);
+
+        $this->client->request('POST', '/mj/music/delete/' . $music->getId(), [], [], $headers);
+        self::assertResponseIsSuccessful();
         self::assertFileDoesNotExist($this->uploadDir() . '/music/' . $music->getFile());
         $this->em->clear();
         self::assertCount(0, $this->em->getRepository(Music::class)->findAll());

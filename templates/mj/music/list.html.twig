@@ -1,40 +1,52 @@
 {% extends 'mj.html.twig' %}
 
+{#
+  Music board (App\Controller\MJ\MusicController::list, assets/js/music.js): one column per playlist.
+  Drag a track to another column to move it, type in its name to rename it, drop audio files on a column to upload them there.
+#}
 {% block main %}
-    <div class="container-fluid px-4 d-flex align-items-center flex-column">
-        <h1>Liste des Musiques</h1>
-        <div class="music-list row">
-            <div class="type col">
-                <h2>Chill</h2>
-                {% for music in chill %}
-                    <div class="btn-group music d-flex justify-content-center">
-                        <button class="btn music-play" data-file="/uploads/music/{{ music.file }}" aria-label="Écouter {{ music.file|removeExt }}"><i class="bi bi-play"></i></button>
-                        <p>{{ music.file|removeExt }}</p>
-                        <a class="btn btn-danger music-delete" data-post data-confirm="Supprimer cette musique ?" href="{{ path('app_mj_music_delete', {'music': music.id}) }}"><i class="bi bi-trash"></i></a>
-                    </div>
-                {% endfor %}
-            </div>
-            <div class="type col">
-                <h2>Suspense</h2>
-                {% for music in suspense %}
-                    <div class="btn-group music d-flex justify-content-center align-items-center">
-                        <button class="btn music-play" data-file="/uploads/music/{{ music.file }}" aria-label="Écouter {{ music.file|removeExt }}"><i class="bi bi-play"></i></button>
-                        <p>{{ music.file|removeExt }}</p>
-                        <a class="btn btn-danger br- music-delete" data-post data-confirm="Supprimer cette musique ?" href="{{ path('app_mj_music_delete', {'music': music.id}) }}"><i class="bi bi-trash"></i></a>
-                    </div>
-                {% endfor %}
-            </div>
-            <div class="type col">
-                <h2>Combat</h2>
-                {% for music in combat %}
-                    <div class="btn-group music d-flex justify-content-center">
-                        <button class="btn music-play" data-file="/uploads/music/{{ music.file }}" aria-label="Écouter {{ music.file|removeExt }}"><i class="bi bi-play"></i></button>
-                        <p>{{ music.file|removeExt }}</p>
-                        <a class="btn btn-danger br- music-delete" data-post data-confirm="Supprimer cette musique ?" href="{{ path('app_mj_music_delete', {'music': music.id}) }}"><i class="bi bi-trash"></i></a>
-                    </div>
-                {% endfor %}
+    {% set icons = {0: 'send', 1: 'search', 2: 'lightning'} %}
+    <div class="container-fluid px-4 music-board">
+        <div class="d-flex align-items-center flex-wrap gap-2 my-3">
+            <h1 class="m-0 me-auto">Musiques</h1>
+            <div class="music-search">
+                <i class="bi bi-search"></i>
+                <input type="search" class="form-control" placeholder="Rechercher" aria-label="Rechercher une musique" aria-keyshortcuts="/">
+                <kbd>/</kbd>
             </div>
         </div>
-        <a class="btn-primary btn" href="{{ path('app_mj_music_create') }}">Créer</a>
+
+        {{ form_start(form, {attr: {class: 'music-upload', hidden: true}}) }}
+            {{ form_widget(form.file) }}
+            {{ form_widget(form.list) }}
+        {{ form_end(form) }}
+
+        <div class="row g-3">
+            {% for list, musics in lists %}
+                {% set label = constant('App\\Entity\\Music::LISTS')[list] %}
+                <section class="col-lg music-list" data-list="{{ list }}" aria-label="{{ label }}">
+                    <header>
+                        <i class="bi bi-{{ icons[list] }}"></i>
+                        <h2>{{ label }}</h2>
+                        <span class="badge rounded-pill text-bg-secondary music-count"></span>
+                        <button type="button" class="btn btn-sm btn-outline-light ms-auto music-add" title="Ajouter dans {{ label }}"><i class="bi bi-plus-lg"></i></button>
+                    </header>
+                    <ul class="list-unstyled">
+                        {% for music in musics %}
+                            <li class="music-track" data-update="{{ path('app_mj_music_update', {music: music.id}) }}">
+                                <i class="bi bi-grip-vertical music-grip" title="Glisser vers une autre liste"></i>
+                                <button type="button" class="btn btn-sm music-play" data-file="/uploads/music/{{ music.file }}" aria-label="Écouter {{ music.name }}"><i class="bi bi-play-fill"></i></button>
+                                <input class="form-control form-control-sm" name="title" value="{{ music.name }}" placeholder="{{ music.file|removeExt }}" title="{{ music.file }}" aria-label="Nom" spellcheck="false"
+                                       data-action-change="{{ path('app_mj_music_update', {music: music.id}) }}">
+                                <button type="button" class="btn btn-sm music-delete" aria-label="Supprimer {{ music.name }}"
+                                        data-action="{{ path('app_mj_music_delete', {music: music.id}) }}" data-undo="{{ music.name }} supprimée"><i class="bi bi-trash"></i></button>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    <p class="music-empty">Dépose des fichiers audio ici</p>
+                    <div class="music-drop"><i class="bi bi-cloud-arrow-up"></i> Ajouter dans {{ label }}</div>
+                </section>
+            {% endfor %}
+        </div>
     </div>
 {% endblock %}

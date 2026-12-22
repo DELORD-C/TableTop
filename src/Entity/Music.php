@@ -8,6 +8,9 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: MusicRepository::class)]
 class Music
 {
+    /** list value => label; the keys are the ambiances of Game and of /api/playlists */
+    public const LISTS = [0 => 'Chill', 1 => 'Suspense', 2 => 'Combat'];
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -21,6 +24,27 @@ class Music
 
     #[ORM\Column(nullable: true)]
     private ?int $played = null;
+
+    /** Display name set by the MJ; the file name without its extension when empty. */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $title = null;
+
+    public function getTitle(): ?string
+    {
+        return $this->title;
+    }
+
+    public function setTitle(?string $title): static
+    {
+        $this->title = $title;
+
+        return $this;
+    }
+
+    public function getName(): string
+    {
+        return $this->title ?? preg_replace('/\.\w+$/', '', (string) $this->file);
+    }
 
     public function getId(): ?int
     {

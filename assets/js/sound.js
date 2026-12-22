@@ -32,6 +32,9 @@ document.addEventListener('live:replaced', (e) => {
     if (e.target.dataset.live === 'ambiance') syncAmbiance();
 });
 
+// The music board changed a playlist (moved, renamed, deleted track): fetch it again
+document.addEventListener('live:refresh', () => playlists && document.querySelector('.music-board') && updatePlaylists());
+
 function syncAmbiance() {
     if (document.getElementById("ambiance-selector")) {
         if (ambiance && ambiance !== document.querySelector('#ambiance-selector > a.active').dataset.ambiance) {

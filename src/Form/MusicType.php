@@ -27,11 +27,7 @@ class MusicType extends AbstractType
             ->add('list', ChoiceType::class, [
                 'label' => 'Type',
                 'attr' => ['placeholder' => 'Type'],
-                'choices' => [
-                    'Chill' =>   0,
-                    'Suspense' =>   1,
-                    'Combat' =>   2,
-                ],
+                'choices' => array_flip(Music::LISTS),
                 'row_attr' => [
                     'class' => 'form-floating mb-3',
                 ]

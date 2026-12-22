@@ -9,6 +9,7 @@
 @import 'inventory';
 @import 'map';
 @import 'chat';
+@import 'music';
 
 a { text-decoration: none; }
 
@@ -124,26 +125,6 @@ table td {
       line-height: 1;
       text-shadow: 0 1px 3px rgba(0, 0, 0, .9);
     }
-  }
-}
-
-.music {
-  border: 1px solid $dark1;
-  border-radius: 5px;
-
-  > * {
-    padding: 0.5em;
-  }
-
-  > p {
-    text-transform: capitalize;
-    margin: 0;
-    border-left: 1px solid $dark1;
-    border-right: 1px solid $dark1;
-    width: 150px;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
   }
 }
 

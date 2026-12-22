@@ -19,6 +19,7 @@ require('./js/fight');
 require('./js/inventory');
 require('./js/map');
 require('./js/sound');
+require('./js/music');
 require('./js/pwa');
 require('./js/live');
 require('./js/push');
