@@ -46,12 +46,12 @@
   position: relative;
 
   .is-pending {
-    border-color: #FFA52B;
+    border-color: $accent;
   }
 
   .pending-hint {
     display: block;
-    color: #FFA52B;
+    color: $accent;
     font-size: .75rem;
     margin-top: 2px;
   }
@@ -67,9 +67,9 @@
     margin-bottom: .5rem;
   }
 
-  .hp { --resource: #dc3545; }
-  .pc { --resource: orange; }
-  .pm { --resource: dodgerblue; }
+  .hp { --resource: #{$hp}; }
+  .pc { --resource: #{$pc}; }
+  .pm { --resource: #{$pm}; }
   .resource-title .bi { color: var(--resource); }
   .hp-bar > div { background: var(--resource); }
 
@@ -177,7 +177,7 @@
     }
 
     &.active {
-      color: #FFA52B;
+      color: $accent;
     }
   }
 

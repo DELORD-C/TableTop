@@ -62,14 +62,15 @@
                 <div class="col-lg-4">
                     <div class="card my-stats" data-live="fight-me">
                         <div class="card-header">{{ app.user.username }}</div>
-                        <div class="card-body d-flex justify-content-around">
+                        <div class="card-body my-stats-list">
                             {% for stat in [
-                                {key: 'PV', label: 'PV', icon: 'heart-fill', color: '#dc3545'},
-                                {key: 'PC', label: 'PC', icon: 'gear-fill', color: 'orange'},
-                                {key: 'PM', label: 'PM', icon: 'droplet-fill', color: 'dodgerblue'}
+                                {key: 'PV', label: 'PV', icon: 'heart-fill', color: '#e05561'},
+                                {key: 'PC', label: 'PC', icon: 'gear-fill', color: '#e88a3c'},
+                                {key: 'PM', label: 'PM', icon: 'droplet-fill', color: '#5591e8'}
                             ] %}
                                 {% set value = attribute(app.user, stat.key) ?? 0 %}
                                 {% set max = attribute(app.user, stat.key ~ 'M') ?? 0 %}
+                                <div class="stat-row"><span>{{ stat.label }} <small class="text-secondary">max {{ max }}</small></span>
                                 <div class="stat-controls" stat="{{ stat.key }}" type="player" max="{{ max }}" id="{{ app.user.id }}" title="{{ stat.label }} max {{ max }}">
                                     <button class="btn btn-dark" aria-label="{{ stat.label }} -1">-</button>
                                     <p>
@@ -78,6 +79,7 @@
                                         <span>{{ value }}</span>
                                     </p>
                                     <button class="btn btn-dark" aria-label="{{ stat.label }} +1">+</button>
+                                </div>
                                 </div>
                             {% endfor %}
                         </div>

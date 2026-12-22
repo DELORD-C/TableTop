@@ -8,7 +8,7 @@
                 <h2>Chill</h2>
                 {% for music in chill %}
                     <div class="btn-group music d-flex justify-content-center">
-                        <button class="btn music-play" data-file="/uploads/music/{{ music.file }}"><i class="bi bi-play"></i></button>
+                        <button class="btn music-play" data-file="/uploads/music/{{ music.file }}" aria-label="Écouter {{ music.file|removeExt }}"><i class="bi bi-play"></i></button>
                         <p>{{ music.file|removeExt }}</p>
                         <a class="btn btn-danger music-delete" data-post data-confirm="Supprimer cette musique ?" href="{{ path('app_mj_music_delete', {'music': music.id}) }}"><i class="bi bi-trash"></i></a>
                     </div>
@@ -18,7 +18,7 @@
                 <h2>Suspense</h2>
                 {% for music in suspense %}
                     <div class="btn-group music d-flex justify-content-center align-items-center">
-                        <button class="btn music-play" data-file="/uploads/music/{{ music.file }}"><i class="bi bi-play"></i></button>
+                        <button class="btn music-play" data-file="/uploads/music/{{ music.file }}" aria-label="Écouter {{ music.file|removeExt }}"><i class="bi bi-play"></i></button>
                         <p>{{ music.file|removeExt }}</p>
                         <a class="btn btn-danger br- music-delete" data-post data-confirm="Supprimer cette musique ?" href="{{ path('app_mj_music_delete', {'music': music.id}) }}"><i class="bi bi-trash"></i></a>
                     </div>
@@ -28,7 +28,7 @@
                 <h2>Combat</h2>
                 {% for music in combat %}
                     <div class="btn-group music d-flex justify-content-center">
-                        <button class="btn music-play" data-file="/uploads/music/{{ music.file }}"><i class="bi bi-play"></i></button>
+                        <button class="btn music-play" data-file="/uploads/music/{{ music.file }}" aria-label="Écouter {{ music.file|removeExt }}"><i class="bi bi-play"></i></button>
                         <p>{{ music.file|removeExt }}</p>
                         <a class="btn btn-danger br- music-delete" data-post data-confirm="Supprimer cette musique ?" href="{{ path('app_mj_music_delete', {'music': music.id}) }}"><i class="bi bi-trash"></i></a>
                     </div>

@@ -1,0 +1,160 @@
+// App shell, replacing the SB Admin theme (same class names, kept in the templates):
+// fixed top bar, sidebar on the left (MJ, players on desktop), content scrolls with the page.
+// .sb-sidenav-toggled: sidebar hidden on desktop, shown on small screens (assets/js/script.js).
+
+:root {
+  --topbar: 56px;
+  --sidebar: 236px;
+}
+
+html { scroll-padding-top: calc(var(--topbar) + 1rem); }
+body { font-variant-numeric: tabular-nums; }
+
+h1 { font-size: 2rem; margin-bottom: 1rem; }
+
+:focus-visible {
+  outline: 2px solid $brass;
+  outline-offset: 2px;
+}
+
+::selection { background: rgba($brass, .35); }
+
+.sb-topnav {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1035;
+  height: var(--topbar);
+  padding: 0 .75rem;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  background: $ink-deep !important;
+  border-bottom: 1px solid $line;
+
+  .navbar-brand {
+    font-family: $headings-font-family;
+    font-weight: 700;
+    font-size: 1.25rem;
+    color: $parchment;
+    margin: 0;
+    padding: 0 .5rem;
+    width: calc(var(--sidebar) - 3.5rem);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #sidebarToggle { color: $muted; font-size: 1.3rem; }
+  .nav-link { color: $muted; font-size: 1.2rem; &:hover { color: $parchment; } }
+}
+
+#layoutSidenav_nav {
+  position: fixed;
+  top: var(--topbar);
+  bottom: 0;
+  left: 0;
+  z-index: 1030;
+  width: var(--sidebar);
+  transform: translateX(0);
+  transition: transform .2s ease-out;
+  background: $ink-deep;
+  border-right: 1px solid $line;
+}
+
+#layoutSidenav_content {
+  margin-left: var(--sidebar);
+  padding-top: var(--topbar);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  transition: margin .2s ease-out;
+
+  > main {
+    flex: 1;
+
+    > .container-fluid { padding-top: 1.25rem; padding-bottom: 1.5rem; }
+  }
+}
+
+.sb-sidenav-toggled {
+  #layoutSidenav_nav { transform: translateX(-100%); }
+  #layoutSidenav_content { margin-left: 0; }
+}
+
+@media (max-width: 991.98px) {
+  #layoutSidenav_nav { transform: translateX(-100%); box-shadow: 0 0 40px rgba(0, 0, 0, .6); }
+  #layoutSidenav_content { margin-left: 0; }
+  .sb-sidenav-toggled #layoutSidenav_nav { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #layoutSidenav_nav, #layoutSidenav_content { transition: none; }
+}
+
+.sb-sidenav {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.sb-sidenav-menu {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: .5rem 0;
+
+  .nav { flex-direction: column; flex-wrap: nowrap; }
+}
+
+.sb-sidenav-menu-heading {
+  padding: 1.25rem 1rem .4rem;
+  font-size: .85rem;
+  color: $muted;
+}
+
+.sb-sidenav .nav-link {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  margin: 1px .5rem;
+  padding: .5rem .6rem;
+  border-radius: $border-radius-sm;
+  color: rgba($parchment, .8);
+  cursor: pointer;
+  user-select: none;
+
+  &:hover { background: $surface; color: $parchment; }
+
+  &.active {
+    background: $raised;
+    color: #fff;
+    box-shadow: inset 3px 0 0 $brass;
+  }
+
+  .sb-nav-link-icon { width: 1.25rem; text-align: center; color: $muted; img { width: 14px; filter: invert(1) brightness(.75); } }
+  &.active .sb-nav-link-icon { color: $brass; }
+
+  .sb-sidenav-collapse-arrow { margin-left: auto; font-size: .7rem; transition: transform .15s; }
+  &.collapsed .sb-sidenav-collapse-arrow { transform: rotate(-90deg); }
+}
+
+.sb-sidenav-menu-nested { flex-direction: column; padding-left: 1rem; .nav-link { font-size: .95rem; } }
+
+.sb-sidenav-footer {
+  padding: .75rem 1rem;
+  border-top: 1px solid $line;
+  font-size: .95rem;
+
+  .small { color: $muted; }
+}
+
+// Players on phones: bottom tab bar, no sidebar
+@media (max-width: 991.98px) {
+  body:has(.player-layout) {
+    #sidebarToggle, #layoutSidenav_nav { display: none !important; }
+    #layoutSidenav_content { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  }
+}
+
+// Full-height pages (map, notes)
+.map-page, .notes-page { min-height: calc(100dvh - var(--topbar) - 1px); }

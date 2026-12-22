@@ -1,12 +1,12 @@
 import './bootstrap.js';
-import './styles/app.scss';
-
-// Bootstrap Framework
-import 'bootstrap/scss/bootstrap.scss';
+import '@fontsource/alegreya/500.css';
+import '@fontsource/alegreya/700.css';
+import '@fontsource/alegreya-sans/400.css';
+import '@fontsource/alegreya-sans/500.css';
+import '@fontsource/alegreya-sans/700.css';
 import 'bootstrap-icons/font/bootstrap-icons.scss';
+import './styles/app.scss'; // Bootstrap is compiled inside, with the game palette
 require('bootstrap');
-
-// Theme
 
 
 // Custom Scripts

@@ -32,7 +32,7 @@
 
 .combatant {
   display: grid;
-  grid-template-columns: auto auto 44px minmax(0, 1fr) minmax(170px, 220px) auto;
+  grid-template-columns: auto auto 44px minmax(0, 1fr) minmax(170px, 220px) 7.5rem;
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
@@ -41,10 +41,14 @@
   border-left: 4px solid transparent;
   border-radius: 6px;
 
+  // The one loud thing of the app: whose turn it is
   &.current {
-    border-color: #FFA52B;
-    border-left-color: #FFA52B;
-    box-shadow: 0 0 8px rgba(255, 165, 43, .35);
+    border-color: rgba($accent, .7);
+    border-left: 6px solid $accent;
+    background: mix($accent, $surface, 12%);
+    box-shadow: 0 0 0 1px rgba($accent, .25), 0 6px 24px -8px rgba($accent, .55);
+
+    .name { color: lighten($accent, 18%); }
   }
 
   &.mine {
@@ -158,6 +162,7 @@
   .actions {
     display: flex;
     gap: 4px;
+    justify-content: flex-end;
   }
 }
 
@@ -171,22 +176,24 @@
     height: 100%;
     transition: width .3s;
 
-    &.ok { background: #2fb36b; }
-    &.low { background: #e0a400; }
-    &.out { background: #dc3545; }
+    &.ok { background: $success; }
+    &.low { background: $pc; }
+    &.out { background: $hp; }
   }
 }
 
 .health-state {
+  justify-self: start;
+  width: max-content;
   font-size: .85rem;
   padding: 2px 8px;
   border-radius: 10px;
   border: 1px solid currentColor;
 
-  &.ok { color: #2fb36b; }
-  &.hurt { color: #d8c34a; }
+  &.ok { color: $success; }
+  &.hurt { color: $pc; }
   &.low { color: #e07a00; }
-  &.out { color: #dc3545; }
+  &.out { color: $hp; }
 }
 
 // Player list: no edit columns
@@ -250,7 +257,7 @@
 
 .turn-banner {
   position: sticky;
-  top: 0;
+  top: calc(var(--topbar) + .5rem);
   z-index: 10;
   display: flex;
   justify-content: space-between;
@@ -259,18 +266,28 @@
   padding: 14px 18px;
   margin-bottom: 1rem;
   border-radius: 8px;
-  background: #3a2a0c;
-  border: 2px solid #FFA52B;
+  background: mix($accent, $ink, 22%);
+  font-family: $headings-font-family;
+  border: 2px solid $accent;
   font-size: 1.25rem;
   animation: turn-pulse 1.6s ease-in-out 3;
 }
 
 @keyframes turn-pulse {
-  50% { box-shadow: 0 0 18px 4px rgba(255, 165, 43, .55); }
+  50% { box-shadow: 0 0 18px 4px rgba($accent, .55); }
 }
 
-.my-stats .stat-controls {
-  border: 1px solid $dark1;
+.my-stats-list {
+  display: flex;
+  flex-direction: column;
+  gap: .6rem;
+
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+  }
 }
 
 .fight-toast {
@@ -282,11 +299,11 @@
   padding: 10px 14px;
   border-radius: 6px;
   background: $dark1;
-  border-left: 4px solid #FFA52B;
+  border-left: 4px solid $accent;
   box-shadow: 0 4px 16px rgba(0, 0, 0, .5);
 
   &.error {
-    border-left-color: #dc3545;
+    border-left-color: $hp;
   }
 }
 
@@ -298,4 +315,8 @@
     .handle { display: none; }
     .hp, .actions { grid-column: 1 / -1; }
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn-banner { animation: none; }
 }

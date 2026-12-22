@@ -1,28 +1,22 @@
-// main.js
-
+// "Installer l'application" in the account menu, shown when the browser offers it (Chrome / Android).
 let installPrompt = null;
-const installButton = document.querySelector("#install");
+const buttons = () => document.querySelectorAll('.app-install');
 
-window.addEventListener("beforeinstallprompt", (event) => {
+window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     installPrompt = event;
-    installButton.removeAttribute("hidden");
+    buttons().forEach((b) => b.hidden = false);
 });
+document.addEventListener('turbo:load', () => buttons().forEach((b) => b.hidden = !installPrompt));
 
-installButton.addEventListener("click", async () => {
-    if (!installPrompt) {
-        return;
-    }
-    const result = await installPrompt.prompt();
-    console.log(`Install prompt was: ${result.outcome}`);
-    disableInAppInstallPrompt();
-});
-
-function disableInAppInstallPrompt() {
+document.addEventListener('click', async (e) => {
+    if (!e.target.closest('.app-install') || !installPrompt) return;
+    await installPrompt.prompt();
     installPrompt = null;
-    installButton.setAttribute("hidden", "");
-}
+    buttons().forEach((b) => b.hidden = true);
+});
 
-window.addEventListener("appinstalled", () => {
-    disableInAppInstallPrompt();
+window.addEventListener('appinstalled', () => {
+    installPrompt = null;
+    buttons().forEach((b) => b.hidden = true);
 });

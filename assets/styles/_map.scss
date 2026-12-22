@@ -43,7 +43,7 @@
 
   .map-name { max-width: 200px; }
   .place-token { width: auto; }
-  .pin-mode.active { background: #FFA52B; color: #000; }
+  .pin-mode.active { background: $accent; color: #000; }
 }
 
 .map-viewport {
@@ -110,7 +110,7 @@
   .bi {
     font-size: 1.8rem;
     line-height: 1;
-    color: var(--pin, #FFA52B);
+    color: var(--pin, $accent);
     filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .7));
   }
 }
@@ -128,7 +128,7 @@
     border: 2px solid rgba(255, 255, 255, .7);
   }
 
-  &.is-me img { border-color: #FFA52B; }
+  &.is-me img { border-color: $accent; }
 }
 
 .map-dialog {
