@@ -158,3 +158,20 @@ h1 { font-size: 2rem; margin-bottom: 1rem; }
 
 // Full-height pages (map, notes)
 .map-page, .notes-page { min-height: calc(100dvh - var(--topbar) - 1px); }
+
+// Page changes (Turbo 8 view transitions, meta view-transition in base.html.twig): the content cross-fades,
+// the elements kept between pages (data-turbo-permanent) are named so they stay still instead of fading.
+#layoutSidenav_nav { view-transition-name: sidebar; }
+.sb-topnav { view-transition-name: topnav; }
+#player-tabs { view-transition-name: player-tabs; }
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none; }
+}

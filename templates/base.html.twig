@@ -16,6 +16,10 @@
         <link rel="manifest" href="{{ asset('manifest.json') }}" />
         {# no cached preview before the fresh page: it showed the old content for a moment #}
         <meta name="turbo-cache-control" content="no-preview">
+        {# Turbo 8: cross-fade between pages (View Transitions API, ignored by browsers without it); see _layout.scss #}
+        <meta name="view-transition" content="same-origin">
+        {# no prefetch on hover: some links act on GET (/ambiance/..., /logout) #}
+        <meta name="turbo-prefetch" content="false">
         {# on <html>, which Turbo keeps between pages: the sidebar doesn't replay its slide on every visit #}
         <script>if (localStorage.getItem('sidebar') === 'true') document.documentElement.classList.add('sb-sidenav-toggled');</script>
         {% block stylesheets %}
