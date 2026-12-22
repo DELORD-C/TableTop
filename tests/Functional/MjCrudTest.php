@@ -71,6 +71,23 @@ class MjCrudTest extends TableTestCase
         self::assertNull($this->em->find(PNJ::class, $goblin->getId()));
     }
 
+    public function testPnjWithoutNameIsRejected(): void
+    {
+        $orc = (new PNJ())->setName('Orc')->setGame($this->game);
+        $this->em->persist($orc);
+        $this->em->flush();
+        $this->as($this->mj);
+        $crawler = $this->client->request('GET', '/mj/pnj/create');
+        $this->client->submit($crawler->filter('form[name=pnj]')->form(['pnj[name]' => '']));
+        self::assertResponseStatusCodeSame(422);
+        self::assertCount(1, $this->em->getRepository(PNJ::class)->findBy(['game' => $this->game]));
+
+        $crawler = $this->client->request('GET', '/mj/pnj/edit/' . $orc->getId());
+        $this->client->submit($crawler->filter('form[name=pnj]')->form(['pnj[name]' => '']));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Orc', $this->reload($orc)->getName());
+    }
+
     public function testPnjsOfAnotherGameAreOffLimits(): void
     {
         $other = $this->createGame('Autre');

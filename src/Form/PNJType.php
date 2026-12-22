@@ -20,6 +20,7 @@ class PNJType extends AbstractType
         $builder
             ->add('name', TextType::class, [
                 'label' => 'Nom',
+                'empty_data' => '',
                 'attr' => ['placeholder' => 'Nom'],
                 'row_attr' => [
                     'class' => 'form-floating mb-3',

@@ -6,6 +6,7 @@ use App\Repository\PNJRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Ignore;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: PNJRepository::class)]
 class PNJ implements GameAwareInterface
@@ -32,6 +33,7 @@ class PNJ implements GameAwareInterface
     private ?Game $game = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\NotBlank]
     private ?string $name = null;
 
     #[ORM\ManyToOne]
