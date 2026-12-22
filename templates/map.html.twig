@@ -18,11 +18,12 @@
                             {{ m.name }}{% if game.activeMap and game.activeMap.id == m.id %} <i class="bi bi-eye-fill" title="Map affichée aux joueurs"></i>{% endif %}
                         </a>
                     {% endfor %}
-                    <details class="map-upload">
-                        <summary class="btn btn-sm btn-outline-light"><i class="bi bi-upload"></i> Nouvelle map</summary>
-                        <div class="map-upload-panel">{{ form(upload) }}</div>
-                    </details>
                 </nav>
+                {# outside .bag-tabs: its overflow-x clips the absolute panel #}
+                <details class="map-upload">
+                    <summary class="btn btn-sm btn-outline-light"><i class="bi bi-upload"></i> Nouvelle map</summary>
+                    <div class="map-upload-panel">{{ form(upload) }}</div>
+                </details>
             {% endif %}
         </div>
 
