@@ -22,7 +22,7 @@
         "symfony/expression-language": "*",
         "symfony/flex": "*",
         "symfony/form": "*",
-        "symfony/framework-bundle": "7.4.*",
+        "symfony/framework-bundle": "^8",
         "symfony/http-client": "*",
         "symfony/intl": "*",
         "symfony/mailer": "*",
@@ -86,7 +86,7 @@
     "extra": {
         "symfony": {
             "allow-contrib": false,
-            "require": "7.4.*",
+            "require": "8.*.*",
             "docker": true
         }
     },
