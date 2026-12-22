@@ -203,10 +203,10 @@ class PlayerEditType extends AbstractType
                     'class' => 'form-floating',
                 ]
             ])
-            ->add('strengthMod', IntegerType::class, ['label' => 'Bonus Force', 'required' => false, 'empty_data' => '0'])
-            ->add('intelMod', IntegerType::class, ['label' => 'Bonus Intelligence', 'required' => false, 'empty_data' => '0'])
-            ->add('socialMod', IntegerType::class, ['label' => 'Bonus Social', 'required' => false, 'empty_data' => '0'])
-            ->add('perceptionMod', IntegerType::class, ['label' => 'Bonus Perception', 'required' => false, 'empty_data' => '0'])
+            ->add('strengthMod', IntegerType::class, ['label' => '± Force', 'required' => false, 'empty_data' => '0', 'attr' => ['placeholder' => '± Force'], 'row_attr' => ['class' => 'form-floating']])
+            ->add('intelMod', IntegerType::class, ['label' => '± Intel.', 'required' => false, 'empty_data' => '0', 'attr' => ['placeholder' => '± Intel.'], 'row_attr' => ['class' => 'form-floating']])
+            ->add('socialMod', IntegerType::class, ['label' => '± Social', 'required' => false, 'empty_data' => '0', 'attr' => ['placeholder' => '± Social'], 'row_attr' => ['class' => 'form-floating']])
+            ->add('perceptionMod', IntegerType::class, ['label' => '± Perception', 'required' => false, 'empty_data' => '0', 'attr' => ['placeholder' => '± Perception'], 'row_attr' => ['class' => 'form-floating']])
             ->add('speed', IntegerType::class, [
                 'label' => 'Initiative',
                 'attr' => [

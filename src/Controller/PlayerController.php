@@ -20,6 +20,9 @@ class PlayerController extends AbstractController
     #[Route('/login')]
     public function login(AuthenticationUtils $authenticationUtils): Response
     {
+        if ($this->getUser()) {
+            return $this->redirectToRoute('app_game_fight');
+        }
         $error = $authenticationUtils->getLastAuthenticationError();
         return $this->render('player/login.html.twig', [
             'error' => $error

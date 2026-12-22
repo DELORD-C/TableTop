@@ -16,6 +16,14 @@ class GameType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder
+            ->add('access', PasswordType::class, [
+                'label' => "Mot de passe d'accès",
+                'help' => 'Donné par la personne qui héberge le site.',
+                'mapped' => false,
+                'attr' => ['autocomplete' => 'off', 'placeholder' => "Mot de passe d'accès"],
+                'constraints' => [new NotBlank()],
+                'row_attr' => ['class' => 'form-floating mb-3'],
+            ])
             ->add('username', TextType::class, [
                 'label' => 'Nom d\'utilisateur',
                 'attr' => ['placeholder' => 'Nom d\'utilisateur'],

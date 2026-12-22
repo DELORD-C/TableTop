@@ -12,6 +12,8 @@ use App\Service\TokenCreator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -39,13 +41,20 @@ class GameController extends AbstractController
         Request $request,
         UserPasswordHasherInterface $playerPasswordHasher,
         EntityManagerInterface $entityManager,
-        TokenCreator $tokenCreator
+        TokenCreator $tokenCreator,
+        #[Autowire('%env(GAME_CREATE_PASSWORD)%')] string $accessPassword,
     ): Response
     {
+        if ('' === $accessPassword) {
+            throw $this->createNotFoundException('Game creation is disabled (GAME_CREATE_PASSWORD is empty)');
+        }
         $player = new Player();
         $form = $this->createForm(GameType::class, $player);
         $form->handleRequest($request);
 
+        if ($form->isSubmitted() && !hash_equals($accessPassword, (string) $form->get('access')->getData())) {
+            $form->get('access')->addError(new FormError("Mot de passe d'accès incorrect."));
+        }
         if ($form->isSubmitted() && $form->isValid()) {
             $player->setPassword(
                 $playerPasswordHasher->hashPassword(
