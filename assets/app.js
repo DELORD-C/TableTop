@@ -11,6 +11,7 @@ require('bootstrap');
 
 // Custom Scripts
 require('./js/script');
+require('./js/nav');
 require('./js/dice');
 require('./js/ajax');
 require('./js/actions');

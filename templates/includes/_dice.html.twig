@@ -1,10 +1,10 @@
 {# 3D dice overlay (assets/js/dice.js) and the table's roll history, on every page #}
-<div id="dices">
+<div id="dices" data-turbo-permanent>
     <div id="dice-box"></div>
     <div id="dice-result"></div>
 </div>
 
-<div class="offcanvas offcanvas-end text-bg-dark rolls-panel" tabindex="-1" id="rolls" aria-labelledby="rolls-title">
+<div class="offcanvas offcanvas-end text-bg-dark rolls-panel" tabindex="-1" id="rolls" data-turbo-permanent aria-labelledby="rolls-title">
     <div class="offcanvas-header">
         <h5 class="offcanvas-title" id="rolls-title">Jets de dés</h5>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>

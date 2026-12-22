@@ -25,6 +25,9 @@ function updatePlaylists() {
 }
 updatePlaylists()
 
+// Bound once: #music-player and #sound-effects are kept between pages (data-turbo-permanent)
+const once = (el) => el && !el.dataset.bound && (el.dataset.bound = '1');
+
 function initSoundEvents() {
     if (document.getElementById("ambiance-selector")) {
         if (ambiance && ambiance !== document.querySelector('#ambiance-selector > a.active').dataset.ambiance) {
@@ -44,6 +47,7 @@ function initSoundEvents() {
 
     let musicBtns = document.querySelectorAll('.music-play');
     for (let musicBtn of musicBtns) {
+        if (!once(musicBtn)) continue;
         musicBtn.addEventListener('click', function () {
             let file = musicBtn.dataset.file;
             playSound(file, true);
@@ -52,6 +56,7 @@ function initSoundEvents() {
 
     let soundBtns = document.querySelectorAll('.sound-btn');
     for (let soundBtn of soundBtns) {
+        if (!once(soundBtn)) continue;
         soundBtn.addEventListener('click', function () {
             let file = "/uploads/sound/" + soundBtn.dataset.file;
             let sound = new Howl({
@@ -73,7 +78,7 @@ function initSoundEvents() {
         });
     }
 
-    if (document.getElementById('music-toggle')) {
+    if (once(document.getElementById('music-toggle'))) {
         document.getElementById('music-toggle').addEventListener('click', function () {
             if (playing) {
                 if (pause) {
@@ -95,7 +100,7 @@ function initSoundEvents() {
         });
     }
 
-    if(document.getElementById('music-next')) {
+    if (once(document.getElementById('music-next'))) {
         document.getElementById('music-next').addEventListener('click', function () {
             if (!playlists[ambiance][current + 1]) {
                 current = 0

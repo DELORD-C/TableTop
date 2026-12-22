@@ -2,7 +2,7 @@
 
 {% block body %}
     <div id="layoutSidenav" class="player-layout">
-        <div id="layoutSidenav_nav">
+        <div id="layoutSidenav_nav" data-turbo-permanent>
             <nav class="sb-sidenav accordion sb-sidenav-dark" id="sidenavAccordion">
                 <div class="sb-sidenav-menu">
                     <div class="nav">
@@ -66,7 +66,7 @@
 
     {# Mobile: bottom tab bar instead of the sidebar #}
     {% set route = app.request.get('_route') %}
-    <nav class="player-tabs d-lg-none" aria-label="Navigation">
+    <nav class="player-tabs d-lg-none" id="player-tabs" data-turbo-permanent aria-label="Navigation">
         {% for tab in [
             {route: 'app_game_fight', icon: 'shield-fill', label: 'Combat'},
             {route: 'app_player_character', icon: 'person-fill', label: 'Perso'},

@@ -14,6 +14,10 @@
             <meta name="vapid-key" content="{{ vapid_public_key }}">
         {% endif %}
         <link rel="manifest" href="{{ asset('manifest.json') }}" />
+        {# no cached preview before the fresh page: it showed the old content for a moment #}
+        <meta name="turbo-cache-control" content="no-preview">
+        {# on <html>, which Turbo keeps between pages: the sidebar doesn't replay its slide on every visit #}
+        <script>if (localStorage.getItem('sidebar') === 'true') document.documentElement.classList.add('sb-sidenav-toggled');</script>
         {% block stylesheets %}
             {{ encore_entry_link_tags('app') }}
         {% endblock %}
@@ -22,12 +26,6 @@
         {% endblock %}
 </head>
     <body>
-    <script id="sidebarInit">
-        if (localStorage.getItem('sidebar') === 'true') {
-            document.body.classList.add('sb-sidenav-toggled');
-        }
-        document.getElementById("sidebarInit").remove();
-    </script>
         {% if is_granted('IS_AUTHENTICATED_REMEMBERED') %}
             {% include 'includes/_dice.html.twig' %}
             {% include 'includes/_notify.html.twig' %}

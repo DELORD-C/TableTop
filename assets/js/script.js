@@ -4,8 +4,8 @@ window.addEventListener('turbo:load', function () {
 
 function initToolbar() {
     document.getElementById("sidebarToggle").addEventListener("click", function () {
-        document.body.classList.toggle('sb-sidenav-toggled');
-        localStorage.setItem('sidebar', document.body.classList.contains('sb-sidenav-toggled') ? 'true' : 'false');
+        document.documentElement.classList.toggle('sb-sidenav-toggled');
+        localStorage.setItem('sidebar', document.documentElement.classList.contains('sb-sidenav-toggled') ? 'true' : 'false');
     })
 
     document.getElementById("layoutSidenav_content").addEventListener("click", function () {
@@ -21,10 +21,10 @@ function initToolbar() {
 
 function collapseSidebar () {
     if (document.querySelector('nav.navbar').offsetWidth >= 992) {
-        document.body.classList.add('sb-sidenav-toggled');
+        document.documentElement.classList.add('sb-sidenav-toggled');
     }
     else {
-        document.body.classList.remove('sb-sidenav-toggled');
+        document.documentElement.classList.remove('sb-sidenav-toggled');
     }
-    localStorage.setItem('sidebar', document.body.classList.contains('sb-sidenav-toggled') ? 'true' : 'false');
+    localStorage.setItem('sidebar', document.documentElement.classList.contains('sb-sidenav-toggled') ? 'true' : 'false');
 }
