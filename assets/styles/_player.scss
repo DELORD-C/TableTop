@@ -161,8 +161,10 @@
   border-top: 1px solid $dark1;
   padding-bottom: env(safe-area-inset-bottom);
 
-  > a, summary {
+  > a, > button {
     flex: 1;
+    background: none;
+    border: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -181,23 +183,6 @@
     }
   }
 
-  .dice-menu {
-    flex: 1;
-    display: flex;
-
-    > div {
-      position: absolute;
-      bottom: 100%;
-      right: 8px;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      padding: 10px;
-      background: $dark2;
-      border: 1px solid $dark1;
-      border-radius: 8px;
-    }
-  }
 }
 
 @media (max-width: 991.98px) {

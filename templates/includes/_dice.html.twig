@@ -1,4 +1,4 @@
-{# 3D dice overlay (assets/js/dice.js) and the table's roll history, on every page #}
+{# 3D dice overlay (assets/js/dice.js) and the dice panel: the only place to roll freely, opened by "Dés" in the menu / mobile tab bar #}
 <div id="dices" data-turbo-permanent>
     <div id="dice-box"></div>
     <div id="dice-result"></div>
@@ -20,7 +20,7 @@
             </datalist>
             <input type="text" name="label" class="form-control form-control-sm mt-2" placeholder="Pour quoi ? (facultatif)" maxlength="60" aria-label="Libellé">
             <div class="quick-dice mt-2">
-                {% for d in [4, 6, 8, 10, 12, 20, 100] %}
+                {% for d in [2, 3, 4, 6, 8, 10, 12, 20, 100] %}
                     <button type="button" class="btn btn-sm btn-outline-light" data-dice="1d{{ d }}">d{{ d }}</button>
                 {% endfor %}
             </div>

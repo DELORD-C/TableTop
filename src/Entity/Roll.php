@@ -90,15 +90,31 @@ class Roll implements GameAwareInterface
     }
 
     /** Notation for dice-box-threejs with the server values: "2d6+1d4@3,5,2" */
+    /** Dice the 3D box (dice-box-threejs) can draw */
+    public const DICE_3D = [2, 4, 6, 8, 10, 12, 20, 100];
+
+    /**
+     * What the 3D dice replay, e.g. "2d6@3,5". The box's d100 is a tens die only (00-90): a d100 is drawn as tens + units d10,
+     * like at a real table (41 = 40 + 1, 100 = 00 + 0). Dice it can't draw are left out; '' when none is left.
+     */
     public function getNotation(): string
     {
         $dice = [];
         $values = [];
         foreach ($this->detail as $group) {
+            if (!\in_array($group['faces'], self::DICE_3D, true)) {
+                continue;
+            }
+            if (100 === $group['faces']) {
+                $dice[] = $group['count'] . 'd100+' . $group['count'] . 'd10';
+                array_push($values, ...array_map(fn (int $v) => intdiv($v % 100, 10) * 10, $group['values']));
+                array_push($values, ...array_map(fn (int $v) => $v % 10, $group['values']));
+                continue;
+            }
             $dice[] = $group['count'] . 'd' . $group['faces'];
             array_push($values, ...$group['values']);
         }
-        return implode('+', $dice) . '@' . implode(',', $values);
+        return $dice ? implode('+', $dice) . '@' . implode(',', $values) : '';
     }
 
     public function toArray(): array

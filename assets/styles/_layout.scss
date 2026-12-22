@@ -175,3 +175,6 @@ h1 { font-size: 2rem; margin-bottom: 1rem; }
   ::view-transition-old(*),
   ::view-transition-new(*) { animation: none; }
 }
+
+// "Dés" in the sidebar is a button (opens the dice panel #rolls) laid out like the links
+#layoutSidenav_nav button.nav-link { width: 100%; text-align: start; }

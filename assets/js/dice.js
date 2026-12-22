@@ -1,4 +1,5 @@
 import DiceBox from '@3d-dice/dice-box-threejs';
+import { Offcanvas } from 'bootstrap';
 import { post } from './api';
 
 // The server rolls (RollController), the 3D dice replay its values ("2d6@3,5"), every roll lands in the
@@ -51,6 +52,9 @@ document.addEventListener('submit', (e) => {
 });
 
 async function roll(data) {
+    // rolled from the dice panel: close it so the 3D dice get the whole screen
+    const panel = document.getElementById('rolls');
+    if (panel?.classList.contains('show')) Offcanvas.getOrCreateInstance(panel).hide();
     const response = await post('/api/roll', data);
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
@@ -72,9 +76,11 @@ async function show(result) {
     overlay.classList.add('visible');
 
     try {
-        const dice = await getBox();
-        // The 3D roll is decoration: never wait more than 5 s for it (unsupported die, no WebGL…)
-        await Promise.race([dice.roll(result.notation), new Promise((r) => setTimeout(r, 5000))]);
+        // The 3D roll is decoration: no notation for dice it can't draw (Roll::getNotation), never wait more than 5 s (no WebGL…)
+        if (result.notation) {
+            const dice = await getBox();
+            await Promise.race([dice.roll(result.notation), new Promise((r) => setTimeout(r, 5000))]);
+        }
     } catch (error) {
         console.warn(error);
     }
