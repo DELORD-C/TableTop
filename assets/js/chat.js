@@ -292,14 +292,15 @@ function voiceUi() {
     }
 }
 
-// light robot: low pitch, a bit slow, French voice of the OS
+// light robot: macOS "Rocko" when there, otherwise the OS French voice with a low pitch, a bit slow
 function speak(text) {
     if (!voiceOn || !synth) return;
     const u = new SpeechSynthesisUtterance(text.replace(/https?:\/\/\S+/g, '').replace(/[*_#`>]/g, ''));
     u.lang = 'fr-FR';
-    const voices = synth.getVoices();
-    u.voice = voices.find((v) => v.lang === 'fr-FR') ?? voices.find((v) => v.lang.startsWith('fr')) ?? null;
-    u.pitch = 0.6;
+    const voices = synth.getVoices().filter((v) => v.lang.startsWith('fr'));
+    const rocko = voices.find((v) => v.name.startsWith('Rocko') && v.lang === 'fr-FR') ?? voices.find((v) => v.name.startsWith('Rocko'));
+    u.voice = rocko ?? voices.find((v) => v.lang === 'fr-FR') ?? voices[0] ?? null;
+    u.pitch = rocko ? 1 : 0.6; // Rocko is already robotic
     u.rate = 0.95;
     synth.cancel();
     synth.speak(u);
