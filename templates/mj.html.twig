@@ -121,7 +121,14 @@
             </nav>
         </div>
         <div id="layoutSidenav_content">
-            <main>{% block main %}{% endblock %}</main>
+            <main>
+                {% for type, messages in app.flashes %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ type }} alert-dismissible m-3" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button></div>
+                    {% endfor %}
+                {% endfor %}
+                {% block main %}{% endblock %}
+            </main>
             {% include 'includes/_footer.html.twig' %}
         </div>
     </div>

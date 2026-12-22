@@ -3,6 +3,8 @@
 namespace App\Controller\MJ;
 
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
+use App\Entity\Player;
+use App\Entity\PNJ;
 use App\Entity\Token;
 use App\Form\TokenType;
 use App\Repository\TokenRepository;
@@ -61,8 +63,19 @@ class TokenController extends AbstractController
 
     #[Route('/delete/{token}', methods: ['POST'])]
     #[IsCsrfTokenValid('api')]
-    function delete (Token $token, EntityManagerInterface $em, FileUploader $uploader): RedirectResponse
+    function delete (Token $token, EntityManagerInterface $em, FileUploader $uploader, TokenRepository $tokenRepository): RedirectResponse
     {
+        $default = $tokenRepository->getDefault();
+        if ($token === $default) {
+            $this->addFlash('danger', 'Le token par défaut ne peut pas être supprimé.');
+            return $this->redirectToRoute('app_mj_token_list');
+        }
+
+        // Players and PNJs using it fall back to the default token instead of blocking the delete
+        foreach ([Player::class, PNJ::class] as $class) {
+            $em->createQuery("UPDATE $class e SET e.token = :default WHERE e.token = :token")
+                ->execute(['default' => $default, 'token' => $token]);
+        }
         $uploader->remove($token->getImage());
         $em->remove($token);
         $em->flush();

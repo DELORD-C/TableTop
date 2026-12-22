@@ -17,7 +17,9 @@
                         <td><img alt="token" class="token" src="{{ asset('uploads/' ~ token.image) }}"></td>
                         <td><p>{{ token.name }}</p></td>
                         <td>
-                            <a href="{{ path('app_mj_token_delete', {'token': token.id}) }}" class="btn btn-danger" data-post data-confirm="Voulez-vous vraiment supprimer {{ token.name }} ?">Supprimer</a>
+                            {% if token.name != 'Défaut' %}
+                                <a href="{{ path('app_mj_token_delete', {'token': token.id}) }}" class="btn btn-danger" data-post data-confirm="Supprimer {{ token.name }} ? Les joueurs et PNJ qui l'utilisent reprendront le token par défaut.">Supprimer</a>
+                            {% endif %}
                         </td>
                     </tr>
                 {% endfor %}
