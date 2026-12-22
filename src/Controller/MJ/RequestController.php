@@ -2,7 +2,9 @@
 
 namespace App\Controller\MJ;
 
+use App\Entity\Ability;
 use App\Entity\ChangeRequest;
+use App\Repository\AbilityRepository;
 use App\Repository\ChangeRequestRepository;
 use App\Security\GameVoter;
 use App\Service\PushNotifier;
@@ -21,11 +23,29 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class RequestController extends AbstractController
 {
     #[Route('', name: 'app_mj_requests')]
-    public function list(ChangeRequestRepository $requests): Response
+    public function list(ChangeRequestRepository $requests, AbilityRepository $abilities): Response
     {
         return $this->render('mj/requests.html.twig', [
             'requests' => $requests->findForGame($this->getUser()->getGame()),
+            'abilities' => $abilities->findPending($this->getUser()->getGame()),
         ]);
+    }
+
+    /** Ability line added / edited / removed by a player (App\Controller\AbilityController) */
+    #[Route('/ability/{ability}/{outcome}', requirements: ['outcome' => 'approve|reject'], methods: ['POST'])]
+    #[IsGranted(GameVoter::EDIT, 'ability')]
+    public function ability(Ability $ability, string $outcome, EntityManagerInterface $em, PushNotifier $notifier): JsonResponse
+    {
+        $what = [Ability::ADD => 'Ajout', Ability::EDIT => 'Modification', Ability::REMOVE => 'Retrait'][$ability->getPending()] ?? null;
+        if (null === $what) {
+            return $this->json(true); // already resolved
+        }
+        $title = $ability->getTitle();
+        $keep = 'approve' === $outcome ? $ability->approve() : $ability->reject();
+        $keep || $em->remove($ability);
+        $em->flush();
+        $notifier->notify($ability->getPlayer(), $what . ('approve' === $outcome ? ' accepté' : ' refusé'), '« ' . $title . ' »', '/character');
+        return $this->json(true);
     }
 
     #[Route('/{changeRequest}/approve', methods: ['POST'])]

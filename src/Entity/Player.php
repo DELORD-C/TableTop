@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\DataClass\PlayerClass;
 use App\Repository\PlayerRepository;
 use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Ignore;
@@ -69,11 +70,7 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $lore = null;
 
-    #[ORM\Column(type: Types::TEXT, nullable: true)]
-    private ?string $activ = null;
 
-    #[ORM\Column(type: Types::TEXT, nullable: true)]
-    private ?string $passiv = null;
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $dmg_dice = null;
@@ -112,6 +109,18 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $temp = null;
 
+    /** @var Collection<int, Ability> */
+    #[ORM\OneToMany(targetEntity: Ability::class, mappedBy: 'player')]
+    #[ORM\OrderBy(['id' => 'ASC'])]
+    #[Ignore]
+    private Collection $abilities;
+
+    /** @return Ability[] lines of one type (Ability::TYPES) */
+    public function getAbilities(string $type): array
+    {
+        return array_values($this->abilities->filter(fn (Ability $a) => $a->getType() === $type)->toArray());
+    }
+
     /** d100 test stats => label; each has a bonus / malus added to the threshold (App\Controller\RollController) */
     public const TEST_STATS = ['strength' => 'Force', 'intel' => 'Intelligence', 'social' => 'Social', 'perception' => 'Perception'];
 
@@ -142,6 +151,7 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     private int $gold = 0;
 
     public function __construct() {
+        $this->abilities = new ArrayCollection();
         PlayerClass::setDefaultStats($this);
     }
 
@@ -343,30 +353,6 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     public function setLore(?string $lore): self
     {
         $this->lore = $lore;
-
-        return $this;
-    }
-
-    public function getActiv(): ?string
-    {
-        return $this->activ;
-    }
-
-    public function setActiv(?string $activ): self
-    {
-        $this->activ = $activ;
-
-        return $this;
-    }
-
-    public function getPassiv(): ?string
-    {
-        return $this->passiv;
-    }
-
-    public function setPassiv(?string $passiv): self
-    {
-        $this->passiv = $passiv;
 
         return $this;
     }

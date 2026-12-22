@@ -17,10 +17,34 @@
                         <button class="btn btn-outline-danger" data-action="/mj/requests/{{ request.id }}/reject"><i class="bi bi-x-lg me-1"></i>Refuser</button>
                     </div>
                 </div>
-            {% else %}
-                <p class="text-secondary">Aucune demande en attente.</p>
             {% endfor %}
+            {% for ability in abilities %}
+                <div class="request card mb-2">
+                    <div class="card-body d-flex align-items-start gap-3 flex-wrap">
+                        <img class="token" alt="" src="{{ asset('uploads/' ~ (ability.player.token.image ?? 'default.png')) }}" onerror="this.onerror=null;this.src='/uploads/default.png'">
+                        <div class="flex-grow-1">
+                            <strong>{{ ability.player.username }}</strong>
+                            {{ {add: 'ajoute', edit: 'modifie', remove: 'retire'}[ability.pending] }} une ligne de <strong>{{ ability.typeLabel|lower }}</strong>
+                            {% if ability.pending == 'edit' %}
+                                <div class="ability-diff">
+                                    <div class="old"><strong>{{ ability.title }}</strong><p>{{ ability.description|nl2br }}</p></div>
+                                    <i class="bi bi-arrow-right"></i>
+                                    <div class="new"><strong>{{ ability.shownTitle }}</strong><p>{{ ability.shownDescription|nl2br }}</p></div>
+                                </div>
+                            {% else %}
+                                <div class="ability-diff"><div class="{{ ability.pending == 'add' ? 'new' : 'old' }}"><strong>{{ ability.title }}</strong><p>{{ ability.description|nl2br }}</p></div></div>
+                            {% endif %}
+                            <div class="small text-secondary">{{ ability.pendingAt|date('d/m H:i') }}</div>
+                        </div>
+                        <button class="btn btn-success" data-action="/mj/requests/ability/{{ ability.id }}/approve"><i class="bi bi-check-lg me-1"></i>Accepter</button>
+                        <button class="btn btn-outline-danger" data-action="/mj/requests/ability/{{ ability.id }}/reject"><i class="bi bi-x-lg me-1"></i>Refuser</button>
+                    </div>
+                </div>
+            {% endfor %}
+            {% if not requests and not abilities %}
+                <p class="text-secondary">Aucune demande en attente.</p>
+            {% endif %}
         </div>
-        <p class="small text-secondary mt-3">Passent par ici : PV/PC/PM max, niveau, stats, initiative, bonus/malus, et ce que les joueurs gagnent en objets et en or. Refuser un nouvel objet le supprime.</p>
+        <p class="small text-secondary mt-3">Passent par ici : PV/PC/PM max, niveau, stats, initiative, bonus/malus, les capacités actives et passives, et ce que les joueurs gagnent en objets et en or. Refuser un nouvel objet le supprime.</p>
     </div>
 {% endblock %}

@@ -294,3 +294,62 @@
     .btn { padding: 0 .4rem; font-size: .75rem; flex: 1; }
   }
 }
+
+// Ability repeater (templates/includes/_abilities.html.twig)
+.sheet-abilities {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+
+  .ability-list {
+    list-style: none;
+    margin: 0;
+    padding: .75rem;
+    display: grid;
+    gap: .75rem;
+  }
+
+  .ability {
+    display: grid;
+    gap: .35rem;
+    padding: .6rem;
+    border: 1px solid $line;
+    border-radius: $border-radius;
+    background: $raised;
+
+    &.is-pending { border-color: $brass; border-style: dashed; }
+    &.is-removed .form-control { text-decoration: line-through; opacity: .6; }
+  }
+
+  .ability-title { font-weight: 700; }
+
+  .ability-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .5rem;
+
+    .pending-hint { margin-right: auto; color: $brass; }
+  }
+
+  .add-ability {
+    padding: 0 .75rem .75rem;
+
+    summary { list-style: none; }
+    form { display: grid; gap: .4rem; margin-top: .5rem; }
+  }
+}
+
+// MJ requests: ability before / after
+.ability-diff {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  margin: .4rem 0;
+
+  > div { flex: 1; padding: .4rem .6rem; border-radius: $border-radius; background: $raised; }
+  p { margin: .2rem 0 0; font-size: .9rem; }
+  .old { border-left: 3px solid $hp; }
+  .new { border-left: 3px solid $success; }
+}

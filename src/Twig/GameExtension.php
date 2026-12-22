@@ -2,6 +2,7 @@
 
 namespace App\Twig;
 
+use App\Repository\AbilityRepository;
 use App\Repository\ChangeRequestRepository;
 use App\Repository\RollRepository;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -17,13 +18,17 @@ class GameExtension extends AbstractExtension
     public function __construct(
         private readonly ChangeRequestRepository $requests,
         private readonly RollRepository $rolls,
+        private readonly AbilityRepository $abilities,
         private readonly Security $security,
     ) {}
 
     public function getFunctions(): array
     {
         return [
-            new TwigFunction('pending_requests', fn () => $this->requests->findForGame($this->security->getUser()->getGame())),
+            new TwigFunction('pending_requests', fn () => [
+                ...$this->requests->findForGame($this->security->getUser()->getGame()),
+                ...$this->abilities->findPending($this->security->getUser()->getGame()),
+            ]),
             new TwigFunction('latest_rolls', fn () => $this->rolls->findLatest($this->security->getUser()->getGame(), $this->security->isGranted('ROLE_MJ'))),
         ];
     }

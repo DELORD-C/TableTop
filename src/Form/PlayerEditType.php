@@ -124,20 +124,6 @@ class PlayerEditType extends AbstractType
                     'class' => 'form-floating',
                 ]
             ])
-            ->add('activ', TextAreaType::class, [
-                'label' => 'Actifs',
-                'attr' => ['placeholder' => 'Actifs'],
-                'row_attr' => [
-                    'class' => 'form-floating',
-                ]
-            ])
-            ->add('passiv', TextAreaType::class, [
-                'label' => 'Passifs',
-                'attr' => ['placeholder' => 'Passifs'],
-                'row_attr' => [
-                    'class' => 'form-floating',
-                ]
-            ])
             ->add('temp', TextareaType::class, [
                 'label' => 'Effets temporaires',
                 'attr' => ['placeholder' => 'Effets temporaires'],

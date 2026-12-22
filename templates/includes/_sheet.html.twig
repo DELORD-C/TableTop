@@ -106,8 +106,6 @@
 
 <section class="sheet-texts">
     {% for t in [
-        {field: form.activ, label: 'Capacités actives', open: true},
-        {field: form.passiv, label: 'Capacités passives', open: true},
         {field: form.temp, label: 'Effets temporaires', open: p.temp is not empty},
         {field: form.lore, label: 'Histoire', open: false}
     ] %}
@@ -121,3 +119,5 @@
 </section>
 
 {{ form_end(form, {render_rest: true}) }}
+
+{% include 'includes/_abilities.html.twig' %}

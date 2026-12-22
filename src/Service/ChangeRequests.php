@@ -3,6 +3,7 @@
 namespace App\Service;
 
 use App\Entity\ChangeRequest;
+use App\Entity\Game;
 use App\Entity\Inventory\Item;
 use App\Entity\Player;
 use App\Repository\ChangeRequestRepository;
@@ -65,9 +66,14 @@ final class ChangeRequests
 
     private function notifyMj(ChangeRequest $request): void
     {
+        $this->notify($request->getGame(), sprintf('%s %d → %d', $request->getLabel(), $request->getCurrent() ?? 0, $request->getValue()));
+    }
+
+    /** Push to the MJ of the game: "Demande de <player>" */
+    public function notify(Game $game, string $text): void
+    {
         $who = $this->security->getUser();
-        $text = sprintf('%s %d → %d', $request->getLabel(), $request->getCurrent() ?? 0, $request->getValue());
-        foreach ($request->getGame()->getPlayers() as $mj) {
+        foreach ($game->getPlayers() as $mj) {
             if (\in_array('ROLE_MJ', $mj->getRoles(), true)) {
                 $this->notifier->notify($mj, 'Demande de ' . ($who instanceof Player ? $who->getUsername() : '?'), $text, '/mj/requests');
             }

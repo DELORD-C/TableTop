@@ -1,0 +1,46 @@
+{#
+  Ability repeater (App\Controller\AbilityController), outside the sheet form so its autosave ignores it.
+  Vars: p (Player), mj (bool). A player sees their proposal while it waits for the MJ; the MJ sees the current text.
+#}
+{% set waiting = {add: 'Ajout', edit: 'Modification', remove: 'Retrait'} %}
+<section class="sheet-abilities">
+    {% for type, label in constant('App\\Entity\\Ability::TYPES') %}
+        <div class="abilities card" data-live="abilities-{{ type }}-{{ p.id }}">
+            <div class="card-header">{{ label }}</div>
+            <ul class="ability-list">
+                {% for a in p.abilities(type) %}
+                    <li class="ability{{ a.pending ? ' is-pending' }}{{ a.pending == 'remove' ? ' is-removed' }}">
+                        <input class="form-control ability-title" name="title" value="{{ mj ? a.title : a.shownTitle }}" maxlength="120" required
+                               aria-label="Titre" data-action-change="/api/ability/{{ a.id }}/update" {{ a.pending == 'remove' and not mj ? 'disabled' }}>
+                        <textarea class="form-control" name="description" rows="2" aria-label="Description de {{ a.title }}"
+                                  data-action-change="/api/ability/{{ a.id }}/update" {{ a.pending == 'remove' and not mj ? 'disabled' }}>{{ mj ? a.description : a.shownDescription }}</textarea>
+                        <div class="ability-foot">
+                            {% if a.pending %}
+                                <small class="pending-hint"><i class="bi bi-hourglass-split"></i> {{ waiting[a.pending] }} en attente{{ mj ? ', à valider dans Demandes' : ' du MJ' }}</small>
+                                {% if not mj %}
+                                    <button type="button" class="btn btn-sm btn-link" data-action="/api/ability/{{ a.id }}/cancel">Annuler la demande</button>
+                                {% endif %}
+                            {% endif %}
+                            {% if mj %}
+                                <button type="button" class="btn btn-sm btn-outline-danger" data-action="/api/ability/{{ a.id }}/delete" data-undo="{{ a.title }} retiré" aria-label="Retirer {{ a.title }}"><i class="bi bi-trash"></i></button>
+                            {% elseif a.pending != 'remove' %}
+                                <button type="button" class="btn btn-sm btn-outline-danger" data-action="/api/ability/{{ a.id }}/delete" aria-label="Retirer {{ a.title }}"><i class="bi bi-trash"></i></button>
+                            {% endif %}
+                        </div>
+                    </li>
+                {% else %}
+                    <li class="text-secondary small">Aucune pour l'instant.</li>
+                {% endfor %}
+            </ul>
+            <details class="add-ability">
+                <summary class="btn btn-sm btn-outline-light"><i class="bi bi-plus-lg"></i> Ajouter une ligne</summary>
+                <form data-action-form action="/api/player/{{ p.id }}/ability">
+                    <input type="hidden" name="type" value="{{ type }}">
+                    <input class="form-control" name="title" placeholder="Titre" maxlength="120" required aria-label="Titre">
+                    <textarea class="form-control" name="description" rows="2" placeholder="Description, coût, recharge…" aria-label="Description"></textarea>
+                    <button class="btn btn-sm btn-warning">{{ mj ? 'Ajouter' : 'Proposer au MJ' }}</button>
+                </form>
+            </details>
+        </div>
+    {% endfor %}
+</section>
