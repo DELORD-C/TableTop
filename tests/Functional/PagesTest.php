@@ -31,7 +31,7 @@ class PagesTest extends TableTestCase
     {
         $this->as($this->mj);
         foreach ([
-            '/', '/inventory', '/inventory?bag=' . $this->alice->getId(), '/notes', '/notes?book=mj', '/map',
+            '/', '/fights', '/inventory', '/inventory?bag=' . $this->alice->getId(), '/notes', '/notes?book=mj', '/map',
             '/mj/dashboard', '/mj/requests',
             '/mj/player/create', '/mj/player/list', '/mj/player/edit/' . $this->alice->getId(),
             '/mj/pnj/create', '/mj/pnj/list', '/mj/pnj/edit/' . $this->wolf->getId(),
@@ -46,7 +46,7 @@ class PagesTest extends TableTestCase
     public function testEveryPlayerPageRendersAndMjPagesAreClosed(): void
     {
         $this->as($this->alice);
-        foreach (['/', '/character', '/inventory', '/notes', '/notes?book=mine', '/map'] as $url) {
+        foreach (['/', '/fights', '/character', '/inventory', '/notes', '/notes?book=mine', '/map'] as $url) {
             $this->client->request('GET', $url);
             self::assertResponseIsSuccessful($url);
         }
@@ -62,7 +62,7 @@ class PagesTest extends TableTestCase
     public function testVisitorsAreSentToTheLogin(): void
     {
         $this->client->getCookieJar()->clear();
-        foreach (['/', '/character', '/inventory', '/map', '/mj/dashboard'] as $url) {
+        foreach (['/', '/fights', '/character', '/inventory', '/map', '/mj/dashboard'] as $url) {
             $this->client->request('GET', $url);
             self::assertResponseRedirects('/login', null, $url);
         }

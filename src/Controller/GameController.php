@@ -96,6 +96,16 @@ class GameController extends AbstractController
         ]);
     }
 
+    /** Journal of every fight of the game, players read the public log only. */
+    #[Route('/fights')]
+    #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
+    function fights (EncounterRepository $encounterRepository): Response
+    {
+        return $this->render('fights.html.twig', [
+            'encounters' => $encounterRepository->findHistory($this->getUser()->getGame()),
+        ]);
+    }
+
     #[Route('/ambiance/{ambiance}', requirements: ['ambiance' => 'chill|suspense|combat'])]
     #[IsGranted('ROLE_MJ')]
     function ambiance (string $ambiance, EntityManagerInterface $em, Request $request): Response

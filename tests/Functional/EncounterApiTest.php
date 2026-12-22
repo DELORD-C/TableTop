@@ -121,7 +121,22 @@ class EncounterApiTest extends TableTestCase
         $this->post('/api/combatant/' . $wolf->getId() . '/hidden', [], $this->token);
         self::assertTrue($this->reload($wolf)->isHidden());
         $this->as($this->alice);
-        self::assertStringNotContainsString('Loup', $this->client->request('GET', '/')->filter('main')->text());
+        self::assertStringNotContainsString('Loup', $this->client->request('GET', '/')->filter('[data-live=fight-order]')->text());
+
+        // log: players read the PNJ's health state, not its HP, and nothing about a hidden combatant
+        $this->token = $this->as($this->mj);
+        $this->post('/api/combatant/' . $wolf->getId() . '/condition', ['name' => 'Invisible'], $this->token);
+        $public = implode("\n", array_column($this->reload($this->encounter)->getPublicLog(), 'text'));
+        self::assertStringContainsString('Loup : -3 PV (Blessé)', $public);
+        self::assertStringNotContainsString('5/8', $public);
+        self::assertStringContainsString('Loup : +8 PV (Indemne)', $public); // the real change, not the 99 asked
+        self::assertStringNotContainsString('Invisible', $public);
+        self::assertStringContainsString('Loup : Invisible', implode("\n", array_column($this->reload($this->encounter)->getLog(), 'text')));
+
+        $this->as($this->alice);
+        $history = $this->client->request('GET', '/fights')->filter('main')->text();
+        self::assertStringContainsString('Embuscade', $history);
+        self::assertStringNotContainsString('Invisible', $history);
 
         $this->token = $this->as($this->mj);
         $this->post('/api/combatant/' . $wolf->getId() . '/remove', [], $this->token);

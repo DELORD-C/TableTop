@@ -11,6 +11,10 @@
                             <div class="sb-nav-link-icon"><i class="bi bi-shield-fill"></i></div>
                             Combat
                         </a>
+                        <a class="nav-link{% if app.current_route == 'app_game_fights' %} active{% endif %}" href="{{ path('app_game_fights') }}">
+                            <div class="sb-nav-link-icon"><i class="bi bi-journal-text"></i></div>
+                            Journal
+                        </a>
                         <a class="nav-link{% if app.current_route == 'app_player_character' %} active{% endif %}" href="{{ path('app_player_character') }}">
                             <div class="sb-nav-link-icon"><i class="bi bi-person-fill"></i></div>
                             Personnage

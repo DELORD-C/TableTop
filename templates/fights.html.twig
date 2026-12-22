@@ -1,0 +1,30 @@
+{% extends is_granted('ROLE_MJ') ? 'mj.html.twig' : 'player.html.twig' %}
+
+{% block main %}
+    <div class="container-fluid px-4 fight">
+        <h1>Journal des combats</h1>
+
+        {% for encounter in encounters %}
+            {% set log = is_granted('ROLE_MJ') ? encounter.log : encounter.publicLog %}
+            <details class="card mb-3" {{ loop.first ? 'open' }}>
+                <summary class="card-header">
+                    <strong>{{ encounter.name }}</strong>
+                    <span class="small text-secondary ms-2">
+                        {{ encounter.createdAt|date('d/m/Y H:i') }}
+                        · {{ encounter.round }} round{{ encounter.round > 1 ? 's' }}
+                        · {{ encounter.endedAt ? 'terminé' : 'en cours' }}
+                    </span>
+                </summary>
+                <ul class="card-body fight-log">
+                    {% for entry in log %}
+                        <li{% if is_granted('ROLE_MJ') and entry.public is defined and entry.public is null %} class="secret" title="Visible du MJ seulement"{% endif %}><time>{{ entry.at }}</time> {{ entry.text }}</li>
+                    {% else %}
+                        <li class="text-secondary">Rien de noté.</li>
+                    {% endfor %}
+                </ul>
+            </details>
+        {% else %}
+            <p class="text-secondary">Aucun combat pour l'instant.</p>
+        {% endfor %}
+    </div>
+{% endblock %}

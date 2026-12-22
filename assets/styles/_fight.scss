@@ -253,6 +253,11 @@
     color: rgba(255, 255, 255, .45);
     margin-right: 6px;
   }
+
+  .secret {
+    font-style: italic;
+    opacity: .6;
+  }
 }
 
 .turn-banner {
@@ -330,4 +335,8 @@
 
   .btn { padding: .15rem .55rem; font-size: .85rem; }
   strong { color: $brass; }
+}
+
+details > summary.card-header {
+  cursor: pointer;
 }

@@ -180,7 +180,7 @@ class Draws
             }
             $this->manager->addPnj($encounter, $pnj, $count);
         }
-        $encounter->addLog('Rencontre : ' . $entry->getName());
+        $encounter->addLog('Rencontre : ' . $entry->getName(), null);
         return $draw;
     }
 

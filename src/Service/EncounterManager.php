@@ -95,7 +95,7 @@ class EncounterManager
         $current = $encounter->getCurrent();
         if ($current) {
             foreach ($current->tickConditions() as $expired) {
-                $encounter->addLog(sprintf('%s : fin de « %s »', $current->getName(), $expired));
+                $encounter->addLog(sprintf('%s : fin de « %s »', $current->getName(), $expired), $current->isHidden() ? null : '');
             }
         }
 
@@ -115,7 +115,7 @@ class EncounterManager
         }
 
         $encounter->setCurrent($next);
-        $encounter->addLog('Au tour de ' . $next->getName());
+        $encounter->addLog('Au tour de ' . $next->getName(), $next->isHidden() ? null : '');
         if ($next->getPlayer()) {
             $this->notifier?->notify($next->getPlayer(), "C'est ton tour !", $encounter->getName() . ' · round ' . $encounter->getRound(), '/');
         }
@@ -140,7 +140,7 @@ class EncounterManager
             }
         }
         $encounter->setCurrent($order[$index - 1]);
-        $encounter->addLog('Retour au tour de ' . $order[$index - 1]->getName());
+        $encounter->addLog('Retour au tour de ' . $order[$index - 1]->getName(), $order[$index - 1]->isHidden() ? null : '');
     }
 
     /** PNJ attack: d100 under the hit chance, then damage dice (d6) + fixed damage. Returns the log line. */
@@ -158,7 +158,7 @@ class EncounterManager
             $text .= sprintf(', %d dégâts (%s%s)', $damage, $rolls ? implode('+', $rolls) : '0', $pnj?->getDmgFixed() ? ' +' . $pnj->getDmgFixed() : '');
         }
 
-        $attacker->getEncounter()->addLog($text);
+        $attacker->getEncounter()->addLog($text, $attacker->isHidden() ? null : '');
         return $text;
     }
 
@@ -168,7 +168,7 @@ class EncounterManager
         $test = $combatant->getPnj()?->getTests()[$stat] ?? throw new \InvalidArgumentException('Unknown stat ' . $stat);
         $roll = random_int(1, 100);
         $text = sprintf('%s teste %s : %d/%d, %s', $combatant->getName(), $test['label'], $roll, $test['target'], $roll <= $test['target'] ? 'réussi' : 'raté');
-        $combatant->getEncounter()->addLog($text);
+        $combatant->getEncounter()->addLog($text, $combatant->isHidden() ? null : '');
         return $text;
     }
 

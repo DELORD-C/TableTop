@@ -15,7 +15,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: EncounterRepository::class)]
 class Encounter implements GameAwareInterface
 {
-    private const LOG_SIZE = 50;
+    private const LOG_SIZE = 500;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -42,7 +42,7 @@ class Encounter implements GameAwareInterface
     #[ORM\OrderBy(['position' => \SortDirection::Ascending, 'id' => \SortDirection::Ascending])]
     private Collection $combatants;
 
-    /** Newest first: [{at: 'H:i', text: string}] */
+    /** Newest first: [{at: 'H:i', text: string, public?: ?string}], see addLog(). */
     #[ORM\Column(type: Types::JSON)]
     private array $log = [];
 
@@ -93,9 +93,30 @@ class Encounter implements GameAwareInterface
         return $this->combatants->exists(fn ($k, Combatant $c) => $c->getPlayer() === $player);
     }
 
-    public function addLog(string $text): void
+    /** The log as players read it: their version of each entry, MJ-only ones left out. */
+    public function getPublicLog(): array
     {
-        array_unshift($this->log, ['at' => (new \DateTimeImmutable())->format('H:i'), 'text' => $text]);
+        $log = [];
+        foreach ($this->log as $entry) {
+            $text = \array_key_exists('public', $entry) ? $entry['public'] : $entry['text'];
+            if (null !== $text) {
+                $log[] = ['at' => $entry['at'], 'text' => $text];
+            }
+        }
+        return $log;
+    }
+
+    /**
+     * $public: what players read instead of $text, null to hide the entry from them
+     * (hidden combatant, PNJ HP numbers, library draw). Left out: same text for everyone.
+     */
+    public function addLog(string $text, ?string $public = ''): void
+    {
+        $entry = ['at' => (new \DateTimeImmutable())->format('H:i'), 'text' => $text];
+        if ('' !== $public) {
+            $entry['public'] = $public;
+        }
+        array_unshift($this->log, $entry);
         $this->log = \array_slice($this->log, 0, self::LOG_SIZE);
     }
 }

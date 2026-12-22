@@ -19,4 +19,10 @@ class EncounterRepository extends ServiceEntityRepository
     {
         return $this->findOneBy(['game' => $game, 'endedAt' => null], ['id' => \SortDirection::Descending]);
     }
+
+    /** @return Encounter[] newest first */
+    public function findHistory(Game $game): array
+    {
+        return $this->findBy(['game' => $game], ['id' => \SortDirection::Descending]);
+    }
 }

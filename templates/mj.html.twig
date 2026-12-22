@@ -16,6 +16,10 @@
                             <div class="sb-nav-link-icon"><i class="bi bi-shield-fill"></i></div>
                             Combat
                         </a>
+                        <a class="nav-link{% if app.current_route == 'app_game_fights' %} active{% endif %}" href="{{ path('app_game_fights') }}">
+                            <div class="sb-nav-link-icon"><i class="bi bi-journal-text"></i></div>
+                            Journal
+                        </a>
                         <a class="nav-link collapsed{% if app.current_route starts with 'app_mj_player' %} active{% endif %}" href="#" data-bs-toggle="collapse" data-bs-target="#collapseJoueurs" aria-expanded="false" aria-controls="collapseJoueurs">
                             <div class="sb-nav-link-icon"><i class="bi bi-people-fill"></i></div>
                             Joueurs

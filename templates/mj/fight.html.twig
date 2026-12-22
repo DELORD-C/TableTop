@@ -138,10 +138,10 @@
                     </div>
 
                     <div class="card" data-live="fight-log">
-                        <div class="card-header">Journal</div>
+                        <div class="card-header d-flex justify-content-between">Journal <a class="small" href="{{ path('app_game_fights') }}">Historique</a></div>
                         <ul class="card-body fight-log">
                             {% for entry in encounter.log %}
-                                <li><time>{{ entry.at }}</time> {{ entry.text }}</li>
+                                <li{% if entry.public is defined and entry.public is null %} class="secret" title="Visible du MJ seulement"{% endif %}><time>{{ entry.at }}</time> {{ entry.text }}</li>
                             {% endfor %}
                         </ul>
                     </div>

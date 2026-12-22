@@ -133,9 +133,18 @@ class EncounterController extends AbstractController
         $delta = $payload->has('amount')
             ? abs($payload->getInt('amount')) * ($payload->getInt('sign') < 0 ? -1 : 1)
             : $payload->getInt('delta');
+        $before = $combatant->getHp();
         $hp = $combatant->changeHp($delta);
+        $delta = $hp - $before; // clamped
         if ($delta && $this->isGranted('ROLE_MJ')) {
-            $combatant->getEncounter()->addLog(sprintf('%s : %s%d PV (%d/%d)', $combatant->getName(), $delta > 0 ? '+' : '', $delta, $hp, $combatant->getHpMax()));
+            $text = sprintf('%s : %s%d PV', $combatant->getName(), $delta > 0 ? '+' : '', $delta);
+            $full = sprintf('%s (%d/%d)', $text, $hp, $combatant->getHpMax());
+            // players read a PNJ's health state, never its numbers
+            $combatant->getEncounter()->addLog($full, match (true) {
+                $combatant->isHidden() => null,
+                $combatant->isPlayer() => '',
+                default => $text . ' (' . $combatant->getHealthState() . ')',
+            });
         }
         return $this->done($hp);
     }
@@ -169,7 +178,7 @@ class EncounterController extends AbstractController
         }
         $rounds = $request->getPayload()->getInt('rounds') ?: null;
         $combatant->addCondition($name, $rounds);
-        $combatant->getEncounter()->addLog(sprintf('%s : %s%s', $combatant->getName(), $name, $rounds ? " ($rounds tours)" : ''));
+        $combatant->getEncounter()->addLog(sprintf('%s : %s%s', $combatant->getName(), $name, $rounds ? " ($rounds tours)" : ''), $combatant->isHidden() ? null : '');
         return $this->done();
     }
 
