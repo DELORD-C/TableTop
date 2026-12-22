@@ -271,14 +271,6 @@
   .test-detail { font-size: .8rem; color: $muted; }
   .bonus { color: $success; }
   .malus { color: $hp; }
-
-  .test-mod {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-
-    .btn { padding: 0 .4rem; font-size: .75rem; flex: 1; }
-  }
 }
 
 // Ability repeater (templates/includes/_abilities.html.twig)

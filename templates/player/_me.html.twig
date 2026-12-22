@@ -36,10 +36,6 @@
                         <span class="test-detail">{{ test.value }} <span class="{{ test.mod > 0 ? 'bonus' : 'malus' }}">{{ test.mod > 0 ? '+' }}{{ test.mod }}</span></span>
                     {% endif %}
                 </button>
-                <div class="test-mod" role="group" aria-label="Bonus / malus {{ test.label }}">
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-action="/api/player/{{ me.id }}/mod" data-params="{{ {stat: key, delta: -5}|json_encode }}" aria-label="Malus {{ test.label }} −5">−5</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-action="/api/player/{{ me.id }}/mod" data-params="{{ {stat: key, delta: 5}|json_encode }}" aria-label="Bonus {{ test.label }} +5">+5</button>
-                </div>
             </div>
         {% endfor %}
     </div>

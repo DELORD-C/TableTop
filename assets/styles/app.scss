@@ -97,8 +97,15 @@ table td {
 
     i {
       position: absolute;
+      inset: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
       font-size: 34px;
+      line-height: 1;
       opacity: .85;
+
+      &::before { vertical-align: 0; }
 
       &.mask {
         top: 0;
@@ -113,6 +120,7 @@ table td {
     span {
       position: relative;
       z-index: 1;
+      line-height: 1;
       text-shadow: 0 1px 3px rgba(0, 0, 0, .9);
     }
   }
