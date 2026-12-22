@@ -33,7 +33,7 @@ class LibraryController extends AbstractController
         private readonly EntityManagerInterface $em,
     ) {}
 
-    /** ?draw=1 draws with ?tags=…&disposition=…, ?entry=id takes that one: both show the validation panel */
+    /** ?draw=1 draws with ?tags=…&disposition=… (&count=n loots), ?entry=id takes that one: both show the validation panel */
     #[Route('/{kind}', name: 'app_mj_library', requirements: ['kind' => self::KINDS], methods: ['GET'])]
     public function index(string $kind, Request $request, DrawRepository $history): Response
     {
@@ -41,14 +41,23 @@ class LibraryController extends AbstractController
         $tags = array_filter(array_map(fn ($t) => mb_strtolower(trim($t)), explode(',', $request->query->getString('tags'))));
         $disposition = $request->query->getString('disposition') ?: null;
 
+        $count = max(1, min(20, $request->query->getInt('count', 1)));
+        $loots = [];
         $drawn = null;
         if ($request->query->has('entry')) {
             $drawn = $this->entries->find($request->query->getInt('entry'));
         } elseif ($request->query->getBoolean('draw')) {
-            $drawn = $this->draws->pick($kind, $tags, $disposition);
-            $drawn ?? $this->addFlash('warning', 'Rien ne correspond à ces critères.');
+            if (LibraryEntry::LOOT === $kind) {
+                $loots = $this->draws->pickMany($kind, $tags, $count);
+            } else {
+                $drawn = $this->draws->pick($kind, $tags, $disposition);
+            }
+            $loots || $drawn || $this->addFlash('warning', 'Rien ne correspond à ces critères.');
         }
         $drawn = $drawn?->getKind() === $kind ? $drawn : null;
+        if ($drawn?->isLoot()) {
+            [$loots, $drawn] = [[$drawn], null];
+        }
 
         $game = $this->getUser()->getGame();
         return $this->render('mj/library.html.twig', [
@@ -57,9 +66,10 @@ class LibraryController extends AbstractController
             'knownTags' => array_unique(array_merge([], ...array_map(fn (LibraryEntry $e) => $e->getTags(), $entries))),
             'tags' => implode(', ', $tags),
             'disposition' => $disposition,
+            'count' => $count,
             'drawn' => $drawn,
-            'quantity' => $drawn?->isLoot() ? $this->draws->rollQuantity($drawn) : null,
-            'composition' => $drawn && !$drawn->isLoot() ? $this->draws->rollComposition($drawn) : null,
+            'loots' => array_map(fn (LibraryEntry $e) => ['entry' => $e, 'quantity' => $this->draws->rollQuantity($e)], $loots),
+            'composition' => $drawn ? $this->draws->rollComposition($drawn) : null,
             'history' => $history->findHistory($game, $kind),
             'characters' => $this->characters(),
         ]);
@@ -105,16 +115,8 @@ class LibraryController extends AbstractController
         $payload = $request->getPayload();
 
         if ($entry->isLoot()) {
-            $to = $payload->getString('to', 'random');
-            if (!\in_array($to, ['random', ''], true)) {
-                $to = current(array_filter($this->characters(), fn (Player $p) => (string) $p->getId() === $to))
-                    ?: throw new BadRequestHttpException('Unknown character');
-            }
-            $draw = $this->draws->loot($game, $entry, $payload->getInt('quantity', 1), $to);
+            $this->loot($entry, $payload->getInt('quantity', 1), $payload->getString('to', 'random'));
             $this->em->flush();
-            $this->addFlash('success', $draw->isPending()
-                ? sprintf('%s : %s choisit où il va.', $draw->getName(), $draw->getChooser()->getUsername())
-                : sprintf('%s ×%d → %s', $draw->getName(), $draw->getQuantity(), $draw->getOutcome()));
             return $this->redirectToRoute('app_mj_library', ['kind' => $entry->getKind()]);
         }
 
@@ -124,6 +126,35 @@ class LibraryController extends AbstractController
         return $fight
             ? $this->redirectToRoute('app_game_fight')
             : $this->redirectToRoute('app_mj_library', ['kind' => $entry->getKind()]);
+    }
+
+    /** Several drawn loots at once: loots[n][entry|quantity|to], to as in validate() */
+    #[Route('/loot/validate', name: 'app_mj_library_validate_loots', methods: ['POST'])]
+    #[IsCsrfTokenValid('api')]
+    public function validateLoots(Request $request): Response
+    {
+        foreach ($request->getPayload()->all('loots') as $loot) {
+            $entry = $this->entries->find((int) ($loot['entry'] ?? 0));
+            if (!$entry?->isLoot()) {
+                throw new BadRequestHttpException('Unknown loot');
+            }
+            $this->loot($entry, (int) ($loot['quantity'] ?? 1), (string) ($loot['to'] ?? 'random'));
+        }
+        $this->em->flush();
+        return $this->redirectToRoute('app_mj_library', ['kind' => LibraryEntry::LOOT]);
+    }
+
+    /** $to: random, "" for the group, a player id */
+    private function loot(LibraryEntry $entry, int $quantity, string $to): void
+    {
+        if (!\in_array($to, ['random', ''], true)) {
+            $to = current(array_filter($this->characters(), fn (Player $p) => (string) $p->getId() === $to))
+                ?: throw new BadRequestHttpException('Unknown character');
+        }
+        $draw = $this->draws->loot($this->getUser()->getGame(), $entry, $quantity, $to);
+        $this->addFlash('success', $draw->isPending()
+            ? sprintf('%s : %s choisit où il va.', $draw->getName(), $draw->getChooser()->getUsername())
+            : sprintf('%s ×%d → %s', $draw->getName(), $draw->getQuantity(), $draw->getOutcome()));
     }
 
     private function form(LibraryEntry $entry, Request $request): Response

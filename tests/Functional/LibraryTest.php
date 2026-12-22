@@ -30,7 +30,7 @@ class LibraryTest extends TableTestCase
         $this->client->request('GET', '/mj/library/loot?draw=1&tags=désert');
         self::assertSelectorNotExists('.card.border-warning h2');
 
-        $this->client->submit($crawler->filter('form[action$="/validate"]')->form(['quantity' => 1, 'to' => 'random']));
+        $this->client->submit($crawler->filter('form[action$="/loot/validate"]')->form(['loots[0][quantity]' => 1, 'loots[0][to]' => 'random']));
         $draw = $this->em->getRepository(Draw::class)->findOneBy([]);
         self::assertTrue($draw->isPending());
         $chooser = $draw->getChooser();
@@ -82,7 +82,7 @@ class LibraryTest extends TableTestCase
         $token = $this->as($this->mj);
 
         $crawler = $this->client->request('GET', '/mj/library/loot?entry=' . $purse->getId());
-        $amount = (int) $crawler->filter('#quantity')->attr('value');
+        $amount = (int) $crawler->filter('#quantity-0')->attr('value');
         self::assertSame(0, $amount % 10);
         self::assertGreaterThanOrEqual(30, $amount);
 
@@ -110,6 +110,22 @@ class LibraryTest extends TableTestCase
         sort($names);
         self::assertSame(['Chef bandit', 'Loup 1', 'Loup 2'], $names);
         self::assertSame('Combat', $this->em->getRepository(Draw::class)->findOneBy([])->getOutcome());
+    }
+
+    public function testSeveralLootsAreDrawnAndValidatedTogether(): void
+    {
+        $token = $this->as($this->mj);
+        $this->em->persist((new LibraryEntry(LibraryEntry::LOOT))->setName('Potion')->setRarity(1));
+        $this->em->persist((new LibraryEntry(LibraryEntry::LOOT))->setName('Couronne')->setRarity(1)->setUnique(true));
+        $this->em->flush();
+
+        $crawler = $this->client->request('GET', '/mj/library/loot?draw=1&count=4');
+        $names = $crawler->filter('.card.border-warning h2')->each(fn ($h) => $h->text());
+        self::assertCount(4, $names);
+        self::assertLessThanOrEqual(1, \count(array_keys($names, 'Couronne')), 'a unique loot is drawn once at most');
+
+        $this->client->submit($crawler->filter('form[action$="/loot/validate"]')->form());
+        self::assertCount(4, $this->em->getRepository(Draw::class)->findAll());
     }
 
     public function testDrawIsWeightedByRarity(): void

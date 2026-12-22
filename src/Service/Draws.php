@@ -45,6 +45,23 @@ class Draws
         ));
     }
 
+    /**
+     * $count loots, repeats allowed except for unique entries (each drawn once at most)
+     * @return LibraryEntry[]
+     */
+    public function pickMany(string $kind, array $tags, int $count): array
+    {
+        $pool = array_filter($this->entries->findByKind($kind), fn (LibraryEntry $e) => $e->isAvailable() && $e->matches($tags));
+        $picked = [];
+        while (\count($picked) < $count && $entry = $this->weighted($pool)) {
+            $picked[] = $entry;
+            if ($entry->isUnique()) {
+                $pool = array_filter($pool, fn (LibraryEntry $e) => $e !== $entry);
+            }
+        }
+        return $picked;
+    }
+
     /** @param LibraryEntry[] $entries */
     public function weighted(array $entries): ?LibraryEntry
     {

@@ -2,7 +2,7 @@
 
 {#
   Loots or encounters (kind) of the library shared by every game (App\Controller\MJ\LibraryController).
-  Draw (GET ?draw=1&tags=…) → validation panel → Draw in the game's history. A loot offered to a player waits in pending_draws().
+  Draw (GET ?draw=1&tags=…&count=n loots) → validation panel → Draw in the game's history. A loot offered to a player waits in pending_draws().
 #}
 {% block main %}
     {% set loot = kind == 'loot' %}
@@ -20,7 +20,12 @@
                     <input id="draw-tags" class="form-control" name="tags" value="{{ tags }}" placeholder="forêt, nuit" list="known-tags">
                     <datalist id="known-tags">{% for tag in knownTags %}<option value="{{ tag }}">{% endfor %}</datalist>
                 </div>
-                {% if not loot %}
+                {% if loot %}
+                    <div class="col-md-2">
+                        <label class="form-label small text-secondary" for="draw-count">Nombre</label>
+                        <input id="draw-count" class="form-control" type="number" min="1" max="20" name="count" value="{{ count }}">
+                    </div>
+                {% else %}
                     <div class="col-md-3">
                         <label class="form-label small text-secondary" for="draw-disposition">Type</label>
                         <select id="draw-disposition" class="form-select" name="disposition">
@@ -38,13 +43,52 @@
             {% if knownTags %}<div class="small text-secondary mt-2">Tags connus : {{ knownTags|join(', ') }}</div>{% endif %}
         </form>
 
+        {% if loots %}
+            <form method="post" action="{{ path('app_mj_library_validate_loots') }}" class="card border-warning mb-4">
+                <input type="hidden" name="_token" value="{{ csrf_token('api') }}">
+                <div class="card-body">
+                    {% for drawnLoot in loots %}
+                        {% set e = drawnLoot.entry %}
+                        <div class="{{ not loop.last ? 'border-bottom pb-3 mb-3' }}">
+                            <input type="hidden" name="loots[{{ loop.index0 }}][entry]" value="{{ e.id }}">
+                            <h2 class="h4 mb-1">{{ e.name }}</h2>
+                            <div class="small mb-2">
+                                <span class="badge text-bg-secondary">{{ e.rarityLabel }}</span>
+                                {% if e.unique %}<span class="badge text-bg-warning">Unique</span>{% endif %}
+                                {% for tag in e.tags %}<span class="badge text-bg-dark">{{ tag }}</span>{% endfor %}
+                            </div>
+                            {% if e.description %}<p>{{ e.description|nl2br }}</p>{% endif %}
+                            <div class="row g-2 align-items-end">
+                                <div class="col-sm-2">
+                                    <label class="form-label small text-secondary" for="quantity-{{ loop.index0 }}">{{ e.gold ? 'Pièces d\'or' : 'Quantité' }} <span class="text-secondary">({{ e.quantity }})</span></label>
+                                    <input id="quantity-{{ loop.index0 }}" class="form-control" type="number" min="1" name="loots[{{ loop.index0 }}][quantity]" value="{{ drawnLoot.quantity }}">
+                                </div>
+                                <div class="col-sm">
+                                    <label class="form-label small text-secondary" for="to-{{ loop.index0 }}">Destination</label>
+                                    <select id="to-{{ loop.index0 }}" class="form-select" name="loots[{{ loop.index0 }}][to]">
+                                        <option value="random">Un joueur au hasard choisit</option>
+                                        <option value="">Sac du groupe</option>
+                                        {% for character in characters %}<option value="{{ character.id }}">Sac de {{ character.username }}</option>{% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                    <div class="d-flex gap-2 mt-3">
+                        <button class="btn btn-success"><i class="bi bi-check-lg me-1"></i>Valider{{ loots|length > 1 ? ' les ' ~ loots|length ~ ' loots' }}</button>
+                        <a class="btn btn-outline-light" href="{{ app.request.requestUri }}"><i class="bi bi-arrow-repeat me-1"></i>Relancer</a>
+                    </div>
+                </div>
+            </form>
+        {% endif %}
+
         {% if drawn %}
             <div class="card border-warning mb-4">
                 <div class="card-body">
                     <h2 class="h4 mb-1">{{ drawn.name }}</h2>
                     <div class="small mb-2">
                         <span class="badge text-bg-secondary">{{ drawn.rarityLabel }}</span>
-                        {% if not loot %}<span class="badge {{ drawn.disposition == 'threat' ? 'text-bg-danger' : drawn.disposition == 'friendly' ? 'text-bg-success' : 'text-bg-info' }}">{{ drawn.dispositionLabel }}</span>{% endif %}
+                        <span class="badge {{ drawn.disposition == 'threat' ? 'text-bg-danger' : drawn.disposition == 'friendly' ? 'text-bg-success' : 'text-bg-info' }}">{{ drawn.dispositionLabel }}</span>
                         {% if drawn.unique %}<span class="badge text-bg-warning">Unique</span>{% endif %}
                         {% for tag in drawn.tags %}<span class="badge text-bg-dark">{{ tag }}</span>{% endfor %}
                     </div>
@@ -52,36 +96,15 @@
 
                     <form method="post" action="{{ path('app_mj_library_validate', {entry: drawn.id}) }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('api') }}">
-                        {% if loot %}
-                            <div class="row g-2 align-items-end">
-                                <div class="col-sm-2">
-                                    <label class="form-label small text-secondary" for="quantity">{{ drawn.gold ? 'Pièces d\'or' : 'Quantité' }} <span class="text-secondary">({{ drawn.quantity }})</span></label>
-                                    <input id="quantity" class="form-control" type="number" min="1" name="quantity" value="{{ quantity }}">
-                                </div>
-                                <div class="col-sm">
-                                    <label class="form-label small text-secondary" for="to">Destination</label>
-                                    <select id="to" class="form-select" name="to">
-                                        <option value="random">Un joueur au hasard choisit</option>
-                                        <option value="">Sac du groupe</option>
-                                        {% for character in characters %}<option value="{{ character.id }}">Sac de {{ character.username }}</option>{% endfor %}
-                                    </select>
-                                </div>
-                                <div class="col-sm-auto d-flex gap-2">
-                                    <button class="btn btn-success"><i class="bi bi-check-lg me-1"></i>Valider</button>
-                                    <a class="btn btn-outline-light" href="{{ app.request.requestUri }}"><i class="bi bi-arrow-repeat me-1"></i>Relancer</a>
-                                </div>
-                            </div>
-                        {% else %}
-                            {% if composition %}
-                                <label class="form-label small text-secondary" for="composition">Qui (modifiable)</label>
-                                <textarea id="composition" class="form-control mb-2" name="composition" rows="{{ composition|split("\n")|length + 1 }}">{{ composition }}</textarea>
-                            {% endif %}
-                            <div class="d-flex flex-wrap gap-2">
-                                {% if composition %}<button class="btn btn-danger" name="action" value="fight"><i class="bi bi-shield-fill me-1"></i>Lancer le combat</button>{% endif %}
-                                <button class="btn btn-success" name="action" value="note"><i class="bi bi-check-lg me-1"></i>Valider la rencontre</button>
-                                <a class="btn btn-outline-light" href="{{ app.request.requestUri }}"><i class="bi bi-arrow-repeat me-1"></i>Relancer</a>
-                            </div>
+                        {% if composition %}
+                            <label class="form-label small text-secondary" for="composition">Qui (modifiable)</label>
+                            <textarea id="composition" class="form-control mb-2" name="composition" rows="{{ composition|split("\n")|length + 1 }}">{{ composition }}</textarea>
                         {% endif %}
+                        <div class="d-flex flex-wrap gap-2">
+                            {% if composition %}<button class="btn btn-danger" name="action" value="fight"><i class="bi bi-shield-fill me-1"></i>Lancer le combat</button>{% endif %}
+                            <button class="btn btn-success" name="action" value="note"><i class="bi bi-check-lg me-1"></i>Valider la rencontre</button>
+                            <a class="btn btn-outline-light" href="{{ app.request.requestUri }}"><i class="bi bi-arrow-repeat me-1"></i>Relancer</a>
+                        </div>
                     </form>
                 </div>
             </div>
