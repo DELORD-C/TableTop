@@ -199,6 +199,7 @@
 
     main > .map-page {
       height: calc(100dvh - var(--topbar) - 64px - env(safe-area-inset-bottom));
+      min-height: 0; // the generic .map-page min-height (_layout.scss) ignores the tab bar and pushes the page past it
     }
 
     footer {
