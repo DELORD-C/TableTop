@@ -22,8 +22,7 @@ security:
                 path: app_player_logout
     access_control:
         - { path: ^/(login|game/create)$, roles: PUBLIC_ACCESS }
-        # players save their own sheet through /mj/player/edit/{id} (GameVoter checks ownership)
-        - { path: ^/mj/(?!player/edit/), roles: ROLE_MJ }
+        - { path: ^/mj, roles: ROLE_MJ }
         - { path: ^/, roles: ROLE_USER }
 
 when@test:

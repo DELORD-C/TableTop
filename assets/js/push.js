@@ -24,7 +24,6 @@ function base64ToBytes(base64) {
 }
 
 document.addEventListener('turbo:load', () => {
-    const button = document.querySelector('.push-enable');
     if (!vapidKey()) return;
 
     if (!supported) {
@@ -40,13 +39,15 @@ document.addEventListener('turbo:load', () => {
         return;
     }
 
-    if (button && Notification.permission === 'default') {
-        button.hidden = false;
-        button.addEventListener('click', async () => {
-            if (await Notification.requestPermission() === 'granted') {
-                await subscribe().catch(console.warn);
-            }
-            button.hidden = true;
-        }, { once: true });
+    if (Notification.permission === 'default') {
+        for (const button of document.querySelectorAll('.push-enable')) {
+            button.hidden = false;
+            button.addEventListener('click', async () => {
+                if (await Notification.requestPermission() === 'granted') {
+                    await subscribe().catch(console.warn);
+                }
+                document.querySelectorAll('.push-enable').forEach(b => b.hidden = true);
+            }, { once: true });
+        }
     }
 });

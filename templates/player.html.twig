@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 
 {% block body %}
-    <div id="layoutSidenav">
+    <div id="layoutSidenav" class="player-layout">
         <div id="layoutSidenav_nav">
             <nav class="sb-sidenav accordion sb-sidenav-dark" id="sidenavAccordion">
                 <div class="sb-sidenav-menu">
@@ -35,13 +35,13 @@
                         </span>
                         <div class="collapse" id="collapseDices" aria-labelledby="headingOne" data-bs-parent="#sidenavAccordion">
                             <nav class="sb-sidenav-menu-nested nav">
-                                <span id="dice-btn-2" class="nav-link"><div class="sb-nav-link-icon"><i class="bi bi-coin"></i></div>1D2</span>
-                                <span id="dice-btn-3" class="nav-link"><div class="sb-nav-link-icon"><i class="bi bi-dice-3"></i></div>1D3</span>
-                                <span id="dice-btn-4" class="nav-link"><div class="sb-nav-link-icon"><i class="bi bi-dice-4"></i></div>1D4</span>
-                                <span id="dice-btn-6" class="nav-link"><div class="sb-nav-link-icon"><i class="bi bi-dice-6"></i></div>1D6</span>
-                                <span id="dice-btn-10" class="nav-link"><div class="sb-nav-link-icon"><img src="{{ asset('build/medias/d10.png') }}"></div>1D10</span>
-                                <span id="dice-btn-20" class="nav-link"><div class="sb-nav-link-icon"><img src="{{ asset('build/medias/d20.png') }}"></div>1D20</span>
-                                <span id="dice-btn-100" class="nav-link"><div class="sb-nav-link-icon"><img src="{{ asset('build/medias/d100.png') }}"></div>1D100</span>
+                                <span data-dice="1d2" class="nav-link" role="button"><div class="sb-nav-link-icon"><i class="bi bi-coin"></i></div>1D2</span>
+                                <span data-dice="1d3" class="nav-link" role="button"><div class="sb-nav-link-icon"><i class="bi bi-dice-3"></i></div>1D3</span>
+                                <span data-dice="1d4" class="nav-link" role="button"><div class="sb-nav-link-icon"><i class="bi bi-dice-4"></i></div>1D4</span>
+                                <span data-dice="1d6" class="nav-link" role="button"><div class="sb-nav-link-icon"><i class="bi bi-dice-6"></i></div>1D6</span>
+                                <span data-dice="1d10" class="nav-link" role="button"><div class="sb-nav-link-icon"><img src="{{ asset('build/medias/d10.png') }}"></div>1D10</span>
+                                <span data-dice="1d20" class="nav-link" role="button"><div class="sb-nav-link-icon"><img src="{{ asset('build/medias/d20.png') }}"></div>1D20</span>
+                                <span data-dice="1d100" class="nav-link" role="button"><div class="sb-nav-link-icon"><img src="{{ asset('build/medias/d100.png') }}"></div>1D100</span>
                             </nav>
                         </div>
                     </div>
@@ -64,4 +64,28 @@
             {% include 'includes/_footer.html.twig' %}
         </div>
     </div>
+
+    {# Mobile: bottom tab bar instead of the sidebar #}
+    {% set route = app.request.get('_route') %}
+    <nav class="player-tabs d-lg-none" aria-label="Navigation">
+        {% for tab in [
+            {route: 'app_game_fight', icon: 'shield-fill', label: 'Combat'},
+            {route: 'app_player_character', icon: 'person-fill', label: 'Perso'},
+            {route: 'app_game_inventory', icon: 'handbag-fill', label: 'Sac'},
+            {route: 'app_player_map', icon: 'map-fill', label: 'Map'},
+            {route: 'app_game_notes', icon: 'file-earmark-text-fill', label: 'Notes'}
+        ] %}
+            <a href="{{ path(tab.route) }}" class="{{ route == tab.route ? 'active' }}" {{ route == tab.route ? 'aria-current="page"' }}>
+                <i class="bi bi-{{ tab.icon }}"></i><span>{{ tab.label }}</span>
+            </a>
+        {% endfor %}
+        <details class="dice-menu">
+            <summary><i class="bi bi-dice-5-fill"></i><span>Dés</span></summary>
+            <div>
+                {% for d in [2, 3, 4, 6, 10, 20, 100] %}
+                    <button type="button" class="btn btn-outline-light" data-dice="1d{{ d }}">d{{ d }}</button>
+                {% endfor %}
+            </div>
+        </details>
+    </nav>
 {% endblock %}

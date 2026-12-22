@@ -1,0 +1,241 @@
+// Player space: character sheet (templates/player/character.html.twig) and mobile tab bar (templates/player.html.twig)
+
+.sheet {
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding-bottom: 1rem;
+  }
+
+  .card {
+    background: $dark3;
+    border-color: $dark1;
+  }
+
+  label {
+    display: block;
+  }
+}
+
+.sheet-head .card-body {
+  display: grid;
+  grid-template-columns: 80px 1fr 140px;
+  gap: 1rem;
+  align-items: start;
+
+  .token {
+    width: 80px;
+    height: 80px;
+    object-fit: contain;
+  }
+}
+
+.identity {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: .5rem;
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(4, 1fr);
+    > :nth-child(-n+2) { grid-column: span 2; }
+  }
+}
+
+.guarded {
+  position: relative;
+
+  .is-pending {
+    border-color: #FFA52B;
+  }
+
+  .pending-hint {
+    display: block;
+    color: #FFA52B;
+    font-size: .75rem;
+    margin-top: 2px;
+  }
+}
+
+.sheet-resources {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+
+  .resource-title {
+    font-weight: 600;
+    margin-bottom: .5rem;
+  }
+
+  .hp { --resource: #dc3545; }
+  .pc { --resource: orange; }
+  .pm { --resource: dodgerblue; }
+  .resource-title .bi { color: var(--resource); }
+  .hp-bar > div { background: var(--resource); }
+
+  .resource-value {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+
+    .current {
+      font-size: 1.6rem;
+      font-weight: 700;
+      text-align: center;
+      padding: 2px;
+    }
+
+    .step {
+      min-width: 48px;
+      font-size: 1.3rem;
+    }
+  }
+
+  .guarded {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+
+    label { display: inline; }
+    input { width: 80px; }
+  }
+}
+
+.sheet-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: .75rem;
+
+  .stat-tile {
+    padding: .75rem;
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    align-items: stretch;
+
+    label {
+      font-weight: 600;
+      font-size: .9rem;
+    }
+
+    > input {
+      font-size: 1.4rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .d-flex input {
+      text-align: center;
+      min-width: 0;
+    }
+  }
+}
+
+.sheet-texts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  textarea {
+    min-height: 140px;
+  }
+}
+
+// Mobile tab bar
+.player-tabs {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 1040;
+  display: flex;
+  justify-content: space-around;
+  background: $dark5;
+  border-top: 1px solid $dark1;
+  padding-bottom: env(safe-area-inset-bottom);
+
+  > a, summary {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px 0 4px;
+    font-size: .7rem;
+    color: rgba(255, 255, 255, .6);
+    list-style: none;
+    cursor: pointer;
+
+    .bi {
+      font-size: 1.3rem;
+    }
+
+    &.active {
+      color: #FFA52B;
+    }
+  }
+
+  .dice-menu {
+    flex: 1;
+    display: flex;
+
+    > div {
+      position: absolute;
+      bottom: 100%;
+      right: 8px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 10px;
+      background: $dark2;
+      border: 1px solid $dark1;
+      border-radius: 8px;
+    }
+  }
+}
+
+@media (max-width: 991.98px) {
+  body:has(.player-layout) {
+    #sidebarToggle,
+    #layoutSidenav_nav {
+      display: none !important;
+    }
+
+    #layoutSidenav_content {
+      margin-left: 0 !important;
+      padding-left: 0 !important;
+    }
+
+    main > div {
+      height: calc(100vh - 56px - 60px);
+    }
+
+    footer {
+      display: none !important;
+    }
+  }
+
+  .sheet-head .card-body {
+    grid-template-columns: 64px 1fr;
+
+    .token { width: 64px; height: 64px; }
+    .level { grid-column: 1 / -1; }
+  }
+
+  .sheet-resources,
+  .sheet-texts {
+    grid-template-columns: 1fr;
+  }
+}
+
+.requests .token {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}

@@ -4,20 +4,21 @@ let timeout, newCategoryInput;
 
 document.addEventListener('turbo:load', initAjax);
 
-function initAjax() {
-    for (let input of document.querySelectorAll(".api-form input, .api-form select, .api-form textarea")) {
-        for (const type of ['keydown', 'change']) {
-            input.addEventListener(type, function () {
-                clearTimeout(timeout);
-                timeout = setTimeout(function () {
-                    if (input.value.length > 0) {
-                        sendForm(input.form);
-                    }
-                }, 100);
-            });
-        }
-    }
+// Autosave of .api-form forms. Delegated: live refresh may replace the inputs.
+for (const type of ['input', 'change']) {
+    document.addEventListener(type, function (e) {
+        const input = e.target.closest('.api-form input, .api-form select, .api-form textarea');
+        if (!input || input.closest('[data-action-form]')) return;
+        clearTimeout(timeout);
+        timeout = setTimeout(function () {
+            if (input.value.length > 0) {
+                sendForm(input.form);
+            }
+        }, 300);
+    });
+}
 
+function initAjax() {
     let pnjSearch = document.getElementById("pnj-search");
     if (pnjSearch) {
         pnjSearch.addEventListener("input", filterPnjs);
@@ -157,6 +158,7 @@ function sendForm (form) {
             }
             else {
                 validate();
+                document.dispatchEvent(new Event('live:refresh'));
             }
         });
 }
@@ -192,14 +194,15 @@ function fail () {
 function updateFormInputs(form, data) {
     let elements = form.querySelectorAll("input:not([type='hidden']), select, textarea");
     for (let element of elements) {
-        if (element !== document.activeElement) {
+        // [data-no-sync]: shows a value the server doesn't hold yet (pending change request)
+        if (element !== document.activeElement && !element.hasAttribute('data-no-sync') && element.id) {
             let ids = element.getAttribute('id').split('_');
             let attribute = ids[ids.length - 1]
             if (attribute === 'token') {
-                element.value = data['token']['id']
+                element.value = data.token?.id ?? ''
             }
-            else {
-                element.value = data[attribute];
+            else if (attribute in data) {
+                element.value = data[attribute] ?? '';
             }
         }
     }
@@ -380,3 +383,12 @@ function updateGold(value) {
     }
 }
 
+
+// −/+ next to a number input (character sheet): change it and let the autosave send it.
+document.addEventListener('click', function (e) {
+    const button = e.target.closest('button.step[data-step]');
+    if (!button) return;
+    const input = button.parentElement.querySelector('input');
+    input.value = (parseInt(input.value, 10) || 0) + parseInt(button.dataset.step, 10);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+});

@@ -34,6 +34,11 @@
                                 <a class="nav-link{% if app.request.get('_route') == 'app_mj_pnj_list' %} active{% endif %}" href="{{ path('app_mj_pnj_list') }}"><div class="sb-nav-link-icon"><i class="bi bi-person-lines-fill"></i></div>Liste</a>
                             </nav>
                         </div>
+                        <a class="nav-link{% if app.request.get('_route') == 'app_mj_requests' %} active{% endif %}" href="{{ path('app_mj_requests') }}">
+                            <div class="sb-nav-link-icon"><i class="bi bi-inbox-fill"></i></div>
+                            Demandes
+                            <span class="badge rounded-pill text-bg-warning ms-2" data-live="requests-badge">{{ pending_requests()|length ?: '' }}</span>
+                        </a>
                         <a class="nav-link{% if app.request.get('_route') == 'app_game_inventory' %} active{% endif %}" href="{{ path('app_game_inventory') }}">
                             <div class="sb-nav-link-icon"><i class="bi bi-handbag-fill"></i></div>
                             Inventaire
@@ -93,13 +98,13 @@
                         </span>
                         <div class="collapse" id="collapseDices" aria-labelledby="headingOne" data-bs-parent="#sidenavAccordion">
                             <nav class="sb-sidenav-menu-nested nav">
-                                <span id="dice-btn-2" class="nav-link"><div class="sb-nav-link-icon"><i class="bi bi-coin"></i></div>1D2</span>
-                                <span id="dice-btn-3" class="nav-link"><div class="sb-nav-link-icon"><i class="bi bi-dice-3"></i></div>1D3</span>
-                                <span id="dice-btn-4" class="nav-link"><div class="sb-nav-link-icon"><i class="bi bi-dice-4"></i></div>1D4</span>
-                                <span id="dice-btn-6" class="nav-link"><div class="sb-nav-link-icon"><i class="bi bi-dice-6"></i></div>1D6</span>
-                                <span id="dice-btn-10" class="nav-link"><div class="sb-nav-link-icon"><img src="{{ asset('build/medias/d10.png') }}"></div>1D10</span>
-                                <span id="dice-btn-20" class="nav-link"><div class="sb-nav-link-icon"><img src="{{ asset('build/medias/d20.png') }}"></div>1D20</span>
-                                <span id="dice-btn-100" class="nav-link"><div class="sb-nav-link-icon"><img src="{{ asset('build/medias/d100.png') }}"></div>1D100</span>
+                                <span data-dice="1d2" class="nav-link" role="button"><div class="sb-nav-link-icon"><i class="bi bi-coin"></i></div>1D2</span>
+                                <span data-dice="1d3" class="nav-link" role="button"><div class="sb-nav-link-icon"><i class="bi bi-dice-3"></i></div>1D3</span>
+                                <span data-dice="1d4" class="nav-link" role="button"><div class="sb-nav-link-icon"><i class="bi bi-dice-4"></i></div>1D4</span>
+                                <span data-dice="1d6" class="nav-link" role="button"><div class="sb-nav-link-icon"><i class="bi bi-dice-6"></i></div>1D6</span>
+                                <span data-dice="1d10" class="nav-link" role="button"><div class="sb-nav-link-icon"><img src="{{ asset('build/medias/d10.png') }}"></div>1D10</span>
+                                <span data-dice="1d20" class="nav-link" role="button"><div class="sb-nav-link-icon"><img src="{{ asset('build/medias/d20.png') }}"></div>1D20</span>
+                                <span data-dice="1d100" class="nav-link" role="button"><div class="sb-nav-link-icon"><img src="{{ asset('build/medias/d100.png') }}"></div>1D100</span>
                             </nav>
                         </div>
 

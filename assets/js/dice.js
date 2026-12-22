@@ -3,10 +3,7 @@ let diceBox;
 let diceTimeout;
 
 document.addEventListener('turbo:load', function () {
-    initDice();
-});
-
-function initDice () {
+    // Turbo swaps the body on each visit: a new box per page
     if (document.getElementById('dice-box')) {
         diceBox = new DiceBox({
             container: "#dice-box",
@@ -15,56 +12,50 @@ function initDice () {
             scale: 6,
             gravity: 4
         });
-
         diceBox.init();
-
-        document.getElementById('dice-btn-2').addEventListener('click', () => { rollDice('1d2') });
-        document.getElementById('dice-btn-3').addEventListener('click', () => { rollDice('1d3') });
-        document.getElementById('dice-btn-4').addEventListener('click', () => { rollDice('1d4') });
-        document.getElementById('dice-btn-6').addEventListener('click', () => { rollDice('1d6') });
-        document.getElementById('dice-btn-10').addEventListener('click', () => { rollDice('1d10') });
-        document.getElementById('dice-btn-20').addEventListener('click', () => { rollDice('1d20') });
-        document.getElementById('dice-btn-100').addEventListener('click', () => { rollDice('1d100') });
     }
-}
+});
 
-function rollDice (dice) {
+// <button data-dice="1d20"> rolls; add data-check="45" data-label="Force" for a d100 test under a value.
+document.addEventListener('click', (e) => {
+    const button = e.target.closest('[data-dice]');
+    if (!button || !diceBox) return;
+    e.preventDefault();
+    const check = button.dataset.checkInput ? document.querySelector(button.dataset.checkInput)?.value : button.dataset.check;
+    rollDice(button.dataset.dice, check !== undefined ? { target: parseInt(check, 10), label: button.dataset.label } : null);
+});
+
+function rollDice(dice, check = null) {
     clearTimeout(diceTimeout);
+    const result = document.getElementById('dice-result');
     document.getElementById('dices').style.opacity = 1;
-    document.getElementById('dice-result').innerHTML = '';
-    document.getElementById("dice-result").style.color = 'unset';
+    result.textContent = '';
+    result.style.color = 'unset';
 
-    let audio = new Audio('/assets/themes/dice.mp3');
-    audio.play();
+    new Audio('/assets/themes/dice.mp3').play().catch(() => {});
 
     diceBox.roll([dice]).then((results) => {
-        let total = 0;
-        for (let result of results) {
-            total += result.value;
+        let total = results.reduce((sum, r) => sum + r.value, 0);
+        if (dice === '1d100' && total === 0) {
+            total = 100;
         }
+
+        let text = String(total);
         if (dice === '1d100') {
-            if (total === 0) {
-                total = 100
+            // Critical success on 1-5, critical failure on 96-100; otherwise success when under the tested value
+            const critical = total <= 5 ? 'success' : (total >= 96 ? 'failure' : null);
+            const success = critical ? critical === 'success' : (check && total <= check.target);
+            if (critical || check) {
+                result.style.color = success ? '#2fb36b' : '#dc3545';
             }
-            if (total <= 5) {
-                coupCritique();
-            }
-            else if (total >= 96) {
-                echecCritique();
+            if (check) {
+                text = `${check.label ?? ''} ${check.target} : ${total}\n${critical ? (success ? 'Réussite critique' : 'Échec critique') : (success ? 'Réussite' : 'Échec')}`;
             }
         }
 
-        document.getElementById("dice-result").innerHTML = total;
-        diceTimeout = setTimeout(function() {
+        result.textContent = text;
+        diceTimeout = setTimeout(function () {
             document.getElementById('dices').style.opacity = '0';
-        }, 3000)
+        }, check ? 4000 : 3000);
     });
-}
-
-function coupCritique () {
-    document.getElementById("dice-result").style.color = 'green';
-}
-
-function echecCritique () {
-    document.getElementById("dice-result").style.color = 'red';
 }
