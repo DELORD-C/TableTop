@@ -112,6 +112,21 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $temp = null;
 
+    /** d100 test stats => label; each has a bonus / malus added to the threshold (App\Controller\RollController) */
+    public const TEST_STATS = ['strength' => 'Force', 'intel' => 'Intelligence', 'social' => 'Social', 'perception' => 'Perception'];
+
+    #[ORM\Column(options: ['default' => 0])]
+    private int $strengthMod = 0;
+
+    #[ORM\Column(options: ['default' => 0])]
+    private int $intelMod = 0;
+
+    #[ORM\Column(options: ['default' => 0])]
+    private int $socialMod = 0;
+
+    #[ORM\Column(options: ['default' => 0])]
+    private int $perceptionMod = 0;
+
     /** Personal notebook, only its owner reads it */
     #[ORM\Column(type: \Doctrine\DBAL\Types\Types::TEXT, nullable: true)]
     #[Ignore]
@@ -253,6 +268,27 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
         $this->PD = $PD;
 
         return $this;
+    }
+
+    public function getStrengthMod(): int { return $this->strengthMod; }
+    public function setStrengthMod(?int $mod): self { $this->strengthMod = max(-100, min(100, (int) $mod)); return $this; }
+    public function getIntelMod(): int { return $this->intelMod; }
+    public function setIntelMod(?int $mod): self { $this->intelMod = max(-100, min(100, (int) $mod)); return $this; }
+    public function getSocialMod(): int { return $this->socialMod; }
+    public function setSocialMod(?int $mod): self { $this->socialMod = max(-100, min(100, (int) $mod)); return $this; }
+    public function getPerceptionMod(): int { return $this->perceptionMod; }
+    public function setPerceptionMod(?int $mod): self { $this->perceptionMod = max(-100, min(100, (int) $mod)); return $this; }
+
+    /** @return array<string, array{label: string, value: int, mod: int, target: int}> d100 tests of the character */
+    public function getTests(): array
+    {
+        $tests = [];
+        foreach (self::TEST_STATS as $stat => $label) {
+            $value = (int) $this->{'get' . ucfirst($stat)}();
+            $mod = $this->{'get' . ucfirst($stat) . 'Mod'}();
+            $tests[$stat] = ['label' => $label, 'value' => $value, 'mod' => $mod, 'target' => $value + $mod];
+        }
+        return $tests;
     }
 
     public function getNotes(): ?string

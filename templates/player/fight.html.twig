@@ -7,6 +7,8 @@
         <button class="btn btn-sm btn-outline-light push-enable mb-3" hidden><i class="bi bi-bell me-1"></i>Me prévenir quand c'est mon tour</button>
         <p class="small text-secondary push-ios-hint" hidden>Pour recevoir les notifications sur iPhone, ajoute d'abord l'appli à l'écran d'accueil (Partager → Sur l'écran d'accueil).</p>
 
+        <div class="row g-4">
+        <div class="col-lg-8">
         {% if not encounter %}
             <p class="text-secondary" data-live="fight-start">Aucun combat en cours.</p>
         {% else %}
@@ -30,8 +32,8 @@
                 </div>
             </div>
 
-            <div class="row g-4">
-                <div class="col-lg-8">
+            <div>
+                <div>
                     <ol class="combatants" data-live="fight-order">
                         {% for c in encounter.combatants|filter(c => not c.hidden) %}
                             <li class="combatant{{ c is same as(encounter.current) ? ' current' }}{{ c.defeated ? ' defeated' }}{{ c.player is same as(app.user) ? ' mine' }}">
@@ -59,33 +61,13 @@
                     </ol>
                 </div>
 
-                <div class="col-lg-4">
-                    <div class="card my-stats" data-live="fight-me">
-                        <div class="card-header">{{ app.user.username }}</div>
-                        <div class="card-body my-stats-list">
-                            {% for stat in [
-                                {key: 'PV', label: 'PV', icon: 'heart-fill', color: '#e05561'},
-                                {key: 'PC', label: 'PC', icon: 'gear-fill', color: '#e88a3c'},
-                                {key: 'PM', label: 'PM', icon: 'droplet-fill', color: '#5591e8'}
-                            ] %}
-                                {% set value = attribute(app.user, stat.key) ?? 0 %}
-                                {% set max = attribute(app.user, stat.key ~ 'M') ?? 0 %}
-                                <div class="stat-row"><span>{{ stat.label }} <small class="text-secondary">max {{ max }}</small></span>
-                                <div class="stat-controls" stat="{{ stat.key }}" type="player" max="{{ max }}" id="{{ app.user.id }}" title="{{ stat.label }} max {{ max }}">
-                                    <button class="btn btn-dark" aria-label="{{ stat.label }} -1">-</button>
-                                    <p>
-                                        <i class="bi bi-{{ stat.icon }}" style="color: {{ stat.color }}"></i>
-                                        <i class="mask" style="height: {{ max > 0 ? 100 - (value * 100 / max) : 0 }}%"></i>
-                                        <span>{{ value }}</span>
-                                    </p>
-                                    <button class="btn btn-dark" aria-label="{{ stat.label }} +1">+</button>
-                                </div>
-                                </div>
-                            {% endfor %}
-                        </div>
-                    </div>
-                </div>
             </div>
         {% endif %}
+        </div>
+
+        <div class="col-lg-4">
+            {% include 'player/_me.html.twig' %}
+        </div>
+        </div>
     </div>
 {% endblock %}

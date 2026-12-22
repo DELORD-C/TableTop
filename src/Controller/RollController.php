@@ -30,10 +30,22 @@ class RollController extends AbstractController
         }
 
         $target = $request->request->get('target');
+        $label = $request->request->get('label') ?: null;
+        // test of one of the character's stats: the threshold comes from the sheet (stat + bonus / malus), not from the client
+        $stat = $request->request->get('stat');
+        if (null !== $stat) {
+            $test = $player->getTests()[$stat] ?? null;
+            if (!$test) {
+                return $this->json(['error' => 'Stat inconnue'], 422);
+            }
+            $result = $roller->roll('1d100');
+            $target = $test['target'];
+            $label = $test['label'] . ($test['mod'] ? sprintf(' %+d', $test['mod']) : '');
+        }
         $roll = new Roll(
             $player,
             $result,
-            $request->request->get('label') ?: null,
+            $label,
             is_numeric($target) ? (int) $target : null,
             $this->isGranted('ROLE_MJ') && $request->request->getBoolean('hidden'),
         );

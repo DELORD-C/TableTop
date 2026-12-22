@@ -59,20 +59,27 @@
 
         <section class="sheet-stats">
             {% for s in [
-                {field: form.strength, label: 'Force'},
-                {field: form.intel, label: 'Intelligence'},
-                {field: form.social, label: 'Social'},
-                {field: form.perception, label: 'Perception'},
-                {field: form.speed, label: 'Initiative'}
+                {field: form.strength, mod: form.strengthMod, key: 'strength', label: 'Force'},
+                {field: form.intel, mod: form.intelMod, key: 'intel', label: 'Intelligence'},
+                {field: form.social, mod: form.socialMod, key: 'social', label: 'Social'},
+                {field: form.perception, mod: form.perceptionMod, key: 'perception', label: 'Perception'}
             ] %}
                 <div class="stat-tile card">
                     <label for="{{ s.field.vars.id }}">{{ s.label }}</label>
                     {{ form_widget(s.field, {attr: {class: 'form-control'}}) }}
-                    <button type="button" class="btn btn-sm btn-outline-light" data-dice="1d100" data-check-input="#{{ s.field.vars.id }}" data-label="{{ s.label }}" title="Test de {{ s.label }} (d100 sous la valeur)">
+                    <div class="mod">
+                        <label for="{{ s.mod.vars.id }}" class="small text-secondary">Bonus / malus</label>
+                        {{ form_widget(s.mod, {attr: {class: 'form-control form-control-sm'}}) }}
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-light" data-stat="{{ s.key }}" title="Test de {{ s.label }} : d100 sous la valeur, bonus compris">
                         <i class="bi bi-dice-5"></i> Tester
                     </button>
                 </div>
             {% endfor %}
+            <div class="stat-tile card">
+                <label for="{{ form.speed.vars.id }}">Initiative</label>
+                {{ form_widget(form.speed, {attr: {class: 'form-control'}}) }}
+            </div>
             <div class="stat-tile card">
                 <label>Dégâts</label>
                 <div class="d-flex align-items-center gap-1">

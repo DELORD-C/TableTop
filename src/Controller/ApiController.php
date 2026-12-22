@@ -46,6 +46,22 @@ class ApiController extends AbstractController
         return $this->json($player);
     }
 
+    /** Bonus / malus of a test stat: "stat" (Player::TEST_STATS) and "value" or "delta" */
+    #[Route('/player/{player}/mod', methods: ['POST'])]
+    #[IsGranted(GameVoter::EDIT, 'player')]
+    public function updateMod(Player $player, Request $request, EntityManagerInterface $em): JsonResponse
+    {
+        $stat = $request->getPayload()->getString('stat');
+        if (!isset(Player::TEST_STATS[$stat])) {
+            throw new BadRequestHttpException('Unknown stat');
+        }
+        $current = $player->{'get' . ucfirst($stat) . 'Mod'}();
+        $payload = $request->getPayload();
+        $player->{'set' . ucfirst($stat) . 'Mod'}($payload->has('value') ? $payload->getInt('value') : $current + $payload->getInt('delta'));
+        $em->flush();
+        return $this->json(true);
+    }
+
     #[Route('/pnj/{pnj}', methods: ['GET'])]
     #[IsGranted('ROLE_MJ')]
     #[IsGranted(GameVoter::VIEW, 'pnj')]

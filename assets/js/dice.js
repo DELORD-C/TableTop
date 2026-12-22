@@ -26,6 +26,14 @@ async function getBox() {
 }
 
 // <button data-dice="1d20">; data-check / data-check-input="#field" + data-label: d100 test under a value
+// <button data-stat="strength">: test of a character stat, the server takes stat + bonus / malus from the sheet
+document.addEventListener('click', (e) => {
+    const button = e.target.closest('[data-stat]');
+    if (!button) return;
+    e.preventDefault();
+    roll({ formula: '1d100', stat: button.dataset.stat });
+});
+
 document.addEventListener('click', (e) => {
     const button = e.target.closest('[data-dice]');
     if (!button) return;
@@ -71,10 +79,15 @@ async function show(result) {
         console.warn(error);
     }
 
-    text.textContent = [
-        (result.label ? result.label + (result.target !== null ? ' ' + result.target : '') + ' : ' : '') + result.total,
-        result.outcome,
-    ].filter(Boolean).join('\n');
+    // label / big total / outcome against the threshold
+    const line = (className, content) => Object.assign(document.createElement('span'), { className, textContent: content });
+    text.replaceChildren(
+        ...(result.label ? [line('dice-label', result.label)] : []),
+        line('dice-total', result.total),
+        ...(result.outcome || result.target !== null
+            ? [line('dice-outcome', [result.outcome, result.target !== null ? 'seuil ' + result.target : null].filter(Boolean).join(' · '))]
+            : []),
+    );
     if (result.success !== null) text.className = result.success ? 'success' : 'failure';
 
     hideTimeout = setTimeout(() => {

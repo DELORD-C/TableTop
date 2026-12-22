@@ -203,6 +203,10 @@ class PlayerEditType extends AbstractType
                     'class' => 'form-floating',
                 ]
             ])
+            ->add('strengthMod', IntegerType::class, ['label' => 'Bonus Force', 'required' => false, 'empty_data' => '0'])
+            ->add('intelMod', IntegerType::class, ['label' => 'Bonus Intelligence', 'required' => false, 'empty_data' => '0'])
+            ->add('socialMod', IntegerType::class, ['label' => 'Bonus Social', 'required' => false, 'empty_data' => '0'])
+            ->add('perceptionMod', IntegerType::class, ['label' => 'Bonus Perception', 'required' => false, 'empty_data' => '0'])
             ->add('speed', IntegerType::class, [
                 'label' => 'Initiative',
                 'attr' => [
