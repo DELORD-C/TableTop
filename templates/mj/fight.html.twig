@@ -41,10 +41,11 @@
                             <li class="combatant{{ c is same as(encounter.current) ? ' current' }}{{ c.defeated ? ' defeated' }}{{ c.hidden ? ' is-hidden' }}" data-id="{{ c.id }}">
                                 <span class="handle bi bi-grip-vertical" title="Glisser pour réordonner"></span>
                                 <input type="number" class="form-control initiative" name="value" value="{{ c.initiative }}" data-action-change="/api/combatant/{{ c.id }}/initiative" title="Initiative" aria-label="Initiative de {{ c.name }}">
-                                <img class="token" alt="" src="{{ asset('uploads/' ~ c.tokenImage) }}" onerror="this.onerror=null;this.src='/uploads/default.png'">
+                                {% set sheet = c.player ? path('app_mj_player_edit', {player: c.player.id}) : (c.pnj ? path('app_mj_pnj_edit', {pnj: c.pnj.id}) : null) %}
+                                {% if sheet %}<a href="{{ sheet }}" target="_blank" title="Voir et modifier la fiche">{% endif %}<img class="token" alt="" src="{{ asset('uploads/' ~ c.tokenImage) }}" onerror="this.onerror=null;this.src='/uploads/default.png'">{% if sheet %}</a>{% endif %}
                                 <div class="who">
                                     <div class="name">
-                                        {{ c.name }}
+                                        {% if sheet %}<a href="{{ sheet }}" target="_blank" title="Voir et modifier la fiche">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}
                                         <small class="text-secondary">{{ c.player ? 'Joueur' : 'PNJ' }}</small>
                                         {% if c.hidden %}<i class="bi bi-eye-slash text-secondary" title="Caché aux joueurs"></i>{% endif %}
                                     </div>

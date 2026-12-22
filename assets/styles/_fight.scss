@@ -88,6 +88,9 @@
   .name {
     font-weight: 600;
 
+    a { color: inherit; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
     small {
       font-weight: normal;
       margin-left: 4px;
