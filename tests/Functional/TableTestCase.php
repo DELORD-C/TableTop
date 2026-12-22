@@ -25,6 +25,7 @@ abstract class TableTestCase extends WebTestCase
     protected function setUp(): void
     {
         $this->client = static::createClient();
+        $this->client->disableReboot(); // one container, so $this->em and the repositories are the same manager as the requests
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
 
         $connection = $this->em->getConnection();

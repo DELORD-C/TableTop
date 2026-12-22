@@ -7,23 +7,23 @@
                 <div class="sb-sidenav-menu">
                     <div class="nav">
                         <div class="sb-sidenav-menu-heading">Partie</div>
-                        <a class="nav-link{% if app.request.get('_route') == 'app_game_fight' %} active{% endif %}" href="{{ path('app_game_fight') }}">
+                        <a class="nav-link{% if app.current_route == 'app_game_fight' %} active{% endif %}" href="{{ path('app_game_fight') }}">
                             <div class="sb-nav-link-icon"><i class="bi bi-shield-fill"></i></div>
                             Combat
                         </a>
-                        <a class="nav-link{% if app.request.get('_route') == 'app_player_character' %} active{% endif %}" href="{{ path('app_player_character') }}">
+                        <a class="nav-link{% if app.current_route == 'app_player_character' %} active{% endif %}" href="{{ path('app_player_character') }}">
                             <div class="sb-nav-link-icon"><i class="bi bi-person-fill"></i></div>
                             Personnage
                         </a>
-                        <a class="nav-link{% if app.request.get('_route') == 'app_game_inventory' %} active{% endif %}" href="{{ path('app_game_inventory') }}">
+                        <a class="nav-link{% if app.current_route == 'app_game_inventory' %} active{% endif %}" href="{{ path('app_game_inventory') }}">
                             <div class="sb-nav-link-icon"><i class="bi bi-handbag-fill"></i></div>
                             Inventaire
                         </a>
-                        <a class="nav-link{% if app.request.get('_route') == 'app_game_notes' %} active{% endif %}" href="{{ path('app_game_notes') }}">
+                        <a class="nav-link{% if app.current_route == 'app_game_notes' %} active{% endif %}" href="{{ path('app_game_notes') }}">
                             <div class="sb-nav-link-icon"><i class="bi bi-file-earmark-text-fill"></i></div>
                             Notes
                         </a>
-                        <a class="nav-link{% if app.request.get('_route') == 'app_game_map' %} active{% endif %}" href="{{ path('app_game_map') }}">
+                        <a class="nav-link{% if app.current_route == 'app_game_map' %} active{% endif %}" href="{{ path('app_game_map') }}">
                             <div class="sb-nav-link-icon"><i class="bi bi-map-fill"></i></div>
                             Map
                         </a>
@@ -53,7 +53,7 @@
     </div>
 
     {# Mobile: bottom tab bar instead of the sidebar #}
-    {% set route = app.request.get('_route') %}
+    {% set route = app.current_route %}
     <nav class="player-tabs d-lg-none" id="player-tabs" data-turbo-permanent aria-label="Navigation">
         {% for tab in [
             {route: 'app_game_fight', icon: 'shield-fill', label: 'Combat'},
