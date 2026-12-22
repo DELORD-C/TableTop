@@ -7,7 +7,7 @@ use App\Entity\Inventory;
 use App\Entity\Player;
 use App\Form\GameType;
 use App\Form\NotesType;
-use App\Repository\PlayerRepository;
+use App\Repository\EncounterRepository;
 use App\Repository\PNJRepository;
 use App\Service\TokenCreator;
 use Doctrine\ORM\EntityManagerInterface;
@@ -124,17 +124,13 @@ class GameController extends AbstractController
 
     #[Route('/')]
     #[IsGranted('IS_AUTHENTICATED_FULLY')]
-    function fight (PNJRepository $PNJRepository, PlayerRepository $playerRepository): Response
+    function fight (PNJRepository $PNJRepository, EncounterRepository $encounterRepository): Response
     {
-        if ($this->isGranted('ROLE_MJ')) {
-            $template = 'mj/fight.html.twig';
-        }
-        else {
-            $template = 'player/fight.html.twig';
-        }
-        return $this->render($template, [
-            'pnjs' => $PNJRepository->findBy(['game' => $this->getUser()->getGame()]),
-            'players' => $playerRepository->findBy(['game' => $this->getUser()->getGame()])
+        $game = $this->getUser()->getGame();
+        return $this->render($this->isGranted('ROLE_MJ') ? 'mj/fight.html.twig' : 'player/fight.html.twig', [
+            'encounter' => $encounterRepository->findRunning($game),
+            'pnjs' => $PNJRepository->findBy(['game' => $game], ['name' => 'ASC']),
+            'players' => $game->getPlayers(),
         ]);
     }
 

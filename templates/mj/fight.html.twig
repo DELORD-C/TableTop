@@ -1,70 +1,145 @@
 {% extends 'mj.html.twig' %}
 
+{#
+  Actions use data-action / data-action-form / data-action-change (assets/js/fight.js),
+  the page then re-renders the [data-live] regions from the server (assets/js/live.js).
+#}
 {% block main %}
-    <div class="container-fluid px-4">
+    <div class="container-fluid px-4 fight">
         <h1>Combat</h1>
-        <div class="row">
-            <div class="col-xl-6">
-                <div class="card mb-4">
-                    <div class="card-header">
-                        
-                        Joueurs
-                    </div>
-                    <div class="card-body entity-container player-container">
-                        <div class="row overflow-x entity-list" data-live="players">
-                            {% for player in players %}
-                                {% if 'ROLE_MJ' not in player.roles and not player.isFighting %}
-                                    {% include 'includes/_player-card.html.twig' with { player: player} %}
-                                {% endif %}
-                            {% endfor %}
+
+        {% if not encounter %}
+            <div class="fight-start" data-live="fight-start">
+                <p class="text-secondary">Aucun combat en cours.</p>
+                <form data-action-form action="/api/encounter/start" class="d-flex gap-2">
+                    <input name="name" class="form-control" placeholder="Nom du combat (facultatif)" aria-label="Nom du combat">
+                    <button class="btn btn-primary text-nowrap"><i class="bi bi-lightning-fill me-1"></i>Lancer le combat</button>
+                </form>
+                <p class="small text-secondary mt-2">Tous les joueurs sont ajoutés, les PNJ s'ajoutent ensuite depuis le bestiaire.</p>
+            </div>
+        {% else %}
+            <div class="fight-header" data-live="fight-header">
+                <div>
+                    <h2>{{ encounter.name }}</h2>
+                    <span class="badge text-bg-secondary">{{ encounter.round ? 'Round ' ~ encounter.round : 'Préparation' }}</span>
+                    {% if encounter.current %}<span class="ms-2">Au tour de <strong>{{ encounter.current.name }}</strong></span>{% endif %}
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                    <button class="btn btn-outline-light" data-action="/api/encounter/{{ encounter.id }}/sort" title="Trier par initiative"><i class="bi bi-sort-numeric-down-alt"></i></button>
+                    <button class="btn btn-outline-light" data-action="/api/encounter/{{ encounter.id }}/previous" title="Tour précédent" {{ encounter.current ? '' : 'disabled' }}><i class="bi bi-skip-backward-fill"></i></button>
+                    <button class="btn btn-warning next-turn" data-action="/api/encounter/{{ encounter.id }}/next" data-params="{{ {expected: encounter.current.id ?? 0}|json_encode }}" title="Tour suivant (espace)">
+                        <i class="bi bi-skip-forward-fill me-1"></i>{{ encounter.current ? 'Tour suivant' : 'Premier tour' }}
+                    </button>
+                    <button class="btn btn-outline-danger" data-action="/api/encounter/{{ encounter.id }}/end" data-confirm="Terminer le combat ?"><i class="bi bi-flag-fill me-1"></i>Terminer</button>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-xl-8">
+                    <ol class="combatants" id="timeline" data-live="fight-order" data-encounter="{{ encounter.id }}">
+                        {% for c in encounter.combatants %}
+                            <li class="combatant{{ c is same as(encounter.current) ? ' current' }}{{ c.defeated ? ' defeated' }}{{ c.hidden ? ' is-hidden' }}" data-id="{{ c.id }}">
+                                <span class="handle bi bi-grip-vertical" title="Glisser pour réordonner"></span>
+                                <input type="number" class="form-control initiative" name="value" value="{{ c.initiative }}" data-action-change="/api/combatant/{{ c.id }}/initiative" title="Initiative" aria-label="Initiative de {{ c.name }}">
+                                <img class="token" alt="" src="{{ asset('uploads/' ~ c.tokenImage) }}" onerror="this.onerror=null;this.src='/uploads/default.png'">
+                                <div class="who">
+                                    <div class="name">
+                                        {{ c.name }}
+                                        <small class="text-secondary">{{ c.player ? 'Joueur' : 'PNJ' }}</small>
+                                        {% if c.hidden %}<i class="bi bi-eye-slash text-secondary" title="Caché aux joueurs"></i>{% endif %}
+                                    </div>
+                                    <div class="conditions">
+                                        {% for condition in c.conditions %}
+                                            <span class="badge text-bg-dark border">
+                                                {{ condition.name }}{% if condition.rounds %} · {{ condition.rounds }}{% endif %}
+                                                <button class="btn-close btn-close-white" data-action="/api/combatant/{{ c.id }}/condition/{{ loop.index0 }}/remove" aria-label="Retirer {{ condition.name }}"></button>
+                                            </span>
+                                        {% endfor %}
+                                        <details class="add-condition">
+                                            <summary class="badge text-bg-dark border" title="Ajouter un état">+ état</summary>
+                                            <form data-action-form action="/api/combatant/{{ c.id }}/condition">
+                                                <input name="name" class="form-control form-control-sm" placeholder="Empoisonné…" list="condition-names" required>
+                                                <input name="rounds" type="number" min="0" class="form-control form-control-sm" placeholder="Tours" title="Durée en tours (vide = permanent)">
+                                                <button class="btn btn-sm btn-outline-light">OK</button>
+                                            </form>
+                                        </details>
+                                    </div>
+                                    {% if c.player %}
+                                        <div class="small text-secondary">PC {{ c.player.PC }}/{{ c.player.PCM }} · PM {{ c.player.PM }}/{{ c.player.PMM }}</div>
+                                    {% endif %}
+                                </div>
+                                <div class="hp">
+                                    {% set ratio = c.hpMax > 0 ? (c.hp / c.hpMax * 100)|round : 0 %}
+                                    <div class="hp-bar" title="{{ c.hp }}/{{ c.hpMax }} PV"><div style="width: {{ min(ratio, 100) }}%" class="{{ ratio > 50 ? 'ok' : (ratio > 0 ? 'low' : 'out') }}"></div></div>
+                                    <form data-action-form action="/api/combatant/{{ c.id }}/hp" class="hp-form">
+                                        <button class="btn btn-sm btn-outline-danger" name="sign" value="-1" title="Dégâts">−</button>
+                                        <input name="amount" type="number" min="0" value="1" class="form-control form-control-sm" aria-label="Montant">
+                                        <button class="btn btn-sm btn-outline-success" name="sign" value="1" title="Soin">+</button>
+                                    </form>
+                                    <span class="hp-value">{{ c.hp }}/{{ c.hpMax }}</span>
+                                </div>
+                                <div class="actions">
+                                    {% if c.pnj %}
+                                        <button class="btn btn-sm btn-outline-light" data-action="/api/combatant/{{ c.id }}/attack" title="Attaque ({{ c.pnj.hit }}% · {{ c.pnj.dmgDice }}d6+{{ c.pnj.dmgFixed ?? 0 }})"><i class="bi bi-crosshair"></i></button>
+                                    {% endif %}
+                                    {% if not c.player %}
+                                        <button class="btn btn-sm btn-outline-light" data-action="/api/combatant/{{ c.id }}/hidden" title="{{ c.hidden ? 'Montrer aux joueurs' : 'Cacher aux joueurs' }}"><i class="bi bi-eye{{ c.hidden ? '' : '-slash' }}"></i></button>
+                                    {% endif %}
+                                    <button class="btn btn-sm btn-outline-danger" data-action="/api/combatant/{{ c.id }}/remove" data-confirm="Retirer {{ c.name }} du combat ?" title="Retirer du combat"><i class="bi bi-x-lg"></i></button>
+                                </div>
+                            </li>
+                        {% else %}
+                            <li class="text-secondary p-3">Personne dans ce combat, ajoute des joueurs ou des PNJ.</li>
+                        {% endfor %}
+                    </ol>
+                    <datalist id="condition-names">
+                        {% for name in ['À terre', 'Aveuglé', 'Brûlé', 'Charmé', 'Effrayé', 'Empoisonné', 'Entravé', 'Étourdi', 'Inconscient', 'Invisible', 'Paralysé', 'Saignement'] %}
+                            <option value="{{ name }}">
+                        {% endfor %}
+                    </datalist>
+                </div>
+
+                <div class="col-xl-4">
+                    <div class="card mb-4" data-live="fight-add">
+                        <div class="card-header">Ajouter</div>
+                        <div class="card-body">
+                            {% set missing = players|filter(p => 'ROLE_MJ' not in p.roles and not encounter.hasPlayer(p)) %}
+                            {% if missing|length %}
+                                <div class="d-flex flex-wrap gap-2 mb-3">
+                                    {% for player in missing %}
+                                        <button class="btn btn-sm btn-outline-light" data-action="/api/encounter/{{ encounter.id }}/players" data-params="{{ {player: player.id}|json_encode }}"><i class="bi bi-person-plus me-1"></i>{{ player.username }}</button>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <input id="pnj-search" class="form-control form-control-sm mb-2" placeholder="Rechercher dans le bestiaire" aria-label="Rechercher un PNJ">
+                            <ul class="bestiary">
+                                {% for pnj in pnjs %}
+                                    <li class="pnj-card">
+                                        <img class="token" alt="" src="{{ asset('uploads/' ~ (pnj.token.image ?? 'default.png')) }}" onerror="this.onerror=null;this.src='/uploads/default.png'">
+                                        <h6>{{ pnj.name }}</h6>
+                                        <small class="text-secondary text-nowrap">{{ pnj.PVM }} PV</small>
+                                        <form data-action-form action="/api/encounter/{{ encounter.id }}/pnj/{{ pnj.id }}" class="d-flex gap-1">
+                                            <input name="count" type="number" min="1" max="20" value="1" class="form-control form-control-sm" aria-label="Nombre de {{ pnj.name }}">
+                                            <button class="btn btn-sm btn-outline-light" title="Ajouter au combat"><i class="bi bi-plus-lg"></i></button>
+                                        </form>
+                                    </li>
+                                {% else %}
+                                    <li class="text-secondary small">Bestiaire vide : <a href="{{ path('app_mj_pnj_create') }}">créer un PNJ</a>.</li>
+                                {% endfor %}
+                            </ul>
                         </div>
+                    </div>
+
+                    <div class="card" data-live="fight-log">
+                        <div class="card-header">Journal</div>
+                        <ul class="card-body fight-log">
+                            {% for entry in encounter.log %}
+                                <li><time>{{ entry.at }}</time> {{ entry.text }}</li>
+                            {% endfor %}
+                        </ul>
                     </div>
                 </div>
             </div>
-            <div class="col-xl-6">
-                <div class="card mb-4">
-                    <div class="card-header">
-                        <input id="pnj-search" class="form-control" placeholder="Rechercher">
-                        
-                        PNJs
-                    </div>
-                    <div class="card-body entity-container pnj-container">
-                        <div class="row overflow-x entity-list" data-live="pnjs">
-                            {% for pnj in pnjs %}
-                                {% if not pnj.isFighting %}
-                                    {% include 'includes/_pnj-card.html.twig' with { pnj: pnj} %}
-                                {% endif %}
-                            {% endfor %}
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="row">
-            <div class="col">
-                <div class="card mb-4 timeline">
-                    <div class="card-header">
-                        <button class="next-turn btn btn-dark"><i class="bi bi-play-btn"></i></button>
-                        <button class="sort-btn btn btn-dark"><i class="bi bi-shuffle"></i></button>
-                        
-                        Timeline
-                    </div>
-                    <div class="card-body entity-container fight-container">
-                        <div class="row overflow-x entity-list" id="timeline" data-live="timeline">
-                            {% for player in players %}
-                                {% if 'ROLE_MJ' not in player.roles and player.isFighting %}
-                                    {% include 'includes/_player-card.html.twig' with { player: player} %}
-                                {% endif %}
-                            {% endfor %}
-                            {% for pnj in pnjs %}
-                                {% if pnj.isFighting %}
-                                    {% include 'includes/_pnj-card.html.twig' with { pnj: pnj} %}
-                                {% endif %}
-                            {% endfor %}
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+        {% endif %}
     </div>
 {% endblock %}

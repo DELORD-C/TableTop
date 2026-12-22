@@ -1,163 +1,115 @@
 import { post } from './api';
 import Sortable from 'sortablejs';
-document.addEventListener('turbo:load', function () {
-    startFight();
-});
 
-// Registered once: a listener per turbo:load would fire nextTurn several times per key press.
-window.addEventListener('keydown', (e) => {
-    if (e.key === ' ' && document.querySelector('.next-turn') && !e.target.closest('input, textarea, select, button, [contenteditable]')) {
-        e.preventDefault();
-        nextTurn();
+// Fight page (templates/{mj,player}/fight.html.twig). Server-rendered: every action is a POST,
+// then live.js re-renders the [data-live] regions.
+//   <button data-action="/api/..." data-params='{"k":1}' data-confirm="...">
+//   <form data-action-form action="/api/...">   (the clicked submit button's name/value is sent too)
+//   <input data-action-change="/api/..." name="value">
+
+const refresh = () => document.dispatchEvent(new Event('live:refresh'));
+
+async function run(url, data = {}) {
+    const response = await post(url, data);
+    if (!response.ok) {
+        toast("L'action a échoué (" + response.status + ')', true);
+        return;
     }
-});
-
-// Card buttons are delegated: live refresh (assets/js/live.js) replaces the cards.
-document.addEventListener('click', (e) => {
-    const toggle = e.target.closest('.fight-toggle');
-    const playBtn = e.target.closest('.fight-play');
-    if (toggle) toggleFight(toggle.closest('.entity-card'));
-    if (playBtn) play(playBtn.closest('.entity-card'));
-});
-
-// A refreshed timeline comes in server order: keep the order the MJ arranged by hand.
-// ponytail: manual order lives in the DOM only, lot 3 persists it on the encounter.
-document.addEventListener('live:replaced', (e) => {
-    if (e.target.id !== 'timeline') return;
-    const previous = [...e.detail.previous.children].map(card => card.getAttribute('type') + card.id);
-    const known = [...e.target.children].filter(card => previous.includes(card.getAttribute('type') + card.id));
-    known.sort((a, b) => previous.indexOf(a.getAttribute('type') + a.id) - previous.indexOf(b.getAttribute('type') + b.id));
-    e.target.prepend(...known);
-    initTimeline(e.target);
-});
-
-function startFight() {
-    if (document.querySelector(".next-turn")) {
-        document.querySelector(".next-turn").addEventListener("click", nextTurn);
+    const result = await response.json().catch(() => null);
+    if (typeof result === 'string') {
+        toast(result); // attack roll
     }
-
-    if (document.querySelector(".sort-btn")) {
-        document.querySelector(".sort-btn").addEventListener("click", sortTimeline);
-    }
-
-    let timeline = document.getElementById("timeline");
-    if (timeline) {
-        initTimeline(timeline);
-        sortTimeline();
-    }
+    refresh();
 }
 
-function initTimeline(timeline) {
-    if (!document.querySelector('.next-turn')) return; // players can't reorder
-    Sortable.create(timeline, {
-        group: {
-            name: 'timeline',
-            pull: true,
-            sort: true,
-            direction: 'horizontal'
-        },
-        animation: 100
+function toast(text, error = false) {
+    const el = Object.assign(document.createElement('div'), { className: 'fight-toast' + (error ? ' error' : ''), textContent: text, role: 'status' });
+    document.body.append(el);
+    setTimeout(() => el.remove(), 6000);
+}
+
+document.addEventListener('click', (e) => {
+    const button = e.target.closest('[data-action]');
+    if (!button || button.disabled) return;
+    e.preventDefault();
+    if (button.dataset.confirm && !confirm(button.dataset.confirm)) return;
+    button.disabled = true;
+    run(button.dataset.action, JSON.parse(button.dataset.params || '{}')).finally(() => { button.disabled = false; });
+});
+
+document.addEventListener('submit', (e) => {
+    const form = e.target.closest('form[data-action-form]');
+    if (!form) return;
+    e.preventDefault();
+    document.activeElement?.blur(); // live.js leaves regions alone while an input has focus
+    run(form.getAttribute('action'), new FormData(form, e.submitter));
+    form.closest('details')?.removeAttribute('open');
+});
+
+document.addEventListener('change', (e) => {
+    const input = e.target.closest('[data-action-change]');
+    if (!input) return;
+    input.blur();
+    run(input.dataset.actionChange, { [input.name]: input.value });
+});
+
+// Space = next turn for the MJ, unless typing.
+window.addEventListener('keydown', (e) => {
+    if (e.key !== ' ' || e.target.closest('input, textarea, select, button, [contenteditable]')) return;
+    const next = document.querySelector('.next-turn');
+    if (next) {
+        e.preventDefault();
+        next.click();
+    }
+});
+
+// Drag & drop of the MJ turn order, saved on drop.
+function initSortable() {
+    const list = document.querySelector('.combatants[data-encounter]');
+    if (!list) return;
+    Sortable.create(list, {
+        handle: '.handle',
+        animation: 100,
+        onEnd: () => run('/api/encounter/' + list.dataset.encounter + '/order', {
+            ids: [...list.children].map(li => li.dataset.id).join(','),
+        }),
     });
 }
 
-function toggleFight(entityCard) {
-    post('/api/switchFighting/' + entityCard.getAttribute('type') + '/' + entityCard.getAttribute('id'))
-        .then(function (response) {
-            if (response.status !== 200) {
-                console.log(response);
-            }
-            else {
-                response.json().then(function(rep) {
-                    if (rep === true) {
-                        moveToTimeline(entityCard);
-                    }
-                    else {
-                        removeFromTimeline(entityCard);
-                    }
-                })
-            }
-        });
-}
+// Player side: buzz when the turn comes to me.
+let myTurn = false;
 
-function moveToTimeline(entityCard) {
-    document.querySelector(".fight-container > .entity-list").appendChild(entityCard);
-    entityCard.querySelector(".fight-toggle i").classList.remove("bi-arrow-90deg-down");
-    entityCard.querySelector(".fight-toggle i").classList.add("bi-arrow-90deg-up");
-}
-
-function removeFromTimeline(entityCard) {
-    if (entityCard.getAttribute('type') === 'pnj') {
-        document.querySelector(".pnj-container > .entity-list").appendChild(entityCard);
+function checkTurn(alert) {
+    const mine = !!document.querySelector('[data-my-turn]');
+    if (mine && !myTurn && alert) {
+        navigator.vibrate?.([200, 100, 200]);
+        beep();
     }
-    else {
-        document.querySelector(".player-container > .entity-list").appendChild(entityCard);
-    }
-    entityCard.classList.remove("playing");
-    entityCard.querySelector(".fight-toggle i").classList.remove("bi-arrow-90deg-up");
-    entityCard.querySelector(".fight-toggle i").classList.add("bi-arrow-90deg-down");
+    myTurn = mine;
 }
 
-function play(entityCard) {
-    post('/api/switchPlaying/' + entityCard.getAttribute('type') + '/' + entityCard.getAttribute('id'))
-        .then(function (response) {
-            if (response.status !== 200) {
-                response.text().then(function (e) {
-                    console.log(e);
-                })
-            }
-            else {
-                response.json().then(function (rep) {
-                    if (rep === true) {
-                        let playing = document.querySelector(".playing");
-                        if (playing) {
-                            document.querySelector(".playing").classList.remove("playing");
-                        }
-                        entityCard.classList.add("playing");
-                    }
-                })
-            }
-        });
-}
-
-function nextTurn() {
-    if (
-        document.querySelectorAll(".fight-container > .entity-list > div")
-        && document.querySelectorAll(".fight-container > .entity-list > div").length > 0
-    ) {
-        let current = document.querySelector(".playing");
-        if (current) {
-            if (current.nextElementSibling) {
-                play(current.nextElementSibling);
-            }
-            else {
-                play(document.querySelector(".fight-container > .entity-list").firstElementChild);
-            }
-        }
-        else {
-            play(document.querySelector(".fight-container > .entity-list").firstElementChild);
-        }
+function beep() {
+    try {
+        const ctx = new AudioContext();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.2, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.6);
+    } catch (e) {
+        // audio blocked until the first user interaction: vibration and banner still work
     }
 }
 
-function sortTimeline() {
-    let entities = document.querySelectorAll(".fight-container > .entity-list > div");
-    for (let entity of entities) {
-        while (
-            entity.previousElementSibling && (
-                +entity.dataset.speed > +entity.previousElementSibling.dataset.speed ||
-                (
-                    entity.getAttribute('type') === entity.previousElementSibling.getAttribute('type') &&
-                    +entity.dataset.speed === +entity.previousElementSibling.dataset.speed &&
-                    parseInt(entity.getAttribute('id')) < parseInt(entity.previousElementSibling.getAttribute('id'))
-                ) ||
-                (
-                    +entity.dataset.speed === +entity.previousElementSibling.dataset.speed &&
-                    entity.getAttribute('type') === 'player' &&
-                    entity.previousElementSibling.getAttribute('type') === 'pnj'
-                )
-            )
-        ) {
-            entity.after(entity.previousElementSibling);
-        }
-    }
-}
+document.addEventListener('turbo:load', () => {
+    initSortable();
+    checkTurn(false);
+});
+
+document.addEventListener('live:replaced', (e) => {
+    if (e.target.dataset.live === 'fight-order') initSortable();
+    if (e.target.dataset.live === 'fight-turn') checkTurn(true);
+});

@@ -19,6 +19,7 @@ require('./js/map');
 require('./js/sound');
 require('./js/pwa');
 require('./js/live');
+require('./js/push');
 
 // Start the Stimulus application
 import './bootstrap';

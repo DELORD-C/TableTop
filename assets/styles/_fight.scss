@@ -1,0 +1,301 @@
+// Fight pages (templates/mj/fight.html.twig, templates/player/fight.html.twig)
+
+.fight {
+  h2 {
+    font-size: 1.3rem;
+    margin: 0 .5rem 0 0;
+    display: inline;
+  }
+}
+
+.fight-start {
+  max-width: 560px;
+}
+
+.fight-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.combatants {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.combatant {
+  display: grid;
+  grid-template-columns: auto auto 44px minmax(0, 1fr) minmax(170px, 220px) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: $dark3;
+  border: 1px solid $dark1;
+  border-left: 4px solid transparent;
+  border-radius: 6px;
+
+  &.current {
+    border-color: #FFA52B;
+    border-left-color: #FFA52B;
+    box-shadow: 0 0 8px rgba(255, 165, 43, .35);
+  }
+
+  &.mine {
+    background: $dark2;
+  }
+
+  &.defeated {
+    opacity: .45;
+
+    .name {
+      text-decoration: line-through;
+    }
+  }
+
+  &.is-hidden {
+    border-style: dashed;
+  }
+
+  .handle {
+    cursor: grab;
+    color: rgba(255, 255, 255, .4);
+    font-size: 1.2rem;
+  }
+
+  .initiative {
+    width: 64px;
+    text-align: center;
+    padding: 2px 4px;
+  }
+
+  .token {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+  }
+
+  .name {
+    font-weight: 600;
+
+    small {
+      font-weight: normal;
+      margin-left: 4px;
+    }
+  }
+
+  .conditions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-top: 2px;
+
+    .badge {
+      font-weight: normal;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-close {
+      width: .5em;
+      height: .5em;
+      padding: 0;
+    }
+  }
+
+  .add-condition {
+    summary {
+      cursor: pointer;
+      list-style: none;
+      opacity: .6;
+    }
+
+    form {
+      display: flex;
+      gap: 4px;
+      margin-top: 4px;
+
+      input[name=rounds] {
+        width: 70px;
+      }
+    }
+  }
+
+  .hp {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 8px;
+    align-items: center;
+  }
+
+  .hp-bar {
+    grid-column: 1 / -1;
+  }
+
+  .hp-form {
+    display: flex;
+    gap: 2px;
+
+    input {
+      width: 56px;
+      text-align: center;
+    }
+  }
+
+  .hp-value {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .actions {
+    display: flex;
+    gap: 4px;
+  }
+}
+
+.hp-bar {
+  height: 8px;
+  background: $dark5;
+  border-radius: 4px;
+  overflow: hidden;
+
+  > div {
+    height: 100%;
+    transition: width .3s;
+
+    &.ok { background: #2fb36b; }
+    &.low { background: #e0a400; }
+    &.out { background: #dc3545; }
+  }
+}
+
+.health-state {
+  font-size: .85rem;
+  padding: 2px 8px;
+  border-radius: 10px;
+  border: 1px solid currentColor;
+
+  &.ok { color: #2fb36b; }
+  &.hurt { color: #d8c34a; }
+  &.low { color: #e07a00; }
+  &.out { color: #dc3545; }
+}
+
+// Player list: no edit columns
+.fight .combatants:not([data-encounter]) .combatant {
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+
+  .hp {
+    min-width: 110px;
+  }
+}
+
+.bestiary {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 340px;
+  overflow-y: auto;
+
+  li {
+    display: grid;
+    grid-template-columns: 32px 1fr auto auto;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    border-bottom: 1px solid $dark2;
+
+    &.hidden {
+      display: none;
+    }
+  }
+
+  h6 {
+    margin: 0;
+    font-size: .9rem;
+  }
+
+  .token {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+  }
+
+  input {
+    width: 52px;
+  }
+}
+
+.fight-log {
+  list-style: none;
+  padding: 10px 14px;
+  margin: 0;
+  max-height: 320px;
+  overflow-y: auto;
+  font-size: .85rem;
+
+  time {
+    color: rgba(255, 255, 255, .45);
+    margin-right: 6px;
+  }
+}
+
+.turn-banner {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 14px 18px;
+  margin-bottom: 1rem;
+  border-radius: 8px;
+  background: #3a2a0c;
+  border: 2px solid #FFA52B;
+  font-size: 1.25rem;
+  animation: turn-pulse 1.6s ease-in-out 3;
+}
+
+@keyframes turn-pulse {
+  50% { box-shadow: 0 0 18px 4px rgba(255, 165, 43, .55); }
+}
+
+.my-stats .stat-controls {
+  border: 1px solid $dark1;
+}
+
+.fight-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 70px;
+  z-index: 1100;
+  max-width: 420px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: $dark1;
+  border-left: 4px solid #FFA52B;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .5);
+
+  &.error {
+    border-left-color: #dc3545;
+  }
+}
+
+@media (max-width: 768px) {
+  .combatant {
+    grid-template-columns: auto 44px minmax(0, 1fr) auto;
+
+    .initiative { grid-row: 1; grid-column: 1; }
+    .handle { display: none; }
+    .hp, .actions { grid-column: 1 / -1; }
+  }
+}

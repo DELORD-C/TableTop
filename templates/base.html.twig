@@ -9,7 +9,10 @@
         <link rel="shortcut icon" href="{{ asset('pwa/favicon.ico') }}" />
         <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('pwa/apple-touch-icon.png') }}" />
         <meta name="apple-mobile-web-app-title" content="TableTop" />
-        {% if app.user %}<meta name="csrf-token" content="{{ csrf_token('api') }}">{% endif %}
+        {% if app.user %}
+            <meta name="csrf-token" content="{{ csrf_token('api') }}">
+            <meta name="vapid-key" content="{{ vapid_public_key }}">
+        {% endif %}
         <link rel="manifest" href="{{ asset('manifest.json') }}" />
         {% block stylesheets %}
             {{ encore_entry_link_tags('app') }}

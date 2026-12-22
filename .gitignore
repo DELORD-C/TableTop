@@ -26,6 +26,7 @@
 /public/assets/
 /public/pwa/
 /public/manifest.json
+/public/sw.js
 npm-debug.log
 yarn-error.log
 ###< symfony/webpack-encore-bundle ###

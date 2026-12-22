@@ -43,7 +43,7 @@ Encore
     .copyFiles({
         from: './assets',
         to: '../[name].[ext]',
-        pattern: /manifest\.json/
+        pattern: /(^|\/)(manifest\.json|sw\.js)$/, includeSubdirectories: false
     })
 ;
 

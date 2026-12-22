@@ -11,7 +11,6 @@ use App\Entity\PNJ;
 use App\Form\PinType;
 use App\Repository\MusicRepository;
 use App\Security\GameVoter;
-use App\Service\FightSetter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -75,21 +74,6 @@ class ApiController extends AbstractController
         $em->flush();
 
         return $this->json($value);
-    }
-
-    #[Route('/switchPlaying/{type}/{id}', requirements: ['type' => 'player|pnj'], methods: ['POST'])]
-    #[IsGranted('ROLE_MJ')]
-    public function switchPlaying(string $type, int $id, FightSetter $fightSetter, EntityManagerInterface $em): JsonResponse
-    {
-        $fightSetter->setPlaying($this->combatant($em, $type, $id));
-        return $this->json(true);
-    }
-
-    #[Route('/switchFighting/{type}/{id}', requirements: ['type' => 'player|pnj'], methods: ['POST'])]
-    #[IsGranted('ROLE_MJ')]
-    public function switchFighting(string $type, int $id, FightSetter $fightSetter, EntityManagerInterface $em): JsonResponse
-    {
-        return $this->json($fightSetter->toggleFighting($this->combatant($em, $type, $id)));
     }
 
     #[Route('/category/create', methods: ['POST'])]
@@ -230,13 +214,6 @@ class ApiController extends AbstractController
     private function game(): Game
     {
         return $this->getUser()->getGame();
-    }
-
-    private function combatant(EntityManagerInterface $em, string $type, int $id): Player|PNJ
-    {
-        $entity = $em->find('pnj' === $type ? PNJ::class : Player::class, $id) ?? throw $this->createNotFoundException();
-        $this->denyAccessUnlessGranted(GameVoter::EDIT, $entity);
-        return $entity;
     }
 
     private function text(Request $request, string $key): string

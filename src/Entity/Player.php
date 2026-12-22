@@ -103,12 +103,6 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     #[ORM\ManyToOne]
     private ?Token $token = null;
 
-    #[ORM\Column]
-    private ?bool $isFighting = null;
-
-    #[ORM\Column]
-    private ?bool $isPlaying = null;
-
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $spec = null;
 
@@ -119,8 +113,6 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     private ?string $temp = null;
 
     public function __construct() {
-        $this->isPlaying = 0;
-        $this->isFighting = 0;
         PlayerClass::setDefaultStats($this);
     }
 
@@ -470,30 +462,6 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     public function setToken(?Token $token): self
     {
         $this->token = $token;
-
-        return $this;
-    }
-
-    public function isIsFighting(): ?bool
-    {
-        return $this->isFighting;
-    }
-
-    public function setIsFighting(bool $isFighting): self
-    {
-        $this->isFighting = $isFighting;
-
-        return $this;
-    }
-
-    public function isIsPlaying(): ?bool
-    {
-        return $this->isPlaying;
-    }
-
-    public function setIsPlaying(bool $isPlaying): self
-    {
-        $this->isPlaying = $isPlaying;
 
         return $this;
     }

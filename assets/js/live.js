@@ -2,12 +2,18 @@
 // On change, regions marked [data-live="name"] are replaced by the fresh server render of the current page,
 // and a "game:changed" event lets other scripts refresh what they own (forms, gold...).
 // A region is left alone while the user is typing in it or a change is pending in it ([data-pending]).
+// If the page structure changed (a region appears or disappears, e.g. a fight starts), the whole page is reloaded.
 const INTERVAL = 2000;
 let version = null;
 let busy = false;
+let again = false;
 
 async function poll() {
-    if (busy || document.hidden || !document.querySelector('meta[name="csrf-token"]')) return;
+    if (busy) {
+        again = true;
+        return;
+    }
+    if (document.hidden || !document.querySelector('meta[name="csrf-token"]')) return;
     busy = true;
     try {
         const response = await fetch('/api/version', { headers: { Accept: 'application/json' } });
@@ -22,6 +28,10 @@ async function poll() {
         // offline or server restarting: next tick will retry
     } finally {
         busy = false;
+        if (again) {
+            again = false;
+            poll();
+        }
     }
 }
 
@@ -33,9 +43,16 @@ async function refreshRegions() {
     if (!html) return;
     const fresh = new DOMParser().parseFromString(html, 'text/html');
 
+    const names = (root) => [...root.querySelectorAll('[data-live]')].map(el => el.dataset.live).join();
+    if (names(fresh) !== names(document)) {
+        Turbo.visit(location.href, { action: 'replace' });
+        return;
+    }
+
     for (const region of regions) {
         const next = fresh.querySelector(`[data-live="${region.dataset.live}"]`);
-        if (!next || region.contains(document.activeElement) || region.querySelector('[data-pending]')) continue;
+        const editing = document.activeElement?.matches('input, textarea, select') && region.contains(document.activeElement);
+        if (!next || editing || region.querySelector('[data-pending], details[open]')) continue;
         if (next.innerHTML !== region.innerHTML) {
             region.replaceWith(next);
             next.dispatchEvent(new CustomEvent('live:replaced', { bubbles: true, detail: { previous: region } }));
@@ -44,6 +61,8 @@ async function refreshRegions() {
 }
 
 setInterval(poll, INTERVAL);
+// After an action of ours: refresh right away instead of waiting for the next tick.
+document.addEventListener('live:refresh', poll);
 document.addEventListener('visibilitychange', poll);
 // A page navigation must not compare against the version seen on the previous page.
 document.addEventListener('turbo:load', () => { version = null; poll(); });

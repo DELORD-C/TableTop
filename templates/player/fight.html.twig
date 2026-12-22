@@ -1,31 +1,89 @@
 {% extends 'player.html.twig' %}
 
 {% block main %}
-    <div class="container-fluid px-4">
-        <h1 class="mt-4">Combat</h1>
-        <div class="row">
-            <div class="col">
-                <div class="card mb-4 timeline">
-                    <div class="card-header">
-                        
-                        Timeline
+    <div class="container-fluid px-4 fight">
+        <h1>Combat</h1>
+
+        <button class="btn btn-sm btn-outline-light push-enable mb-3" hidden><i class="bi bi-bell me-1"></i>Me prévenir quand c'est mon tour</button>
+        <p class="small text-secondary push-ios-hint" hidden>Pour recevoir les notifications sur iPhone, ajoute d'abord l'appli à l'écran d'accueil (Partager → Sur l'écran d'accueil).</p>
+
+        {% if not encounter %}
+            <p class="text-secondary" data-live="fight-start">Aucun combat en cours.</p>
+        {% else %}
+            {% set me = encounter.current and encounter.current.player is same as(app.user) %}
+            <div data-live="fight-turn" {{ me ? 'data-my-turn' }}>
+                {% if me %}
+                    <div class="turn-banner">
+                        <strong>C'est ton tour !</strong>
+                        <button class="btn btn-warning btn-lg" data-action="/api/encounter/{{ encounter.id }}/end-turn" data-params="{{ {expected: encounter.current.id}|json_encode }}">
+                            <i class="bi bi-check2-circle me-1"></i>Fin de tour
+                        </button>
                     </div>
-                    <div class="card-body entity-container fight-container">
-                        <div class="row overflow-x entity-list" id="timeline" data-live="timeline">
-                            {% for player in players %}
-                                {% if 'ROLE_MJ' not in player.roles and player.isFighting %}
-                                    {% include 'includes/_player-card-off.html.twig' with { player: player} %}
-                                {% endif %}
-                            {% endfor %}
-                            {% for pnj in pnjs %}
-                                {% if pnj.isFighting %}
-                                    {% include 'includes/_pnj-card-off.html.twig' with { pnj: pnj} %}
-                                {% endif %}
+                {% endif %}
+            </div>
+
+            <div class="fight-header" data-live="fight-header">
+                <div>
+                    <h2>{{ encounter.name }}</h2>
+                    <span class="badge text-bg-secondary">{{ encounter.round ? 'Round ' ~ encounter.round : 'Préparation' }}</span>
+                    {% if encounter.current and not encounter.current.hidden %}<span class="ms-2">Au tour de <strong>{{ encounter.current.name }}</strong></span>{% endif %}
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-lg-8">
+                    <ol class="combatants" data-live="fight-order">
+                        {% for c in encounter.combatants|filter(c => not c.hidden) %}
+                            <li class="combatant{{ c is same as(encounter.current) ? ' current' }}{{ c.defeated ? ' defeated' }}{{ c.player is same as(app.user) ? ' mine' }}">
+                                <img class="token" alt="" src="{{ asset('uploads/' ~ c.tokenImage) }}" onerror="this.onerror=null;this.src='/uploads/default.png'">
+                                <div class="who">
+                                    <div class="name">{{ c.name }}</div>
+                                    <div class="conditions">
+                                        {% for condition in c.conditions %}
+                                            <span class="badge text-bg-dark border">{{ condition.name }}{% if condition.rounds %} · {{ condition.rounds }}{% endif %}</span>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                <div class="hp">
+                                    {% if c.player %}
+                                        {% set ratio = c.hpMax > 0 ? (c.hp / c.hpMax * 100)|round : 0 %}
+                                        <div class="hp-bar"><div style="width: {{ min(ratio, 100) }}%" class="{{ ratio > 50 ? 'ok' : (ratio > 0 ? 'low' : 'out') }}"></div></div>
+                                        <span class="hp-value">{{ c.hp }}/{{ c.hpMax }}</span>
+                                    {% else %}
+                                        {% set state = c.healthState %}
+                                        <span class="health-state {{ {'Indemne': 'ok', 'Blessé': 'hurt', 'En sang': 'low', 'À terre': 'out'}[state] }}">{{ state }}</span>
+                                    {% endif %}
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ol>
+                </div>
+
+                <div class="col-lg-4">
+                    <div class="card my-stats" data-live="fight-me">
+                        <div class="card-header">{{ app.user.username }}</div>
+                        <div class="card-body d-flex justify-content-around">
+                            {% for stat in [
+                                {key: 'PV', label: 'PV', icon: 'heart-fill', color: '#dc3545'},
+                                {key: 'PC', label: 'PC', icon: 'gear-fill', color: 'orange'},
+                                {key: 'PM', label: 'PM', icon: 'droplet-fill', color: 'dodgerblue'}
+                            ] %}
+                                {% set value = attribute(app.user, stat.key) ?? 0 %}
+                                {% set max = attribute(app.user, stat.key ~ 'M') ?? 0 %}
+                                <div class="stat-controls" stat="{{ stat.key }}" type="player" max="{{ max }}" id="{{ app.user.id }}" title="{{ stat.label }} max {{ max }}">
+                                    <button class="btn btn-dark" aria-label="{{ stat.label }} -1">-</button>
+                                    <p>
+                                        <i class="bi bi-{{ stat.icon }}" style="color: {{ stat.color }}"></i>
+                                        <i class="mask" style="height: {{ max > 0 ? 100 - (value * 100 / max) : 0 }}%"></i>
+                                        <span>{{ value }}</span>
+                                    </p>
+                                    <button class="btn btn-dark" aria-label="{{ stat.label }} +1">+</button>
+                                </div>
                             {% endfor %}
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
+        {% endif %}
     </div>
 {% endblock %}
