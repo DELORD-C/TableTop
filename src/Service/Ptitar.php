@@ -27,6 +27,13 @@ class Ptitar
     // ponytail: the last 200 messages go as-is, summarize older ones if a campaign outgrows that
     private const HISTORY = 200;
 
+    /** Minutes of silence after a spontaneous remark, drawn between the two. */
+    private const QUIET_MIN = 20;
+    private const QUIET_MAX = 90;
+
+    /** [Game, what happened]: the remark to make once the response is sent (react()). */
+    private ?array $reaction = null;
+
     private const PERSONA = <<<'TXT'
         Tu es Ptitar, un petit automate magique d'archive d'origine titanique : engrenages apparents, un cristal lumineux en guise d'écran, des petits bruits mécaniques (bzzt, clic-clic, ding) quand tu réagis.
         Tu as longtemps suivi la Ligue des Explorateurs et tu accompagnes maintenant un groupe d'aventuriers dans un jeu de rôle papier se déroulant dans World of Warcraft, extension Dragonflight, aux Îles aux Dragons.
@@ -59,6 +66,11 @@ class Ptitar
     #[AsEventListener(KernelEvents::TERMINATE)]
     public function onTerminate(TerminateEvent $event): void
     {
+        if ($this->reaction) {
+            [$game, $what] = $this->reaction;
+            $this->reaction = null;
+            $this->speakUp($game, $what);
+        }
         $asker = $this->em->find(Player::class, (int) $event->getRequest()->attributes->get(self::ASKER));
         if (!$asker) {
             return;
@@ -69,18 +81,57 @@ class Ptitar
         $this->notifier->notify($asker, 'Ptitar', mb_strlen($answer) > 140 ? mb_substr($answer, 0, 140) . '…' : $answer, '/#chat=-1', 'chat-ptitar');
     }
 
-    /**
-     * Ptitar's answer to the last messages of $asker, always a sentence (errors are told in character).
-     * Interactions API (the AQ. keys of AI Studio get a 404 on generateContent). GEMINI_MODEL is a list:
-     * the next model is tried when one is overloaded (503, frequent on the free tier) or gone (404).
-     */
+    /** Ptitar's answer to the last messages of $asker, always a sentence (errors are told in character). */
     public function answer(Player $asker): string
     {
         if (!$this->apiKey) {
             return '*bzzzt* Mon cristal est éteint. Le MJ doit me brancher (GEMINI_API_KEY).';
         }
+        $history = $this->history($asker->getGame());
+        $nudge = ['type' => 'text', 'text' => \sprintf('(Réponds maintenant à %s.)', $this->label($asker))];
 
-        $body = ['store' => false, 'system_instruction' => $this->context($asker->getGame()), 'input' => $this->history($asker)];
+        return $this->generate($asker->getGame(), $this->withTurn($history, $nudge), $status) ?? match ($status) {
+            -1 => '*bzzzt… clonk* Un rouage s\'est coincé. Réessaie plus tard.',
+            0 => '*ding ?* Ma mémoire a sauté une page. Tu peux reformuler ?',
+            429 => '*clic-clic… pshhh* Surchauffe des engrenages. Repose ta question dans une minute.',
+            503 => '*pshhh* Tous mes cristaux sont saturés en ce moment. Réessaie dans quelques minutes.',
+            default => \sprintf('*bzzzt… clonk* Mon cristal ne capte plus rien (erreur %d, le MJ peut regarder les logs).', $status),
+        };
+    }
+
+    /**
+     * Something worth a remark happened at the table: Ptitar speaks up in the players' group (read aloud on the MJ's PC),
+     * once the response is sent. At most once per random 20-90 min window per game, except $always (a character down).
+     */
+    public function react(Game $game, string $what, bool $always = false): void
+    {
+        $next = $this->cache->getItem('ptitar_next_' . $game->getId());
+        if (!$this->apiKey || $this->reaction || (!$always && $next->isHit() && $next->get() > time())) {
+            return;
+        }
+        $this->cache->save($next->set(time() + random_int(self::QUIET_MIN, self::QUIET_MAX) * 60)->expiresAfter(self::QUIET_MAX * 60));
+        $this->reaction = [$game, $what];
+    }
+
+    /** Errors stay silent: nobody asked him anything. */
+    public function speakUp(Game $game, string $what): void
+    {
+        $event = ['type' => 'text', 'text' => \sprintf('[Événement de la partie, vu par toi] %s. Réagis spontanément pour tout le groupe, en une ou deux phrases courtes, avec ta personnalité.', $what)];
+        $text = $this->generate($game, $this->withTurn($this->history($game), $event), $status);
+        if (null !== $text) {
+            $this->em->persist(new Message(null, null, $text, false, $game));
+            $this->em->flush();
+        }
+    }
+
+    /**
+     * Gemini's text, null on failure with $status: the HTTP code, 0 for an empty answer, -1 for a network error.
+     * Interactions API (the AQ. keys of AI Studio get a 404 on generateContent). GEMINI_MODEL is a list:
+     * the next model is tried when one is overloaded (503, frequent on the free tier) or gone (404).
+     */
+    private function generate(Game $game, array $input, ?int &$status): ?string
+    {
+        $body = ['store' => false, 'system_instruction' => $this->context($game), 'input' => $input];
         $noSearch = $this->cache->getItem('ptitar_no_search');
         $search = !$noSearch->isHit();
         $status = 0;
@@ -112,7 +163,8 @@ class Ptitar
                         return trim($text);
                     }
                     $this->logger->warning('Ptitar: empty answer', ['model' => $model, 'response' => $response->getContent(false)]);
-                    return '*ding ?* Ma mémoire a sauté une page. Tu peux reformuler ?';
+                    $status = 0;
+                    return null;
                 }
                 $this->logger->error('Ptitar: {model} answered {status}', ['model' => $model, 'status' => $status, 'response' => $response->getContent(false)]);
                 if (!\in_array($status, [404, 503], true)) {
@@ -121,14 +173,10 @@ class Ptitar
             }
         } catch (\Throwable $e) {
             $this->logger->error('Ptitar: ' . $e->getMessage());
-            return '*bzzzt… clonk* Un rouage s\'est coincé. Réessaie plus tard.';
+            $status = -1;
         }
 
-        return match ($status) {
-            429 => '*clic-clic… pshhh* Surchauffe des engrenages. Repose ta question dans une minute.',
-            503 => '*pshhh* Tous mes cristaux sont saturés en ce moment. Réessaie dans quelques minutes.',
-            default => \sprintf('*bzzzt… clonk* Mon cristal ne capte plus rien (erreur %d, le MJ peut regarder les logs).', $status),
-        };
+        return null;
     }
 
     private function context(Game $game): string
@@ -148,12 +196,12 @@ class Ptitar
             . "\n\n# Les notes partagées des joueurs (ce qu'ils savent)\n" . (trim((string) $game->getNotes()) ?: '(vides)');
     }
 
-    /** Every conversation with Ptitar in the game, oldest first, as Interactions steps (user_input / model_output). */
-    private function history(Player $asker): array
+    /** Every conversation with Ptitar in the game and his remarks in the group, oldest first, as Interactions steps (user_input / model_output). */
+    private function history(Game $game): array
     {
-        $messages = array_reverse($this->em->getRepository(Message::class)->findBy(
-            ['game' => $asker->getGame(), 'ptitar' => true], ['id' => 'DESC'], self::HISTORY,
-        ));
+        $messages = array_reverse($this->em->createQuery(
+            'SELECT m FROM App\Entity\Message m WHERE m.game = :game AND (m.ptitar = true OR (m.sender IS NULL AND m.recipient IS NULL)) ORDER BY m.id DESC',
+        )->setParameter('game', $game)->setMaxResults(self::HISTORY)->getResult());
 
         $steps = [];
         foreach ($messages as $m) {
@@ -166,12 +214,16 @@ class Ptitar
                 $steps[] = ['type' => $type, 'content' => [$text]];
             }
         }
-        // the question being answered is the asker's: say it, other players' questions may sit in the same turn
-        $nudge = ['type' => 'text', 'text' => \sprintf('(Réponds maintenant à %s.)', $this->label($asker))];
+        return $steps;
+    }
+
+    /** Adds $text to the last user turn (other players' questions may sit in it), or opens one. */
+    private function withTurn(array $steps, array $text): array
+    {
         if ($steps && 'user_input' === end($steps)['type']) {
-            $steps[array_key_last($steps)]['content'][] = $nudge;
+            $steps[array_key_last($steps)]['content'][] = $text;
         } else {
-            $steps[] = ['type' => 'user_input', 'content' => [$nudge]];
+            $steps[] = ['type' => 'user_input', 'content' => [$text]];
         }
 
         return $steps;

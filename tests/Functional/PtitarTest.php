@@ -67,4 +67,53 @@ class PtitarTest extends TableTestCase
         $this->post('/api/notes/ptitar', ['text' => 'Révélation autorisée : ...'], $this->as($this->mj));
         self::assertSame('Révélation autorisée : ...', $this->reload($this->game)->getPtitarMemory());
     }
+
+    /** A remark goes to the players' group (from Ptitar), the MJ gets it to read aloud; a failed call stays silent. */
+    public function testRemarkInTheGroup(): void
+    {
+        $sent = [];
+        $replies = [new JsonMockResponse([], ['http_code' => 500]), new JsonMockResponse(['steps' => [['type' => 'model_output', 'content' => [['type' => 'text', 'text' => 'Ding ! Quel butin !']]]]])];
+        $http = new MockHttpClient(function ($method, $url, $options) use (&$sent, &$replies) {
+            $sent[] = json_decode($options['body'], true);
+            return array_shift($replies);
+        });
+        $ptitar = new Ptitar($this->em, $http, new NullLogger(), static::getContainer()->get(\App\Service\PushNotifier::class), new \Symfony\Component\Cache\Adapter\ArrayAdapter(), 'key', 'first');
+
+        $ptitar->speakUp($this->game, 'Le groupe vient de trouver un butin très rare : Épée');
+        self::assertSame(0, $this->em->getRepository(Message::class)->count([]));
+        $ptitar->speakUp($this->game, 'Le groupe vient de trouver un butin très rare : Épée');
+        self::assertStringContainsString('Épée', json_encode(end($sent)['input'], \JSON_UNESCAPED_UNICODE));
+
+        $this->as($this->alice);
+        $this->client->request('GET', '/api/chat');
+        $data = json_decode($this->client->getResponse()->getContent(), true);
+        self::assertSame([[-1, 0, 'Ding ! Quel butin !']], array_map(fn ($m) => [$m['from'], $m['to'], $m['body']], $data['messages']));
+        self::assertArrayNotHasKey('say', $data);
+
+        $this->as($this->mj);
+        $this->client->request('GET', '/api/chat');
+        $data = json_decode($this->client->getResponse()->getContent(), true);
+        self::assertSame([], $data['messages']);
+        self::assertSame(['Ding ! Quel butin !'], array_column($data['say'], 'body'));
+    }
+
+    /** One remark per quiet window, a character down always gets one. */
+    public function testRemarkCooldown(): void
+    {
+        $calls = 0;
+        $http = new MockHttpClient(function () use (&$calls) {
+            ++$calls;
+            return new JsonMockResponse(['steps' => [['type' => 'model_output', 'content' => [['type' => 'text', 'text' => 'Bzzt']]]]]);
+        });
+        $cache = new \Symfony\Component\Cache\Adapter\ArrayAdapter();
+        $make = fn () => new Ptitar($this->em, $http, new NullLogger(), static::getContainer()->get(\App\Service\PushNotifier::class), $cache, 'key', 'first');
+        $terminate = fn (Ptitar $p) => $p->onTerminate(new \Symfony\Component\HttpKernel\Event\TerminateEvent(static::$kernel, new \Symfony\Component\HttpFoundation\Request(), new \Symfony\Component\HttpFoundation\Response()));
+
+        foreach ([['Gros dégâts', false, 1], ['Critique', false, 1], ['Alice à 0 PV', true, 2]] as [$what, $always, $expected]) {
+            $p = $make(); // one service per request
+            $p->react($this->game, $what, $always);
+            $terminate($p);
+            self::assertSame($expected, $calls, $what);
+        }
+    }
 }

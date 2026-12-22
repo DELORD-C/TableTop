@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Player;
 use App\Entity\Roll;
 use App\Service\DiceRoller;
+use App\Service\Ptitar;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -19,7 +20,7 @@ class RollController extends AbstractController
     /** Rolls server side (the result is authoritative), saves it for the table history (templates/includes/_rolls.html.twig). */
     #[Route('/api/roll', methods: ['POST'])]
     #[IsCsrfTokenValid('api', tokenKey: 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
-    public function roll(Request $request, DiceRoller $roller, EntityManagerInterface $em): JsonResponse
+    public function roll(Request $request, DiceRoller $roller, EntityManagerInterface $em, Ptitar $ptitar): JsonResponse
     {
         /** @var Player $player */
         $player = $this->getUser();
@@ -51,6 +52,14 @@ class RollController extends AbstractController
         );
         $em->persist($roll);
         $em->flush();
+
+        // a player's natural 01 / 100 on a d100: Ptitar may comment
+        $group = $result['groups'][0] ?? null;
+        if (!$this->isGranted('ROLE_MJ') && 1 === \count($result['groups']) && 100 === $group['faces'] && 1 === \count($group['values'])
+            && \in_array($group['values'][0], [1, 100], true)) {
+            $ptitar->react($player->getGame(), \sprintf('%s vient de faire un %s au d100%s', $player->getName() ?: $player->getUsername(),
+                1 === $group['values'][0] ? '01, une réussite critique' : '100, un échec critique', $label ? " (jet : $label)" : ''));
+        }
 
         return $this->json($roll->toArray());
     }

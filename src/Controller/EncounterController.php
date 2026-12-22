@@ -9,6 +9,7 @@ use App\Entity\PushSubscription;
 use App\Repository\EncounterRepository;
 use App\Security\GameVoter;
 use App\Service\EncounterManager;
+use App\Service\Ptitar;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -30,6 +31,7 @@ class EncounterController extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly EncounterManager $manager,
+        private readonly Ptitar $ptitar,
     ) {}
 
     #[Route('/encounter/start', methods: ['POST'])]
@@ -152,7 +154,25 @@ class EncounterController extends AbstractController
         if ($delta && $this->isGranted('ROLE_MJ')) {
             $combatant->getEncounter()->logHp($combatant, $delta);
         }
+        $this->react($combatant, $before, $hp);
         return $this->done($hp);
+    }
+
+    /** Ptitar speaks up on a character down (always), a big hit on a character, or the last visible enemy down. */
+    private function react(Combatant $combatant, int $before, int $hp): void
+    {
+        $game = $combatant->getEncounter()->getGame();
+        $name = $combatant->getName();
+        if ($combatant->getPlayer()) {
+            if ($hp <= 0 && $before > 0) {
+                $this->ptitar->react($game, "$name vient de tomber à 0 PV, au sol, peut-être mort", true);
+            } elseif ($before - $hp >= $combatant->getHpMax() / 2 && $combatant->getHpMax() > 0) {
+                $this->ptitar->react($game, \sprintf('%s vient de perdre %d PV d\'un coup (il lui en reste %d sur %d)', $name, $before - $hp, $hp, $combatant->getHpMax()));
+            }
+        } elseif ($hp <= 0 && $before > 0 && !$combatant->isHidden()
+            && !$combatant->getEncounter()->getCombatants()->exists(fn ($i, Combatant $c) => !$c->getPlayer() && !$c->isHidden() && !$c->isDefeated())) {
+            $this->ptitar->react($game, "Le dernier ennemi, $name, vient d'être éliminé : le combat est gagné");
+        }
     }
 
     #[Route('/combatant/{combatant}/initiative', methods: ['POST'])]

@@ -7,6 +7,7 @@ import { post } from './api';
 const POLL = 2000;
 const GROUP_GAP = 5 * 60 * 1000; // same sender within 5 min: one bubble group
 const PTITAR = -1;
+const SAY_MAX_AGE = 2 * 60 * 1000; // a remark of Ptitar seen later than that (tab asleep, page opened late) is not read aloud
 
 let s = null; // state of the logged-in player, reset when the panel belongs to someone else
 
@@ -39,7 +40,8 @@ function unread(channel) {
 }
 
 async function poll() {
-    if (!s || s.busy || (document.hidden && s.loaded)) return;
+    // the MJ keeps polling in the background: Ptitar's remarks are read aloud on that PC
+    if (!s || s.busy || (document.hidden && s.loaded && !s.mj)) return;
     s.busy = true;
     try {
         const response = await fetch('/api/chat?after=' + s.after, { headers: { Accept: 'application/json' } });
@@ -65,6 +67,11 @@ async function poll() {
         s.online = data.online;
         if (s.loaded) fresh.filter((m) => m.from !== s.me).forEach(notify);
         if (s.loaded && s.open === PTITAR && visible()) fresh.filter((m) => m.from === PTITAR).forEach((m) => speak(m.body));
+        s.mj = 'say' in data;
+        for (const m of data.say ?? []) {
+            s.after = Math.max(s.after, m.id);
+            if (s.loaded && Date.now() - new Date(m.at) < SAY_MAX_AGE) speak(m.body, true);
+        }
         s.loaded = true;
         if (changed) render();
     } catch (e) {
@@ -288,12 +295,14 @@ function voiceUi() {
     toggle.querySelector('i').className = voiceOn ? 'bi bi-volume-up-fill' : 'bi bi-volume-mute-fill';
     if (!ptitar) {
         listening?.abort();
-        synth?.cancel();
+        if (!remark) synth?.cancel();
     }
 }
 
-// light robot: macOS "Rocko" when there, otherwise the OS French voice with a low pitch, a bit slow
-function speak(text) {
+// light robot: macOS "Rocko" when there, otherwise the OS French voice with a low pitch, a bit slow.
+// aloud: a remark of Ptitar to the table (MJ's PC), the music is lowered meanwhile (sound.js) and leaving the channel doesn't cut it
+let remark = false;
+function speak(text, aloud = false) {
     if (!voiceOn || !synth) return;
     const u = new SpeechSynthesisUtterance(text.replace(/https?:\/\/\S+/g, '').replace(/[*_#`>]/g, ''));
     u.lang = 'fr-FR';
@@ -302,6 +311,15 @@ function speak(text) {
     u.voice = rocko ?? voices.find((v) => v.lang === 'fr-FR') ?? voices[0] ?? null;
     u.pitch = rocko ? 1 : 0.6; // Rocko is already robotic
     u.rate = 0.95;
+    const duck = (on) => {
+        if (on === remark) return;
+        remark = on;
+        document.dispatchEvent(new CustomEvent('ptitar:speaking', { detail: on }));
+    };
+    if (aloud) {
+        u.onstart = () => duck(true);
+        u.onend = u.onerror = () => duck(false);
+    }
     synth.cancel();
     synth.speak(u);
 }

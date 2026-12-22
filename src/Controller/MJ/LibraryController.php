@@ -8,6 +8,7 @@ use App\Form\LibraryEntryType;
 use App\Repository\DrawRepository;
 use App\Repository\LibraryEntryRepository;
 use App\Service\Draws;
+use App\Service\Ptitar;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -31,6 +32,7 @@ class LibraryController extends AbstractController
         private readonly LibraryEntryRepository $entries,
         private readonly Draws $draws,
         private readonly EntityManagerInterface $em,
+        private readonly Ptitar $ptitar,
     ) {}
 
     /** ?draw=1 draws with ?tags=…&disposition=… (&count=n loots), ?entry=id takes that one: both show the validation panel */
@@ -152,6 +154,9 @@ class LibraryController extends AbstractController
                 ?: throw new BadRequestHttpException('Unknown character');
         }
         $draw = $this->draws->loot($this->getUser()->getGame(), $entry, $quantity, $to);
+        if ($entry->getRarity() >= 4) {
+            $this->ptitar->react($this->getUser()->getGame(), \sprintf('Le groupe vient de trouver un butin %s : %s', mb_strtolower($entry->getRarityLabel()), $draw->getName()));
+        }
         $this->addFlash('success', $draw->isPending()
             ? sprintf('%s : %s choisit où il va.', $draw->getName(), $draw->getChooser()->getUsername())
             : sprintf('%s ×%d → %s', $draw->getName(), $draw->getQuantity(), $draw->getOutcome()));

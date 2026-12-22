@@ -39,9 +39,10 @@ class Message
     #[ORM\Column(options: ['default' => false])]
     private bool $ptitar;
 
-    public function __construct(?Player $sender, ?Player $recipient, string $body, bool $ptitar = false)
+    /** No sender nor recipient: Ptitar speaking up in the players' group (App\Service\Ptitar::react()), $game is then required. */
+    public function __construct(?Player $sender, ?Player $recipient, string $body, bool $ptitar = false, ?Game $game = null)
     {
-        $this->game = ($sender ?? $recipient)->getGame();
+        $this->game = $game ?? ($sender ?? $recipient)->getGame();
         $this->ptitar = $ptitar;
         $this->sender = $sender;
         $this->recipient = $recipient;

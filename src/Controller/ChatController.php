@@ -87,7 +87,16 @@ class ChatController extends AbstractController
             [$gameId],
         ));
 
-        return $this->json(['messages' => $messages, 'reads' => $reads, 'typing' => $typing, 'online' => $online]);
+        $data = ['messages' => $messages, 'reads' => $reads, 'typing' => $typing, 'online' => $online];
+        // the MJ doesn't see the group, but reads Ptitar's remarks in it aloud at the table (Ptitar::react())
+        if (!$player) {
+            $data['say'] = array_map(fn (array $r) => ['id' => (int) $r['id'], 'body' => $r['body'], 'at' => (new \DateTimeImmutable($r['created_at']))->format(\DATE_ATOM)], $db->fetchAllAssociative(
+                'SELECT id, body, created_at FROM message WHERE game_id = ? AND id > ? AND sender_id IS NULL AND recipient_id IS NULL AND ptitar = 0 ORDER BY id',
+                [$gameId, $request->query->getInt('after')],
+            ));
+        }
+
+        return $this->json($data);
     }
 
     #[Route('/send', methods: ['POST'])]
