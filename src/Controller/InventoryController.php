@@ -7,9 +7,11 @@ use App\Entity\Inventory\Category;
 use App\Entity\Inventory\Item;
 use App\Entity\Player;
 use App\Entity\ChangeRequest;
+use App\Entity\Draw;
 use App\Repository\ChangeRequestRepository;
 use App\Repository\PlayerRepository;
 use App\Service\ChangeRequests;
+use App\Service\Draws;
 use App\Security\GameVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -178,6 +180,19 @@ class InventoryController extends AbstractController
         $owner
             ? $this->changes->change($owner, 'gold', $value, true)
             : $this->changes->change($this->getUser(), ChangeRequest::GROUP_GOLD, $value, true);
+        $em->flush();
+        return $this->json(true);
+    }
+
+    /** A drawn loot (App\Service\Draws) sent by its chooser, or the MJ, to a bag: "owner" (player id, empty for the group) */
+    #[Route('/api/draw/{draw}/place', methods: ['POST'])]
+    #[IsGranted(GameVoter::VIEW, 'draw')]
+    public function placeDraw(Draw $draw, Request $request, Draws $draws, EntityManagerInterface $em): JsonResponse
+    {
+        if (!$draw->isPending() || ($draw->getChooser() !== $this->getUser() && !$this->isGranted('ROLE_MJ'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $draws->place($draw, $this->character($request->getPayload()->getString('owner')));
         $em->flush();
         return $this->json(true);
     }

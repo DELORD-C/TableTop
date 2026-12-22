@@ -1,0 +1,149 @@
+<?php
+
+namespace App\Controller\MJ;
+
+use App\Entity\LibraryEntry;
+use App\Entity\Player;
+use App\Form\LibraryEntryType;
+use App\Repository\DrawRepository;
+use App\Repository\LibraryEntryRepository;
+use App\Service\Draws;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+
+/**
+ * The MJ's loots and encounters (shared by every game), drawn at random by rarity and tags.
+ * One page per kind: draw, the game's history, the library. Players choose where a loot goes (InventoryController::placeDraw).
+ */
+#[Route('/mj/library')]
+#[IsGranted('ROLE_MJ')]
+class LibraryController extends AbstractController
+{
+    private const KINDS = LibraryEntry::LOOT . '|' . LibraryEntry::ENCOUNTER;
+
+    public function __construct(
+        private readonly LibraryEntryRepository $entries,
+        private readonly Draws $draws,
+        private readonly EntityManagerInterface $em,
+    ) {}
+
+    /** ?draw=1 draws with ?tags=…&disposition=…, ?entry=id takes that one: both show the validation panel */
+    #[Route('/{kind}', name: 'app_mj_library', requirements: ['kind' => self::KINDS], methods: ['GET'])]
+    public function index(string $kind, Request $request, DrawRepository $history): Response
+    {
+        $entries = $this->entries->findByKind($kind);
+        $tags = array_filter(array_map(fn ($t) => mb_strtolower(trim($t)), explode(',', $request->query->getString('tags'))));
+        $disposition = $request->query->getString('disposition') ?: null;
+
+        $drawn = null;
+        if ($request->query->has('entry')) {
+            $drawn = $this->entries->find($request->query->getInt('entry'));
+        } elseif ($request->query->getBoolean('draw')) {
+            $drawn = $this->draws->pick($kind, $tags, $disposition);
+            $drawn ?? $this->addFlash('warning', 'Rien ne correspond à ces critères.');
+        }
+        $drawn = $drawn?->getKind() === $kind ? $drawn : null;
+
+        $game = $this->getUser()->getGame();
+        return $this->render('mj/library.html.twig', [
+            'kind' => $kind,
+            'entries' => $entries,
+            'knownTags' => array_unique(array_merge([], ...array_map(fn (LibraryEntry $e) => $e->getTags(), $entries))),
+            'tags' => implode(', ', $tags),
+            'disposition' => $disposition,
+            'drawn' => $drawn,
+            'quantity' => $drawn?->isLoot() ? $this->draws->rollQuantity($drawn) : null,
+            'composition' => $drawn && !$drawn->isLoot() ? $this->draws->rollComposition($drawn) : null,
+            'history' => $history->findHistory($game, $kind),
+            'characters' => $this->characters(),
+        ]);
+    }
+
+    #[Route('/{kind}/new', name: 'app_mj_library_new', requirements: ['kind' => self::KINDS])]
+    public function create(string $kind, Request $request): Response
+    {
+        return $this->form(new LibraryEntry($kind), $request);
+    }
+
+    #[Route('/entry/{entry}/edit', name: 'app_mj_library_edit')]
+    public function edit(LibraryEntry $entry, Request $request): Response
+    {
+        return $this->form($entry, $request);
+    }
+
+    #[Route('/entry/{entry}/delete', name: 'app_mj_library_delete', methods: ['POST'])]
+    #[IsCsrfTokenValid('api')]
+    public function delete(LibraryEntry $entry): Response
+    {
+        $this->em->remove($entry);
+        $this->em->flush();
+        return $this->redirectToRoute('app_mj_library', ['kind' => $entry->getKind()]);
+    }
+
+    /** A unique entry back in the draws */
+    #[Route('/entry/{entry}/reset', name: 'app_mj_library_reset', methods: ['POST'])]
+    #[IsCsrfTokenValid('api')]
+    public function reset(LibraryEntry $entry): Response
+    {
+        $entry->setUsedAt(null);
+        $this->em->flush();
+        return $this->redirectToRoute('app_mj_library', ['kind' => $entry->getKind()]);
+    }
+
+    /** Loot: "quantity" and "to" (random, "" for the group, a player id). Encounter: "composition" and "action" (fight|note). */
+    #[Route('/entry/{entry}/validate', name: 'app_mj_library_validate', methods: ['POST'])]
+    #[IsCsrfTokenValid('api')]
+    public function validate(LibraryEntry $entry, Request $request): Response
+    {
+        $game = $this->getUser()->getGame();
+        $payload = $request->getPayload();
+
+        if ($entry->isLoot()) {
+            $to = $payload->getString('to', 'random');
+            if (!\in_array($to, ['random', ''], true)) {
+                $to = current(array_filter($this->characters(), fn (Player $p) => (string) $p->getId() === $to))
+                    ?: throw new BadRequestHttpException('Unknown character');
+            }
+            $draw = $this->draws->loot($game, $entry, $payload->getInt('quantity', 1), $to);
+            $this->em->flush();
+            $this->addFlash('success', $draw->isPending()
+                ? sprintf('%s : %s choisit où il va.', $draw->getName(), $draw->getChooser()->getUsername())
+                : sprintf('%s ×%d → %s', $draw->getName(), $draw->getQuantity(), $draw->getOutcome()));
+            return $this->redirectToRoute('app_mj_library', ['kind' => $entry->getKind()]);
+        }
+
+        $fight = 'fight' === $payload->getString('action');
+        $this->draws->encounter($game, $entry, mb_substr($payload->getString('composition'), 0, 2000), $fight);
+        $this->em->flush();
+        return $fight
+            ? $this->redirectToRoute('app_game_fight')
+            : $this->redirectToRoute('app_mj_library', ['kind' => $entry->getKind()]);
+    }
+
+    private function form(LibraryEntry $entry, Request $request): Response
+    {
+        $form = $this->createForm(LibraryEntryType::class, $entry);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $this->em->persist($entry);
+            $this->em->flush();
+            return $this->redirectToRoute('app_mj_library', ['kind' => $entry->getKind()]);
+        }
+        return $this->render('mj/library-entry.html.twig', ['form' => $form, 'entry' => $entry]);
+    }
+
+    /** @return Player[] */
+    private function characters(): array
+    {
+        return array_values(array_filter(
+            $this->getUser()->getGame()->getPlayers()->toArray(),
+            fn (Player $p) => !\in_array('ROLE_MJ', $p->getRoles(), true),
+        ));
+    }
+}

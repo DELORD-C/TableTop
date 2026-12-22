@@ -1,0 +1,15 @@
+{% extends 'mj.html.twig' %}
+
+{% block main %}
+    <div class="container-fluid px-4 d-flex align-items-center flex-column">
+        <h1>{{ entry.id ? entry.name : (entry.loot ? 'Nouveau loot' : 'Nouvelle rencontre') }}</h1>
+        <p class="text-secondary small">Commun à toutes les parties.</p>
+        {{ form_start(form) }}
+            {{ form_widget(form) }}
+            <div class="d-grid gap-2">
+                <button class="btn btn-primary">Sauvegarder</button>
+                <a class="btn btn-outline-light" href="{{ path('app_mj_library', {kind: entry.kind}) }}">Annuler</a>
+            </div>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

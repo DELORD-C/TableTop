@@ -1,0 +1,23 @@
+{# Loots drawn by the MJ (App\Service\Draws) waiting for their chooser: always rendered so live.js refreshes it in place #}
+<div data-live="loot" class="loot-offers">
+    {% for draw in pending_draws() %}
+        <div class="card loot-offer border-warning m-3">
+            <div class="card-body">
+                <h2 class="h5 mb-1"><i class="bi bi-gem text-warning me-1"></i> Butin trouvé : {{ draw.name }}{% if draw.quantity > 1 %} ×{{ draw.quantity }}{% endif %}</h2>
+                {% if draw.description %}<p class="small text-secondary mb-2">{{ draw.description|nl2br }}</p>{% endif %}
+                {% if draw.chooser and draw.chooser.id == app.user.id %}
+                    <p class="mb-2">À toi de décider où il va.</p>
+                    <form data-action-form action="/api/draw/{{ draw.id }}/place" class="d-flex flex-wrap gap-2">
+                        <button class="btn btn-warning" name="owner" value=""><i class="bi bi-people-fill me-1"></i>Au groupe</button>
+                        <button class="btn btn-outline-light" name="owner" value="{{ app.user.id }}"><i class="bi bi-person-fill me-1"></i>Je le garde</button>
+                        {% for character in app.user.game.players|filter(p => p.id != app.user.id and 'ROLE_MJ' not in p.roles) %}
+                            <button class="btn btn-outline-light" name="owner" value="{{ character.id }}">À {{ character.username }}</button>
+                        {% endfor %}
+                    </form>
+                {% else %}
+                    <p class="small mb-0"><i class="bi bi-hourglass-split"></i> {{ draw.chooser ? draw.chooser.username : 'Le MJ' }} décide où il va.</p>
+                {% endif %}
+            </div>
+        </div>
+    {% endfor %}
+</div>

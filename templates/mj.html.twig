@@ -100,12 +100,12 @@
                             Dés
                         </button>
 
-                        <a class="nav-link" target="_blank" href="https://tools.2minutetabletop.com/token-editor/encounter">
+                        <a class="nav-link{% if app.current_route starts with 'app_mj_library' and app.request.attributes.get('kind') == 'encounter' %} active{% endif %}" href="{{ path('app_mj_library', {kind: 'encounter'}) }}">
                             <div class="sb-nav-link-icon"><i class="bi bi-shuffle"></i></div>
                             Rencontres
                         </a>
 
-                        <a class="nav-link" target="_blank" href="https://donjon.bin.sh/d20/treasure/">
+                        <a class="nav-link{% if app.current_route starts with 'app_mj_library' and app.request.attributes.get('kind') == 'loot' %} active{% endif %}" href="{{ path('app_mj_library', {kind: 'loot'}) }}">
                             <div class="sb-nav-link-icon"><i class="bi bi-coin"></i></div>
                             Loot
                         </a>
