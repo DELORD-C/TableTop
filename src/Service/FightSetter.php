@@ -16,52 +16,25 @@ class FightSetter
         private readonly EntityManagerInterface $em
     ) {}
 
-    public function setPlaying (string $type, int $entity): void
+    public function setPlaying(Player|PNJ $entity): void
     {
-        if ('pnj' === $type) {
-            $entity = $this->PNJRepository->find($entity);
+        $game = $entity->getGame();
+        foreach ([$this->PNJRepository, $this->playerRepository] as $repository) {
+            foreach ($repository->findBy(['isPlaying' => true, 'game' => $game]) as $playing) {
+                $playing->setIsPlaying(false);
+            }
         }
 
-        if ('player' === $type) {
-            $entity = $this->playerRepository->find($entity);
-        }
-
-        $pnj = $this->PNJRepository->findOneBy(["isPlaying" => true]);
-        if ($pnj) {
-            $pnj->setIsPlaying(false);
-            $this->em->persist($pnj);
-        }
-
-        $player = $this->playerRepository->findOneBy(["isPlaying" => true]);
-        if ($player) {
-            $player->setIsPlaying(false);
-            $this->em->persist($player);
-        }
-
-        $entity->setisPlaying(true);
-        $this->em->persist($entity);
+        $entity->setIsPlaying(true);
         $this->em->flush();
     }
 
-    public function toggleFighting(string $type, int $entity): bool
+    public function toggleFighting(Player|PNJ $entity): bool
     {
-        if ('pnj' === $type) {
-            $entity = $this->PNJRepository->find($entity);
-        }
-
-        if ('player' === $type) {
-            $entity = $this->playerRepository->find($entity);
-        }
-
-        if ($entity->isIsFighting()) {
-            $entity->setIsFighting(false);
+        $entity->setIsFighting(!$entity->isIsFighting());
+        if (!$entity->isIsFighting()) {
             $entity->setIsPlaying(false);
         }
-        else {
-            $entity->setIsFighting(true);
-        }
-
-        $this->em->persist($entity);
         $this->em->flush();
 
         return $entity->isIsFighting();

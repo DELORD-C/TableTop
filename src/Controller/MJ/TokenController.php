@@ -2,13 +2,13 @@
 
 namespace App\Controller\MJ;
 
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use App\Entity\Token;
 use App\Form\TokenType;
 use App\Repository\TokenRepository;
 use App\Service\FileUploader;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -59,10 +59,11 @@ class TokenController extends AbstractController
         ]);
     }
 
-    #[Route('/delete/{token}')]
-    function delete (Token $token, EntityManagerInterface $em, Filesystem $fs): RedirectResponse
+    #[Route('/delete/{token}', methods: ['POST'])]
+    #[IsCsrfTokenValid('api')]
+    function delete (Token $token, EntityManagerInterface $em, FileUploader $uploader): RedirectResponse
     {
-        $fs->remove($token->getImage());
+        $uploader->remove($token->getImage());
         $em->remove($token);
         $em->flush();
 

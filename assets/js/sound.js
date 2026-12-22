@@ -33,7 +33,7 @@ function initSoundEvents() {
             current = 0
             if (playing) {
                 if (playlists[ambiance][current]) {
-                    playSound('/build/uploads/music/' + playlists[ambiance][current].file, true);
+                    playSound('/uploads/music/' + playlists[ambiance][current].file, true);
                 }
             }
         }
@@ -53,7 +53,7 @@ function initSoundEvents() {
     let soundBtns = document.querySelectorAll('.sound-btn');
     for (let soundBtn of soundBtns) {
         soundBtn.addEventListener('click', function () {
-            let file = "/build/uploads/sound/" + soundBtn.dataset.file;
+            let file = "/uploads/sound/" + soundBtn.dataset.file;
             let sound = new Howl({
                 src: [file],
                 onend: function() {
@@ -89,7 +89,7 @@ function initSoundEvents() {
             }
             else {
                 if (playlists[ambiance][current]) {
-                    playSound('/build/uploads/music/' + playlists[ambiance][current].file, true);
+                    playSound('/uploads/music/' + playlists[ambiance][current].file, true);
                 }
             }
         });
@@ -104,7 +104,7 @@ function initSoundEvents() {
                 current++
             }
             if (playlists[ambiance][current]) {
-                playSound('/build/uploads/music/' + playlists[ambiance][current].file, true);
+                playSound('/uploads/music/' + playlists[ambiance][current].file, true);
             }
         });
     }
@@ -134,13 +134,13 @@ function playSound(file, next = false) {
             updatePlaylists()
             onend = function () {
                 current = 0
-                playSound('/build/uploads/music/' + playlists[ambiance][0].file, next)
+                playSound('/uploads/music/' + playlists[ambiance][0].file, next)
             }
         }
         else {
             onend = function () {
                 current++
-                playSound('/build/uploads/music/' + playlists[ambiance][current].file, next)
+                playSound('/uploads/music/' + playlists[ambiance][current].file, next)
             }
         }
     }
@@ -153,7 +153,7 @@ function playSound(file, next = false) {
     music.play();
     document.querySelector('#music-toggle > i').classList.remove('bi-play');
     document.querySelector('#music-toggle > i').classList.add('bi-pause');
-    document.querySelector('#music-title').innerHTML = file.replace('/build/uploads/music/', '');
+    document.querySelector('#music-title').innerHTML = file.replace('/uploads/music/', '');
     pause = false;
     elapsed = 0;
     music.fade(0, 0.7, 5000)
@@ -186,6 +186,6 @@ musicInterval = setInterval(function () {
 
         document.getElementById('music-bar').style.width = progress + '%';
 
-        document.querySelector('#music-title').innerHTML = playing._src.replace('/build/uploads/music/', '');
+        document.querySelector('#music-title').innerHTML = playing._src.replace('/uploads/music/', '');
     }
 }, 1000);

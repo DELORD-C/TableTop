@@ -1,4 +1,6 @@
-let inputs, forms, timeout, updateButtons, updateTimeout, value, gold, newCategoryBtn, newCategoryInput, goldInt;
+import { post } from './api';
+
+let inputs, forms, timeout, updateButtons, gold, newCategoryBtn, newCategoryInput, goldInt, formInt;
 
 document.addEventListener('turbo:load', function () {
     initAjax();
@@ -6,8 +8,6 @@ document.addEventListener('turbo:load', function () {
 function initAjax() {
     inputs = document.querySelectorAll(".api-form input, .api-form select, .api-form textarea");
     forms = document.querySelectorAll('form.api-form');
-    updateButtons = document.querySelectorAll(".updatable-object button");
-    value = 0;
     gold = document.getElementById("gold");
     newCategoryBtn = document.getElementById("newCategoryBtn");
     newCategoryInput = document.getElementById("newCategory");
@@ -30,8 +30,9 @@ function initAjax() {
         });
     }
 
+    clearInterval(formInt);
     if (forms.length > 0) {
-        setInterval(function () {
+        formInt = setInterval(function () {
             for (let form of forms) {
                 let updatePath = form.getAttribute('update');
                 if (updatePath) {
@@ -54,8 +55,7 @@ function initAjax() {
     let pnjSearch = document.getElementById("pnj-search");
 
     if (pnjSearch) {
-        pnjSearch.addEventListener("change", filterPnjs);
-        pnjSearch.addEventListener("keydown", filterPnjs);
+        pnjSearch.addEventListener("input", filterPnjs);
     }
 
     newCategoryBtn = document.getElementById("newCategoryBtn");
@@ -71,12 +71,10 @@ function initAjax() {
     }
 
     updateButtons = document.querySelectorAll(".updatable-object button");
-    value = 0;
 
     if (updateButtons.length > 0) {
         for (let button of updateButtons) {
             button.addEventListener("click", function () {
-                clearTimeout(updateTimeout);
                 let container = this.parentElement,
                     btn = this,
                     op,
@@ -90,8 +88,10 @@ function initAjax() {
                     op = -1;
                 }
 
-                if (actual < max || (actual === max && op === -1)) {
-                    value = value + op;
+                if ((op === 1 && actual < max) || (op === -1 && actual > 0)) {
+                    // Clicks are batched per stat, then sent as one delta.
+                    clearTimeout(container.updateTimeout);
+                    container.delta = (container.delta || 0) + op;
 
                     let percent = 100 - Math.round((actual + op) * 100 / max);
 
@@ -103,22 +103,22 @@ function initAjax() {
 
                     span.innerHTML = (actual + op).toString();
 
-                    updateTimeout = setTimeout(function () {
-                        fetch('/api/updateEntityStat/' + container.getAttribute('type') + '/' + container.getAttribute('stat') + '/' + container.getAttribute('id') + '/' + value)
+                    container.updateTimeout = setTimeout(function () {
+                        const delta = container.delta;
+                        container.delta = 0;
+                        post('/api/stat/' + container.getAttribute('type').toLowerCase() + '/' + container.getAttribute('id') + '/' + container.getAttribute('stat') + '/' + delta)
                             .then(function (response) {
                                 if (response.status === 200) {
                                     response.json()
                                         .then(function (response) {
-                                            span.innerHTML = response
-                                            clearTimeout(updateTimeout)
+                                            span.textContent = response;
                                         });
                                 } else {
                                     response.json()
                                         .then(response => console.log(response));
                                 }
                             });
-                        value = 0;
-                    }, 100);
+                    }, 300);
                 }
             });
         }
@@ -206,7 +206,7 @@ document.addEventListener("keydown", function(e){
 });
 
 function sendForm (form) {
-    fetch(form.action, { method: form.method, body: new FormData(form) })
+    post(form.action, new FormData(form))
         .then(function (response) {
             if (response.status !== 200) {
                 console.log(response);
@@ -263,8 +263,9 @@ function updateFormInputs(form, data) {
 }
 
 function filterPnjs () {
+    const pnjSearch = document.getElementById("pnj-search");
     for (let pnj of document.getElementsByClassName("pnj-card")) {
-        if (pnj.querySelector('h6').innerHTML.toLowerCase().includes(pnjSearch.value.toLowerCase()) || pnjSearch.value === '') {
+        if (pnj.querySelector('h6').textContent.toLowerCase().includes(pnjSearch.value.toLowerCase()) || pnjSearch.value === '') {
             pnj.classList.remove('hidden');
         }
         else {
@@ -276,17 +277,16 @@ function filterPnjs () {
 function newCategory () {
     let value = newCategoryInput.value;
     if (value.length > 0) {
-        fetch('/api/category/create/' + value)
+        post('/api/category/create', { name: value })
             .then(function (response) {
                 if (response.status === 200) {
                     response.json()
-                        .then(function (json) {
-                            let category = JSON.parse(json);
+                        .then(function (category) {
                             let html = `
                                     <div class="col col-6 category" data-id="` + category.id + `">
                                         <div class="border border-darker rounded">
                                             <div class="input-group d-flex justify-content-between">
-                                                <input class="form-control border-0 categoryName" style="font-size: 24px" value="` + category.name + `">
+                                                <input class="form-control border-0 categoryName" style="font-size: 24px">
                                                 <button class="btn btn-dark rounded-0 deleteCategoryBtn" style="max-width: 55px;"><i class="bi-trash"></i></button>
                                             </div>
                                             <ul class="list-group">
@@ -301,6 +301,7 @@ function newCategory () {
                                     </div>
                                 `
                             let elem = fromHTML(html);
+                            elem.querySelector('.categoryName').value = category.name;
                             document.getElementById("categories").insertBefore(elem, document.getElementById("lastCategory"));
                             newCategoryInput.value = "";
                         });
@@ -313,7 +314,7 @@ function newCategory () {
 }
 
 function deleteCategory(categoryElem) {
-    fetch('/api/category/delete/' + categoryElem.dataset.id)
+    post('/api/category/delete/' + categoryElem.dataset.id)
         .then(function (response) {
             if (response.status === 200) {
                 categoryElem.remove()
@@ -326,7 +327,7 @@ function deleteCategory(categoryElem) {
 
 function updateCategory(categoryNameInput) {
     if (categoryNameInput.value.length > 0) {
-        fetch('/api/category/update/' + categoryNameInput.parentElement.parentElement.parentElement.dataset.id + '/' + categoryNameInput.value)
+        post('/api/category/update/' + categoryNameInput.closest('.category').dataset.id, { name: categoryNameInput.value })
             .then(function (response) {
                 if (response.status === 200) {
                     validate();
@@ -357,15 +358,14 @@ function fromHTML(html, trim = true) {
 function newItem (newItemInput) {
     let value = newItemInput.value;
     if (value.length > 0) {
-        fetch('/api/item/create/' + value + '/' + newItemInput.parentElement.parentElement.parentElement.parentElement.dataset.id)
+        post('/api/item/create/' + newItemInput.closest('.category').dataset.id, { name: value })
             .then(function (response) {
                 if (response.status === 200) {
                     response.json()
-                        .then(function (json) {
-                            let item = JSON.parse(json);
+                        .then(function (item) {
                             let html = `
                                     <li class="list-group-item d-flex justify-content-between align-items-center input-group bg-transparent border-darker item p-0 rounded-0 border-start-0 border-end-0" data-id="` + item.id + `">
-                                        <input class="form-control border-0 itemName" value="` + item.name + `">
+                                        <input class="form-control border-0 itemName">
                                         <button class="input-group-text border-0 bg-dark text-light removeQuantity">-</button>
                                         <input class="form-control border-0 itemCount" value="1" type="text" style="max-width: 55px;">
                                         <button class="input-group-text border-0 bg-dark text-light addQuantity">+</button>
@@ -373,6 +373,7 @@ function newItem (newItemInput) {
                                     </li>
                                 `
                             let elem = fromHTML(html);
+                            elem.querySelector('.itemName').value = item.name;
                             newItemInput.parentElement.parentElement.insertBefore(elem, newItemInput.parentElement);
                             newItemInput.value = "";
                         });
@@ -385,7 +386,7 @@ function newItem (newItemInput) {
 }
 
 function deleteItem(itemElem) {
-    fetch('/api/item/delete/' + itemElem.dataset.id)
+    post('/api/item/delete/' + itemElem.dataset.id)
         .then(function (response) {
             if (response.status === 200) {
                 itemElem.remove()
@@ -400,7 +401,7 @@ function updateItem(itemElem) {
     let itemNameInput = itemElem.querySelector('.itemName');
     let itemCountInput = itemElem.querySelector('.itemCount');
     if (itemNameInput.value.length > 0) {
-        fetch('/api/item/update/' + itemElem.dataset.id + '/' + itemNameInput.value + '/' + itemCountInput.value)
+        post('/api/item/update/' + itemElem.dataset.id, { name: itemNameInput.value, count: itemCountInput.value })
             .then(function (response) {
                 if (response.status === 200) {
                     validate();
@@ -423,7 +424,7 @@ function changeCount(amount, button) {
 
 function updateGold(value) {
     if (value.length > 0) {
-        fetch('/api/gold/update/' + value)
+        post('/api/gold/update/' + parseInt(value, 10))
             .then(function (response) {
                 if (response.status === 200) {
                     validate();

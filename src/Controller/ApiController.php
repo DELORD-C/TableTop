@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Entity\Game;
 use App\Entity\Inventory\Category;
 use App\Entity\Inventory\Item;
 use App\Entity\Pin;
@@ -9,169 +10,171 @@ use App\Entity\Player;
 use App\Entity\PNJ;
 use App\Form\PinType;
 use App\Repository\MusicRepository;
-use App\Service\CustomSerializer;
+use App\Security\GameVoter;
 use App\Service\FightSetter;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Symfony\Component\Serializer\Exception\ExceptionInterface;
 
+/**
+ * Reads are GET, every mutation is POST with the X-CSRF-Token header (see assets/js/api.js).
+ * Objects are checked against the user's game by GameVoter.
+ */
 #[Route('/api')]
-#[IsGranted("IS_AUTHENTICATED_FULLY")]
+#[IsGranted('IS_AUTHENTICATED_FULLY')]
+#[IsCsrfTokenValid('api', tokenKey: 'X-CSRF-Token', methods: ['POST'], tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
 class ApiController extends AbstractController
 {
-    /**
-     * @throws ExceptionInterface
-     */
-    #[Route('/game')]
-    public function getGame(CustomSerializer $serializer): Response
+    private const STATS = ['PV', 'PC', 'PM'];
+
+    #[Route('/game', methods: ['GET'])]
+    public function getGame(): JsonResponse
     {
-        return new Response($serializer->serialize($this->getUser()->getGame()));
+        return $this->json(['notes' => $this->game()->getNotes()]);
     }
 
-    /**
-     * @throws ExceptionInterface
-     */
-    #[Route('/player/{player}')]
-    public function getPlayer(Player $player, CustomSerializer $serializer): Response
+    #[Route('/player/{player}', methods: ['GET'])]
+    #[IsGranted(GameVoter::VIEW, 'player')]
+    public function getPlayer(Player $player): JsonResponse
     {
-        return new Response($serializer->serialize($player));
+        return $this->json($player);
     }
 
-    /**
-     * @throws ExceptionInterface
-     */
-    #[Route('/pnj/{pnj}')]
-    public function getPNJ(PNJ $pnj, CustomSerializer $serializer): Response
+    #[Route('/pnj/{pnj}', methods: ['GET'])]
+    #[IsGranted('ROLE_MJ')]
+    #[IsGranted(GameVoter::VIEW, 'pnj')]
+    public function getPNJ(PNJ $pnj): JsonResponse
     {
-        return new Response($serializer->serialize($pnj));
+        return $this->json($pnj);
     }
 
-    #[Route('/updateEntityStat/{entity}/{stat}/{id}/{value}')]
-    public function updatePlayerStat (
-        string $entity,
-        string $stat,
-        int $id,
-        int $value,
-        EntityManagerInterface $em,
-        CustomSerializer $serializer
-    ): Response
+    #[Route('/stat/{type}/{id}/{stat}/{delta}', requirements: ['type' => 'player|pnj', 'delta' => '-?\d+'], methods: ['POST'])]
+    public function updateStat(string $type, int $id, string $stat, int $delta, EntityManagerInterface $em): JsonResponse
     {
-        $entity = $em->getRepository('App\\Entity\\' . $entity)->find($id);
-
-        $entity->{'set' . $stat}($entity->{'get' . $stat}() + $value);
-        if ($entity->{'get' . $stat}() > $entity->{'get' . $stat . 'M'}()) {
-            $entity->{'set' . $stat}($entity->{'get' . $stat . 'M'}());
+        if (!\in_array($stat, self::STATS, true) || ('pnj' === $type && 'PV' !== $stat)) {
+            throw $this->createNotFoundException();
         }
+        $entity = $em->find('pnj' === $type ? PNJ::class : Player::class, $id) ?? throw $this->createNotFoundException();
+        $this->denyAccessUnlessGranted(GameVoter::EDIT, $entity);
+
+        $max = $entity->{'get' . $stat . 'M'}() ?? 0;
+        $value = max(0, min($max, ($entity->{'get' . $stat}() ?? 0) + $delta));
+        $entity->{'set' . $stat}($value);
         $em->flush();
-        return $this->json($entity->{'get' . $stat}());
+
+        return $this->json($value);
     }
 
-    #[Route("/switchPlaying/{type}/{entity}")]
-    public function switchPlaying(string $type, int $entity, FightSetter $fightSetter): Response
+    #[Route('/switchPlaying/{type}/{id}', requirements: ['type' => 'player|pnj'], methods: ['POST'])]
+    #[IsGranted('ROLE_MJ')]
+    public function switchPlaying(string $type, int $id, FightSetter $fightSetter, EntityManagerInterface $em): JsonResponse
     {
-        $fightSetter->setPlaying($type, $entity);
+        $fightSetter->setPlaying($this->combatant($em, $type, $id));
         return $this->json(true);
     }
 
-    #[Route("/switchFighting/{type}/{entity}")]
-    public function switchFighting(string $type, int $entity, FightSetter $fightSetter): Response
+    #[Route('/switchFighting/{type}/{id}', requirements: ['type' => 'player|pnj'], methods: ['POST'])]
+    #[IsGranted('ROLE_MJ')]
+    public function switchFighting(string $type, int $id, FightSetter $fightSetter, EntityManagerInterface $em): JsonResponse
     {
-        return $this->json($fightSetter->toggleFighting($type, $entity));
+        return $this->json($fightSetter->toggleFighting($this->combatant($em, $type, $id)));
     }
 
-    #[Route('/category/create/{name}')]
-    public function createCategory(string $name, EntityManagerInterface $em, CustomSerializer $serializer): Response
+    #[Route('/category/create', methods: ['POST'])]
+    public function createCategory(Request $request, EntityManagerInterface $em): JsonResponse
     {
-        $category = new Category($name);
-        $category->setInventory($this->getUser()->getGame()->getInventory());
+        $category = new Category($this->text($request, 'name'));
+        $category->setInventory($this->game()->getInventory());
         $em->persist($category);
         $em->flush();
-        return $this->json($serializer->serialize($category));
+        return $this->json(['id' => $category->getId(), 'name' => $category->getName()]);
     }
 
-    #[Route('/category/delete/{category}')]
-    public function deleteCategory(Category $category, EntityManagerInterface $em): Response
+    #[Route('/category/delete/{category}', methods: ['POST'])]
+    #[IsGranted(GameVoter::EDIT, 'category')]
+    public function deleteCategory(Category $category, EntityManagerInterface $em): JsonResponse
     {
         $em->remove($category);
         $em->flush();
         return $this->json(true);
     }
 
-    #[Route('/category/update/{category}/{name}')]
-    public function updateCategory(Category $category, string $name, EntityManagerInterface $em): Response
+    #[Route('/category/update/{category}', methods: ['POST'])]
+    #[IsGranted(GameVoter::EDIT, 'category')]
+    public function updateCategory(Category $category, Request $request, EntityManagerInterface $em): JsonResponse
     {
-        $category->setName($name);
-        $em->persist($category);
+        $category->setName($this->text($request, 'name'));
         $em->flush();
         return $this->json(true);
     }
 
-    #[Route('/item/create/{name}/{category}')]
-    public function createItem(string $name, Category $category, EntityManagerInterface $em, CustomSerializer $serializer): Response
+    #[Route('/item/create/{category}', methods: ['POST'])]
+    #[IsGranted(GameVoter::EDIT, 'category')]
+    public function createItem(Category $category, Request $request, EntityManagerInterface $em): JsonResponse
     {
-        $item = new Item($name);
+        $item = new Item($this->text($request, 'name'));
         $item->setCategory($category);
         $em->persist($item);
         $em->flush();
-        return $this->json($serializer->serialize($item));
+        return $this->json(['id' => $item->getId(), 'name' => $item->getName(), 'count' => $item->getCount()]);
     }
 
-    #[Route('/item/delete/{item}')]
-    public function deleteItem(Item $item, EntityManagerInterface $em): Response
+    #[Route('/item/delete/{item}', methods: ['POST'])]
+    #[IsGranted(GameVoter::EDIT, 'item')]
+    public function deleteItem(Item $item, EntityManagerInterface $em): JsonResponse
     {
         $em->remove($item);
         $em->flush();
         return $this->json(true);
     }
 
-    #[Route('/item/update/{item}/{name}/{count}')]
-    public function updateItem(Item $item, string $name, int $count, EntityManagerInterface $em): Response
+    #[Route('/item/update/{item}', methods: ['POST'])]
+    #[IsGranted(GameVoter::EDIT, 'item')]
+    public function updateItem(Item $item, Request $request, EntityManagerInterface $em): JsonResponse
     {
-        $item->setName($name);
-        $item->setCount($count);
-        $em->persist($item);
+        $item->setName($this->text($request, 'name'));
+        $item->setCount(max(0, $request->getPayload()->getInt('count')));
         $em->flush();
         return $this->json(true);
     }
 
-    #[Route('/gold/update/{amount}')]
-    public function updateGold(int $amount, EntityManagerInterface $em): Response
+    #[Route('/gold/update/{amount}', requirements: ['amount' => '-?\d+'], methods: ['POST'])]
+    public function updateGold(int $amount, EntityManagerInterface $em): JsonResponse
     {
-        $this->getUser()->getGame()->getInventory()->setMoney($amount);
+        $this->game()->getInventory()->setMoney($amount);
         $em->flush();
         return $this->json(true);
     }
 
-    #[Route('/gold/get')]
-    public function getGold(): Response
+    #[Route('/gold/get', methods: ['GET'])]
+    public function getGold(): JsonResponse
     {
-        return $this->json($this->getUser()->getGame()->getInventory()->getMoney());
+        return $this->json($this->game()->getInventory()->getMoney());
     }
 
-    #[Route('/pin/new')]
-    public function newPin(EntityManagerInterface $em, CustomSerializer $serializer): Response
+    #[Route('/pin/new', methods: ['POST'])]
+    public function newPin(EntityManagerInterface $em): JsonResponse
     {
         $pin = new Pin();
-        $pin->setGame($this->getUser()->getGame());
+        $pin->setGame($this->game());
         $em->persist($pin);
         $em->flush();
-        return $this->json($serializer->serialize($pin));
+        return $this->json($pin);
     }
 
-    #[Route('/pin/update/{pin}')]
-    public function updatePin(Pin $pin, Request $request, EntityManagerInterface $em): Response
+    #[Route('/pin/update/{pin}', methods: ['POST'])]
+    #[IsGranted(GameVoter::EDIT, 'pin')]
+    public function updatePin(Pin $pin, Request $request, EntityManagerInterface $em): JsonResponse
     {
         $form = $this->createForm(PinType::class, $pin);
-
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $pin = $form->getData();
-            $em->persist($pin);
             $em->flush();
             return $this->json(true);
         }
@@ -179,47 +182,62 @@ class ApiController extends AbstractController
         return $this->json(false);
     }
 
-    #[Route('/pin/updatePosition/{pin}/{x}/{y}')]
-    public function updatePinPosition(Pin $pin, float $x, float $y, EntityManagerInterface $em): Response
+    #[Route('/pin/updatePosition/{pin}/{x}/{y}', methods: ['POST'])]
+    #[IsGranted(GameVoter::EDIT, 'pin')]
+    public function updatePinPosition(Pin $pin, float $x, float $y, EntityManagerInterface $em): JsonResponse
     {
         $pin->setX($x);
         $pin->setY($y);
-        $em->persist($pin);
         $em->flush();
         return $this->json(true);
     }
 
-    #[Route('/pin/delete/{pin}')]
-    public function deletePin(Pin $pin, EntityManagerInterface $em): Response
+    #[Route('/pin/delete/{pin}', methods: ['POST'])]
+    #[IsGranted(GameVoter::EDIT, 'pin')]
+    public function deletePin(Pin $pin, EntityManagerInterface $em): JsonResponse
     {
         $em->remove($pin);
         $em->flush();
         return $this->json(true);
     }
 
-    /**
-     * @throws ExceptionInterface
-     */
-    #[Route('/pin/{pin}')]
-    public function Pin(Pin $pin, CustomSerializer $serializer): Response
+    #[Route('/pin/{pin}', methods: ['GET'])]
+    #[IsGranted(GameVoter::VIEW, 'pin')]
+    public function pin(Pin $pin): JsonResponse
     {
-        return new Response($serializer->serialize($pin));
+        return $this->json($pin);
     }
 
-    #[Route('/playlists')]
-    #[IsGranted("ROLE_MJ")]
-    public function playlists(MusicRepository $rep): Response
+    #[Route('/playlists', methods: ['GET'])]
+    #[IsGranted('ROLE_MJ')]
+    public function playlists(MusicRepository $rep): JsonResponse
     {
-        $chill = $rep->findBy(['list' => 0]);
-        $suspense = $rep->findBy(['list' => 1]);
-        $combat = $rep->findBy(['list' => 2]);
-        shuffle($chill);
-        shuffle($suspense);
-        shuffle($combat);
-        return $this->json([
-            'chill' => $chill,
-            'suspense' => $suspense,
-            'combat' => $combat
-        ]);
+        $lists = [];
+        foreach (['chill' => 0, 'suspense' => 1, 'combat' => 2] as $name => $list) {
+            $lists[$name] = $rep->findBy(['list' => $list]);
+            shuffle($lists[$name]);
+        }
+        return $this->json($lists);
+    }
+
+    private function game(): Game
+    {
+        return $this->getUser()->getGame();
+    }
+
+    private function combatant(EntityManagerInterface $em, string $type, int $id): Player|PNJ
+    {
+        $entity = $em->find('pnj' === $type ? PNJ::class : Player::class, $id) ?? throw $this->createNotFoundException();
+        $this->denyAccessUnlessGranted(GameVoter::EDIT, $entity);
+        return $entity;
+    }
+
+    private function text(Request $request, string $key): string
+    {
+        $value = trim($request->getPayload()->getString($key));
+        if ('' === $value) {
+            throw new BadRequestHttpException('Empty ' . $key);
+        }
+        return mb_substr($value, 0, 255);
     }
 }

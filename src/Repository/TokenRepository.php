@@ -49,8 +49,8 @@ class TokenRepository extends ServiceEntityRepository
             $default = new Token;
             $default->setName('Défaut');
             $default->setImage('default.png');
-            $this->_em->persist($default);
-            $this->_em->flush();
+            $this->getEntityManager()->persist($default);
+            $this->getEntityManager()->flush();
             return $default;
         }
     }

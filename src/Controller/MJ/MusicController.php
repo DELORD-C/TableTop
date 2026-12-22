@@ -2,6 +2,7 @@
 
 namespace App\Controller\MJ;
 
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use App\Entity\Music;
 use App\Form\MusicType;
 use App\Repository\MusicRepository;
@@ -65,7 +66,8 @@ class MusicController extends AbstractController
         ]);
     }
 
-    #[Route('/delete/{music}')]
+    #[Route('/delete/{music}', methods: ['POST'])]
+    #[IsCsrfTokenValid('api')]
     function delete (Music $music, EntityManagerInterface $em, FileUploader $uploader): RedirectResponse
     {
         $uploader->remove($music->getFile(), 'music');

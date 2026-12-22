@@ -17,7 +17,7 @@
                     {% for pin in app.user.game.pins %}
                         <i class="bi bi-geo-alt-fill map-pin" draggable="true" id="pin{{ pin.id }}" style="left: {{ pin.x }}%; top: {{ pin.y }}%{% if pin.color %}; color: {{ pin.color }}{% endif %}" data-id="{{ pin.id }}" data-name="{{ pin.name }}" data-note="{{ pin.note }}"></i>
                     {% endfor %}
-                    <img id="map-bg" alt="Map" src="{{ asset('build/uploads/' ~ app.user.game.map) }}">
+                    <img id="map-bg" alt="Map" src="{{ asset('uploads/' ~ app.user.game.map) }}">
                 </div>
             </div>
             <div id="pin-popup">

@@ -7,6 +7,7 @@ use App\Form\PlayerEditType;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
 class PlayerController extends AbstractController
@@ -24,6 +25,7 @@ class PlayerController extends AbstractController
     public function logout() {}
 
     #[Route('/character')]
+    #[IsGranted('IS_AUTHENTICATED_FULLY')]
     public function character(): Response
     {
         $form = $this->createForm(PlayerEditType::class, $this->getUser(), [
@@ -38,6 +40,7 @@ class PlayerController extends AbstractController
     }
 
     #[Route('/player/map')]
+    #[IsGranted('IS_AUTHENTICATED_FULLY')]
     function map (): Response
     {
         $pinForm = $this->createForm(PinType::class, null, ['attr' => ['class' => 'api-form']]);

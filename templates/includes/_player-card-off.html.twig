@@ -6,7 +6,7 @@
                     <h6 class="text-center">{{ player.username }} {{ player.name }}</h6>
                 </div>
                 <div class="char-main updatable-object" type="player">
-                    <img src="{{ asset('build/uploads/' ~ player.token.image) }}">
+                    <img src="{{ asset('uploads/' ~ player.token.image) }}" onerror="this.onerror=null;this.src='/uploads/default.png'">
                     <div class="char-controls">
                         <div class="stat-controls" stat="PV" type="Player" max="{{ player.PVM }}" id="{{ player.id }}">
                             <div></div>

@@ -13,6 +13,6 @@
 
 <div id="sound-effects" class="btn-group mx-5">
     {% for sound in app.user.game.sounds %}
-        <button data-file="{{ sound.file }}" type="button" class="btn border sound-btn"><i class="fa fa-{{ sound.icon }}"></i></button>
+        <button data-file="{{ sound.file }}" type="button" class="btn border sound-btn"><i class="bi bi-{{ sound.icon }}"></i></button>
     {% endfor %}
 </div>

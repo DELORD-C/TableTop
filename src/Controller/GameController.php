@@ -17,12 +17,16 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use App\Security\GameVoter;
 
 class GameController extends AbstractController
 {
-    #[Route('/game/delete/{game}')]
+    #[Route('/game/delete/{game}', methods: ['POST'])]
     #[IsGranted('ROLE_MJ')]
+    #[IsGranted(GameVoter::EDIT, 'game')]
+    #[IsCsrfTokenValid('api')]
     function delete (Game $game, EntityManagerInterface $em): RedirectResponse
     {
         $em->remove($game);
@@ -129,8 +133,8 @@ class GameController extends AbstractController
             $template = 'player/fight.html.twig';
         }
         return $this->render($template, [
-            'pnjs' => $PNJRepository->findAll(),
-            'players' => $playerRepository->findAll()
+            'pnjs' => $PNJRepository->findBy(['game' => $this->getUser()->getGame()]),
+            'players' => $playerRepository->findBy(['game' => $this->getUser()->getGame()])
         ]);
     }
 
@@ -141,7 +145,7 @@ class GameController extends AbstractController
         return $this->redirectToRoute($this->isGranted('ROLE_MJ') ? 'app_mj_game_map' : 'app_player_map');
     }
 
-    #[Route('/ambiance/{ambiance}')]
+    #[Route('/ambiance/{ambiance}', requirements: ['ambiance' => 'chill|suspense|combat'])]
     #[IsGranted('ROLE_MJ')]
     function ambiance (string $ambiance, EntityManagerInterface $em, Request $request): Response
     {

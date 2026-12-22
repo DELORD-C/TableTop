@@ -1,3 +1,4 @@
+import { post } from './api';
 let mapEdit, mapNew, mapPopup, pinPopup, displayed, pins, mapBg, xOffset, yOffset, currentPin;
 
 document.addEventListener('turbo:load', function () {
@@ -58,7 +59,7 @@ function initMap () {
             })
 
             document.getElementById("pin-delete").addEventListener("click", function () {
-                fetch('/api/pin/delete/' + currentPin.dataset.id)
+                post('/api/pin/delete/' + currentPin.dataset.id)
                     .then(function (response) {
                         if (response.status === 200) {
                             currentPin.remove();
@@ -87,7 +88,7 @@ function initMap () {
 }
 
 function saveNewPosition (pin) {
-    fetch('/api/pin/updatePosition/' + pin.dataset.id + '/' + xOffset + '/' + yOffset)
+    post('/api/pin/updatePosition/' + pin.dataset.id + '/' + xOffset + '/' + yOffset)
         .then(function (response) {
             if (response.status !== 200) {
                 response.json()
@@ -130,13 +131,12 @@ function hideMapForm () {
 }
 
 function addNewPin () {
-    fetch('/api/pin/new/')
+    post('/api/pin/new')
         .then(function (response) {
             if (response.status === 200) {
                 response.json()
                     .then(function (json) {
-                        let newPin = JSON.parse(json);
-                        console.log(newPin);
+                        let newPin = json;
                         let pinElem = document.createElement('i');
                         pinElem.classList.add("bi", "bi-geo-alt-fill", "map-pin");
                         pinElem.draggable = true;

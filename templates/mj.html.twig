@@ -9,7 +9,7 @@
                     <div class="nav">
                         <div class="sb-sidenav-menu-heading">Partie</div>
                         <a class="nav-link{% if app.request.get('_route') == 'app_game_fight' %} active{% endif %}" href="{{ path('app_game_fight') }}">
-                            <div class="sb-nav-link-icon"><i class="fa-solid fa-shield"></i></div>
+                            <div class="sb-nav-link-icon"><i class="bi bi-shield-fill"></i></div>
                             Combat
                         </a>
                         <a class="nav-link collapsed{% if app.request.attributes.get( '_route' ) starts with 'app_mj_player' %} active{% endif %}" href="#" data-bs-toggle="collapse" data-bs-target="#collapseJoueurs" aria-expanded="false" aria-controls="collapseJoueurs">
@@ -24,7 +24,7 @@
                             </nav>
                         </div>
                         <a class="nav-link collapsed{% if app.request.attributes.get( '_route' ) starts with 'app_mj_pnj' %} active{% endif %}" href="#" data-bs-toggle="collapse" data-bs-target="#collapsePNJ" aria-expanded="false" aria-controls="collapsePNJ">
-                            <div class="sb-nav-link-icon"><i class="fas fa-columns"></i></div>
+                            <div class="sb-nav-link-icon"><i class="bi bi-incognito"></i></div>
                             PNJ
                             <div class="sb-sidenav-collapse-arrow"><i class="bi bi-caret-down-fill"></i></div>
                         </a>
@@ -50,44 +50,44 @@
                         <div class="sb-sidenav-menu-heading">Outils</div>
 
                         <a class="nav-link collapsed{% if app.request.attributes.get( '_route' ) starts with 'app_mj_token' %} active{% endif %}" href="#" data-bs-toggle="collapse" data-bs-target="#collapseToken" aria-expanded="false" aria-controls="collapseToken">
-                            <div class="sb-nav-link-icon"><i class="fa-solid fa-chess-knight"></i></div>
+                            <div class="sb-nav-link-icon"><i class="bi bi-person-bounding-box"></i></div>
                             Tokens
                             <div class="sb-sidenav-collapse-arrow"><i class="bi bi-caret-down-fill"></i></div>
                         </a>
                         <div class="collapse" id="collapseToken" aria-labelledby="headingOne" data-bs-parent="#sidenavAccordion">
                             <nav class="sb-sidenav-menu-nested nav">
-                                <a class="nav-link" target="_blank" href="https://tools.2minutetabletop.com"><div class="sb-nav-link-icon"><i class="fa-solid fa-chess-knight"></i></div>Edition</a>
-                                <a class="nav-link{% if app.request.get('_route') == 'app_mj_token_create' %} active{% endif %}" href="{{ path('app_mj_token_create') }}"><div class="sb-nav-link-icon"><i class="fa fa-plus"></i></div>Création</a>
-                                <a class="nav-link{% if app.request.get('_route') == 'app_mj_token_list' %} active{% endif %}" href="{{ path('app_mj_token_list') }}"><div class="sb-nav-link-icon"><i class="fa fa-list"></i></div>Liste</a>
+                                <a class="nav-link" target="_blank" href="https://tools.2minutetabletop.com"><div class="sb-nav-link-icon"><i class="bi bi-person-bounding-box"></i></div>Edition</a>
+                                <a class="nav-link{% if app.request.get('_route') == 'app_mj_token_create' %} active{% endif %}" href="{{ path('app_mj_token_create') }}"><div class="sb-nav-link-icon"><i class="bi bi-plus-lg"></i></div>Création</a>
+                                <a class="nav-link{% if app.request.get('_route') == 'app_mj_token_list' %} active{% endif %}" href="{{ path('app_mj_token_list') }}"><div class="sb-nav-link-icon"><i class="bi bi-list-ul"></i></div>Liste</a>
                             </nav>
                         </div>
 
                         <a class="nav-link collapsed{% if app.request.attributes.get( '_route' ) starts with 'app_mj_music' %} active{% endif %}" href="#" data-bs-toggle="collapse" data-bs-target="#collapseMusic" aria-expanded="false" aria-controls="collapseMusic">
-                            <div class="sb-nav-link-icon"><i class="fa-solid fa-music"></i></div>
+                            <div class="sb-nav-link-icon"><i class="bi bi-music-note-beamed"></i></div>
                             Musiques
                             <div class="sb-sidenav-collapse-arrow"><i class="bi bi-caret-down-fill"></i></div>
                         </a>
                         <div class="collapse" id="collapseMusic" aria-labelledby="headingOne" data-bs-parent="#sidenavAccordion">
                             <nav class="sb-sidenav-menu-nested nav">
-                                <a class="nav-link{% if app.request.get('_route') == 'app_mj_music_create' %} active{% endif %}" href="{{ path('app_mj_music_create') }}"><div class="sb-nav-link-icon"><i class="fa fa-plus"></i></div>Création</a>
-                                <a class="nav-link{% if app.request.get('_route') == 'app_mj_music_list' %} active{% endif %}" href="{{ path('app_mj_music_list') }}"><div class="sb-nav-link-icon"><i class="fa fa-list"></i></div>Liste</a>
+                                <a class="nav-link{% if app.request.get('_route') == 'app_mj_music_create' %} active{% endif %}" href="{{ path('app_mj_music_create') }}"><div class="sb-nav-link-icon"><i class="bi bi-plus-lg"></i></div>Création</a>
+                                <a class="nav-link{% if app.request.get('_route') == 'app_mj_music_list' %} active{% endif %}" href="{{ path('app_mj_music_list') }}"><div class="sb-nav-link-icon"><i class="bi bi-list-ul"></i></div>Liste</a>
                             </nav>
                         </div>
 
                         <a class="nav-link collapsed{% if app.request.attributes.get( '_route' ) starts with 'app_mj_sound' %} active{% endif %}" href="#" data-bs-toggle="collapse" data-bs-target="#collapseSound" aria-expanded="false" aria-controls="collapseSound">
-                            <div class="sb-nav-link-icon"><i class="fa-solid fa-volume-high"></i></div>
+                            <div class="sb-nav-link-icon"><i class="bi bi-volume-up-fill"></i></div>
                             Sons
                             <div class="sb-sidenav-collapse-arrow"><i class="bi bi-caret-down-fill"></i></div>
                         </a>
                         <div class="collapse" id="collapseSound" aria-labelledby="headingOne" data-bs-parent="#sidenavAccordion">
                             <nav class="sb-sidenav-menu-nested nav">
-                                <a class="nav-link{% if app.request.get('_route') == 'app_mj_sound_create' %} active{% endif %}" href="{{ path('app_mj_sound_create') }}"><div class="sb-nav-link-icon"><i class="fa fa-plus"></i></div>Création</a>
-                                <a class="nav-link{% if app.request.get('_route') == 'app_mj_sound_list' %} active{% endif %}" href="{{ path('app_mj_sound_list') }}"><div class="sb-nav-link-icon"><i class="fa fa-list"></i></div>Liste</a>
+                                <a class="nav-link{% if app.request.get('_route') == 'app_mj_sound_create' %} active{% endif %}" href="{{ path('app_mj_sound_create') }}"><div class="sb-nav-link-icon"><i class="bi bi-plus-lg"></i></div>Création</a>
+                                <a class="nav-link{% if app.request.get('_route') == 'app_mj_sound_list' %} active{% endif %}" href="{{ path('app_mj_sound_list') }}"><div class="sb-nav-link-icon"><i class="bi bi-list-ul"></i></div>Liste</a>
                             </nav>
                         </div>
 
                         <span class="nav-link collapsed" href="#" data-bs-toggle="collapse" data-bs-target="#collapseDices" aria-expanded="false" aria-controls="collapseDices">
-                            <div class="sb-nav-link-icon"><i class="fa-solid fa-dice"></i></div>
+                            <div class="sb-nav-link-icon"><i class="bi bi-dice-5-fill"></i></div>
                             Dés
                             <div class="sb-sidenav-collapse-arrow"><i class="bi bi-caret-down-fill"></i></div>
                         </span>
@@ -115,7 +115,7 @@
                     </div>
                 </div>
                 <div class="sb-sidenav-footer">
-                    <div class="small">Logged in as:</div>
+                    <div class="small">Connecté en tant que</div>
                     {{ app.user.username }} (MJ)
                 </div>
             </nav>

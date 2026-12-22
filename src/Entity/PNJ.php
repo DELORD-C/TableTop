@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\PNJRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Attribute\Ignore;
 
 #[ORM\Entity(repositoryClass: PNJRepository::class)]
 class PNJ
@@ -55,6 +56,13 @@ class PNJ
         $this->isPlaying = 0;
         $this->isFighting = 0;
         $this->hit = 50;
+    }
+
+    public function __clone()
+    {
+        $this->id = null;
+        $this->isFighting = false;
+        $this->isPlaying = false;
     }
 
     public function getId(): ?int
@@ -110,6 +118,7 @@ class PNJ
         return $this;
     }
 
+    #[Ignore]
     public function getGame(): ?Game
     {
         return $this->game;
@@ -144,11 +153,6 @@ class PNJ
         $this->token = $token;
 
         return $this;
-    }
-
-    public function setId($id): void
-    {
-        $this->id = $id;
     }
 
     public function getDmgDice(): ?string

@@ -2,6 +2,8 @@
 
 namespace App\Controller\MJ;
 
+use App\Security\GameVoter;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use App\Entity\Sound;
 use App\Form\SoundType;
 use App\Repository\SoundRepository;
@@ -57,11 +59,13 @@ class SoundController extends AbstractController
     function list (SoundRepository $rep): Response
     {
         return $this->render('mj/sound/list.html.twig', [
-            'sounds' => $rep->findAll()
+            'sounds' => $rep->findBy(['game' => $this->getUser()->getGame()])
         ]);
     }
 
-    #[Route('/delete/{sound}')]
+    #[Route('/delete/{sound}', methods: ['POST'])]
+    #[IsCsrfTokenValid('api')]
+    #[IsGranted(GameVoter::EDIT, 'sound')]
     function delete (Sound $sound, EntityManagerInterface $em, FileUploader $uploader): RedirectResponse
     {
         $uploader->remove($sound->getFile(), 'sound');

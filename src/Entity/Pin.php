@@ -4,6 +4,7 @@ namespace App\Entity;
 
 use App\Repository\PinRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Serializer\Attribute\Ignore;
 
 #[ORM\Entity(repositoryClass: PinRepository::class)]
 class Pin
@@ -94,6 +95,7 @@ class Pin
         return $this;
     }
 
+    #[Ignore]
     public function getGame(): ?Game
     {
         return $this->game;

@@ -25,10 +25,8 @@
     },
     "dependencies": {
         "@3d-dice/dice-box": "^1.1.4",
-        "axios": "^1.4.0",
         "bootstrap": "^5.2.3",
         "bootstrap-icons": "^1.10.4",
-        "chart.js": "^4.2.1",
         "file-loader": "^6.2.0",
         "howler": "^2.2.4",
         "sortablejs": "^1.15.0",

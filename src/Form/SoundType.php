@@ -24,8 +24,8 @@ class SoundType extends AbstractType
                 'mapped' => false
             ])
             ->add('icon', TextType::class, [
-                'label' => 'Icône (Font Awesome)',
-                'attr' => ['placeholder' => 'Icône (Font Awesome)'],
+                'label' => 'Icône (Bootstrap Icons, ex: fire)',
+                'attr' => ['placeholder' => 'Icône (Bootstrap Icons, ex: fire)'],
                 'row_attr' => [
                     'class' => 'form-floating mb-3',
                 ]

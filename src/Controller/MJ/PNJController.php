@@ -2,6 +2,8 @@
 
 namespace App\Controller\MJ;
 
+use App\Security\GameVoter;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use App\Entity\PNJ;
 use App\Form\PNJType;
 use App\Repository\PNJRepository;
@@ -43,13 +45,14 @@ class PNJController extends AbstractController
     #[Route('/list')]
     function list (PNJRepository $rep): Response
     {
-        $pnjs = $rep->findAll();
+        $pnjs = $rep->findBy(['game' => $this->getUser()->getGame()], ['name' => 'ASC']);
         return $this->render('mj/PNJ/list.html.twig', [
             'pnjs' => $pnjs
         ]);
     }
 
     #[Route('/edit/{pnj}')]
+    #[IsGranted(GameVoter::EDIT, 'pnj')]
     function edit (PNJ $pnj, EntityManagerInterface $em, Request $request): RedirectResponse|Response
     {
         $form = $this->createForm(PNJType::class, $pnj, ['attr' => [
@@ -71,7 +74,9 @@ class PNJController extends AbstractController
         ]);
     }
 
-    #[Route('/delete/{pnj}')]
+    #[Route('/delete/{pnj}', methods: ['POST'])]
+    #[IsCsrfTokenValid('api')]
+    #[IsGranted(GameVoter::EDIT, 'pnj')]
     function delete (Pnj $pnj, EntityManagerInterface $em): RedirectResponse
     {
         $em->remove($pnj);
@@ -80,7 +85,9 @@ class PNJController extends AbstractController
         return $this->redirectToRoute('app_mj_pnj_list');
     }
 
-    #[Route('/duplicate/{pnj}')]
+    #[Route('/duplicate/{pnj}', methods: ['POST'])]
+    #[IsCsrfTokenValid('api')]
+    #[IsGranted(GameVoter::EDIT, 'pnj')]
     function duplicate(PNJ $pnj, EntityManagerInterface $em): RedirectResponse
     {
         $newPnj = clone $pnj;

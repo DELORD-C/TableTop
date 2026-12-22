@@ -2,6 +2,8 @@
 
 namespace App\Controller\MJ;
 
+use App\Security\GameVoter;
+use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use App\Entity\Player;
 use App\Form\PlayerEditType;
 use App\Form\PlayerType;
@@ -58,18 +60,16 @@ class PlayerController extends AbstractController
     #[IsGranted('ROLE_MJ')]
     function list (PlayerRepository $rep): Response
     {
-        $players = $rep->findAll();
+        $players = $rep->findBy(['game' => $this->getUser()->getGame()]);
         return $this->render('mj/player/list.html.twig', [
             'players' => $players
         ]);
     }
 
     #[Route('/edit/{player}')]
+    #[IsGranted(GameVoter::EDIT, 'player')]
     function edit (Player $player, EntityManagerInterface $em, Request $request): RedirectResponse|Response
     {
-        if ($this->getUser()->getId() !== $player->getId()) {
-            $this->denyAccessUnlessGranted('ROLE_MJ');
-        }
         $form = $this->createForm(PlayerEditType::class, $player, ['attr' => [
             'class' => 'api-form',
             'update' => 'player/' . $player->getId()
@@ -88,7 +88,9 @@ class PlayerController extends AbstractController
         ]);
     }
 
-    #[Route('/delete/{player}')]
+    #[Route('/delete/{player}', methods: ['POST'])]
+    #[IsCsrfTokenValid('api')]
+    #[IsGranted(GameVoter::EDIT, 'player')]
     #[IsGranted('ROLE_MJ')]
     function delete (Player $player, EntityManagerInterface $em): RedirectResponse
     {

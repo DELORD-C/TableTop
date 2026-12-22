@@ -1,6 +1,15 @@
+import { post } from './api';
 import Sortable from 'sortablejs';
 document.addEventListener('turbo:load', function () {
     startFight();
+});
+
+// Registered once: a listener per turbo:load would fire nextTurn several times per key press.
+window.addEventListener('keydown', (e) => {
+    if (e.key === ' ' && document.querySelector('.next-turn') && !e.target.closest('input, textarea, select, button, [contenteditable]')) {
+        e.preventDefault();
+        nextTurn();
+    }
 });
 
 function startFight() {
@@ -9,23 +18,18 @@ function startFight() {
 
     for (let fightBtn of fightBtns) {
         fightBtn.addEventListener('click', function () {
-            toggleFight(fightBtn.parentElement.parentElement.parentElement.parentElement.parentElement.parentElement);
+            toggleFight(fightBtn.closest('.entity-card'));
         })
     }
 
     for (let playBtn of playBtns) {
         playBtn.addEventListener('click', function () {
-            play(playBtn.parentElement.parentElement.parentElement.parentElement.parentElement.parentElement);
+            play(playBtn.closest('.entity-card'));
         })
     }
 
     if (document.querySelector(".next-turn")) {
         document.querySelector(".next-turn").addEventListener("click", nextTurn);
-        window.addEventListener('keypress', (e) => {
-            if (e.key === ' ') {
-                nextTurn();
-            }
-        })
     }
 
     if (document.querySelector(".sort-btn")) {
@@ -50,7 +54,7 @@ function startFight() {
 }
 
 function toggleFight(entityCard) {
-    fetch('/api/switchFighting/' + entityCard.getAttribute('type') + '/' + entityCard.getAttribute('id'))
+    post('/api/switchFighting/' + entityCard.getAttribute('type') + '/' + entityCard.getAttribute('id'))
         .then(function (response) {
             if (response.status !== 200) {
                 console.log(response);
@@ -87,7 +91,7 @@ function removeFromTimeline(entityCard) {
 }
 
 function play(entityCard) {
-    fetch('/api/switchPlaying/' + entityCard.getAttribute('type') + '/' + entityCard.getAttribute('id'))
+    post('/api/switchPlaying/' + entityCard.getAttribute('type') + '/' + entityCard.getAttribute('id'))
         .then(function (response) {
             if (response.status !== 200) {
                 response.text().then(function (e) {
@@ -133,14 +137,14 @@ function sortTimeline() {
     for (let entity of entities) {
         while (
             entity.previousElementSibling && (
-                entity.dataset.speed > entity.previousElementSibling.dataset.speed ||
+                +entity.dataset.speed > +entity.previousElementSibling.dataset.speed ||
                 (
                     entity.getAttribute('type') === entity.previousElementSibling.getAttribute('type') &&
-                    entity.dataset.speed === entity.previousElementSibling.dataset.speed &&
+                    +entity.dataset.speed === +entity.previousElementSibling.dataset.speed &&
                     parseInt(entity.getAttribute('id')) < parseInt(entity.previousElementSibling.getAttribute('id'))
                 ) ||
                 (
-                    entity.dataset.speed === entity.previousElementSibling.dataset.speed &&
+                    +entity.dataset.speed === +entity.previousElementSibling.dataset.speed &&
                     entity.getAttribute('type') === 'player' &&
                     entity.previousElementSibling.getAttribute('type') === 'pnj'
                 )

@@ -28,7 +28,7 @@ Encore
     })
     .copyFiles({
         from: './assets/tokens',
-        to: 'uploads/[path][name].[ext]'
+        to: '../uploads/[path][name].[ext]'
     })
     .copyFiles({
         from: './assets/dice-themes',
