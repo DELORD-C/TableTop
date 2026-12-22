@@ -8,6 +8,7 @@
             <h5 class="offcanvas-title" id="chat-title">Messages</h5>
             <div class="chat-sub small text-secondary"></div>
         </div>
+        <button type="button" class="btn btn-link chat-voice" hidden aria-pressed="true" aria-label="Réponses vocales de Ptitar"><i class="bi bi-volume-up-fill"></i></button>
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Fermer"></button>
     </div>
 
@@ -41,6 +42,7 @@
         <div class="chat-typing" hidden><span></span><i></i><i></i><i></i></div>
         <form class="chat-form" autocomplete="off">
             <textarea name="body" rows="1" maxlength="2000" placeholder="Écrire un message…" aria-label="Message" required></textarea>
+            <button type="button" class="btn btn-outline-warning chat-mic" hidden aria-pressed="false" aria-label="Parler à Ptitar"><i class="bi bi-mic-fill"></i></button>
             <button type="submit" class="btn btn-warning" aria-label="Envoyer"><i class="bi bi-send-fill"></i></button>
         </form>
     </div>

@@ -16,6 +16,7 @@
 
   .chat-back { color: $parchment; font-size: 1.3rem; padding: 0 .25rem; }
   .chat-head { flex: 1; min-width: 0; }
+  .chat-voice { color: $parchment; font-size: 1.2rem; padding: 0 .25rem; &[aria-pressed="false"] { opacity: .5; } }
   .chat-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 
@@ -276,7 +277,11 @@
     border-radius: 50%;
     padding: 0;
   }
+
+  .chat-mic[aria-pressed="true"] { animation: chat-listen 1s infinite alternate; }
 }
+
+@keyframes chat-listen { to { box-shadow: 0 0 0 6px rgba($hp, .45); } }
 
 .chat-toasts {
   position: fixed;

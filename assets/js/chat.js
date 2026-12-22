@@ -64,6 +64,7 @@ async function poll() {
         s.typing = data.typing;
         s.online = data.online;
         if (s.loaded) fresh.filter((m) => m.from !== s.me).forEach(notify);
+        if (s.loaded && s.open === PTITAR && visible()) fresh.filter((m) => m.from === PTITAR).forEach((m) => speak(m.body));
         s.loaded = true;
         if (changed) render();
     } catch (e) {
@@ -189,6 +190,7 @@ function open(channel) {
     s.panel.querySelector('.chat-thread').hidden = false;
     s.panel.querySelector('.chat-back').hidden = false;
     s.panel.querySelector('.chat-messages').innerHTML = '';
+    voiceUi();
     renderThread();
     const box = s.panel.querySelector('.chat-messages');
     box.scrollTop = box.scrollHeight;
@@ -203,6 +205,7 @@ function back() {
     s.panel.querySelector('.chat-list').hidden = false;
     s.panel.querySelector('.chat-thread').hidden = true;
     s.panel.querySelector('.chat-back').hidden = true;
+    voiceUi();
     renderList();
 }
 
@@ -268,6 +271,60 @@ function show(channel) {
     open(channel);
 }
 
+// ---------- voice: talk to Ptitar and hear him, with the browser's own speech APIs (no mic on Firefox) ----------
+
+const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
+const synth = window.speechSynthesis;
+let voiceOn = true;
+try { voiceOn = localStorage.getItem('ptitar-voice') !== 'off'; } catch (e) { /* storage blocked: voice stays on */ }
+let listening = null;
+
+function voiceUi() {
+    const ptitar = s.open === PTITAR;
+    s.panel.querySelector('.chat-mic').hidden = !ptitar || !Recognition;
+    const toggle = s.panel.querySelector('.chat-voice');
+    toggle.hidden = !ptitar || !synth;
+    toggle.setAttribute('aria-pressed', voiceOn);
+    toggle.querySelector('i').className = voiceOn ? 'bi bi-volume-up-fill' : 'bi bi-volume-mute-fill';
+    if (!ptitar) {
+        listening?.abort();
+        synth?.cancel();
+    }
+}
+
+// light robot: low pitch, a bit slow, French voice of the OS
+function speak(text) {
+    if (!voiceOn || !synth) return;
+    const u = new SpeechSynthesisUtterance(text.replace(/https?:\/\/\S+/g, '').replace(/[*_#`>]/g, ''));
+    u.lang = 'fr-FR';
+    const voices = synth.getVoices();
+    u.voice = voices.find((v) => v.lang === 'fr-FR') ?? voices.find((v) => v.lang.startsWith('fr')) ?? null;
+    u.pitch = 0.6;
+    u.rate = 0.95;
+    synth.cancel();
+    synth.speak(u);
+}
+
+// one sentence: fills the box while talking, sends it when the speaker stops
+function listen() {
+    if (listening) return listening.stop();
+    const area = s.panel.querySelector('.chat-form textarea');
+    const button = s.panel.querySelector('.chat-mic');
+    const r = listening = new Recognition();
+    let text = '';
+    r.lang = 'fr-FR';
+    r.interimResults = true;
+    r.onresult = (e) => { area.value = text = [...e.results].map((x) => x[0].transcript).join(''); };
+    r.onend = () => {
+        listening = null;
+        button.setAttribute('aria-pressed', false);
+        if (text.trim() && s.open === PTITAR) area.form.requestSubmit();
+    };
+    synth?.cancel();
+    r.start();
+    button.setAttribute('aria-pressed', true);
+}
+
 // ---------- wiring ----------
 
 document.addEventListener('turbo:load', () => {
@@ -292,6 +349,13 @@ document.addEventListener('click', (e) => {
     const channel = e.target.closest('#chat .chat-list [data-channel]');
     if (channel) open(+channel.dataset.channel);
     if (e.target.closest('#chat .chat-back')) back();
+    if (e.target.closest('#chat .chat-mic')) listen();
+    if (e.target.closest('#chat .chat-voice')) {
+        voiceOn = !voiceOn;
+        try { localStorage.setItem('ptitar-voice', voiceOn ? 'on' : 'off'); } catch (err) { /* not remembered */ }
+        if (!voiceOn) synth?.cancel();
+        voiceUi();
+    }
     const retry = e.target.closest('#chat .chat-retry');
     if (retry) {
         const id = retry.closest('[data-id]').dataset.id;
