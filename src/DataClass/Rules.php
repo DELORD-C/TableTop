@@ -257,6 +257,13 @@ final class Rules
         return ['stats' => $stats, 'grant' => array_values(array_unique($grant)), 'slots' => $slots, 'used' => $used];
     }
 
+    /** @return list<string> keys of the class's base abilities (its basic attack), the spec's from SPEC_LEVEL, see gives() */
+    public function baseGrant(Player $player): array
+    {
+        $grants = array_column($this->sources(null, $player->getClass(), $player->getSpec(), $player->getGame()?->getLevel() ?? 1), 'grant');
+        return array_values(array_filter($grants)[1] ?? $grants[0] ?? []);
+    }
+
     public function givesTo(Player $player): array
     {
         return $this->gives($player->getRace(), $player->getClass(), $player->getSpec(), $player->getGame()?->getLevel() ?? 1, $player->getPicks());

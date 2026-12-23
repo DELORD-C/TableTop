@@ -141,10 +141,13 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
         $this->effects->removeElement($effect);
     }
 
-    /** @return Ability[] lines of one type (Ability::TYPES) */
+    /** @return Ability[] lines of one type (Ability::TYPES), the base ones (the 1d6 basic attack, Rules::baseGrant) first */
     public function getAbilities(string $type): array
     {
-        return array_values($this->abilities->filter(fn (Ability $a) => $a->getType() === $type)->toArray());
+        $lines = array_values($this->abilities->filter(fn (Ability $a) => $a->getType() === $type)->toArray());
+        $base = Rules::of($this->game)->baseGrant($this);
+        usort($lines, fn (Ability $a, Ability $b) => !\in_array($a->getRef(), $base, true) <=> !\in_array($b->getRef(), $base, true));
+        return $lines;
     }
 
     /** @return Ability[] */
