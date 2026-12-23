@@ -69,4 +69,20 @@ class MjToolsTest extends TableTestCase
         $names = array_map(fn ($p) => $p->getName(), static::getContainer()->get(\App\Repository\PNJRepository::class)->findBy(['game' => $this->game->getId()], ['name' => \SortDirection::Ascending]));
         self::assertSame(['Loup', 'Loup 2', 'Loup 3', 'Loup 4'], $names);
     }
+
+    public function testRestRefillsEveryGauge(): void
+    {
+        $this->alice->setPV(2)->setPC(0)->setPM(0)->setPVM(12)->setPCM(3)->setPMM(4);
+        $this->em->flush();
+        $token = $this->as($this->mj);
+
+        $this->post('/mj/rest', [], $token);
+        self::assertResponseIsSuccessful();
+        $alice = $this->reload($this->alice);
+        self::assertSame([12, 3, 4], [$alice->getPV(), $alice->getPC(), $alice->getPM()]);
+
+        $this->as($this->bob);
+        $this->post('/mj/rest', [], $token);
+        self::assertResponseStatusCodeSame(403);
+    }
 }

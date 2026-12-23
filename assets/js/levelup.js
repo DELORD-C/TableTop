@@ -10,6 +10,16 @@ document.addEventListener('click', (e) => {
         .finally(() => { btn.disabled = false; });
 });
 
+// MJ's button (dashboard): long rest, every gauge back to max (TableController::rest)
+document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-rest]');
+    if (!btn || !confirm(btn.dataset.confirm)) return;
+    btn.disabled = true;
+    post('/mj/rest')
+        .then((response) => response.ok && document.dispatchEvent(new Event('live:refresh')))
+        .finally(() => { btn.disabled = false; });
+});
+
 // Seen by every open page through the polling (live.js): animation, and the default sound on the MJ's PC
 document.addEventListener('game:level', (e) => {
     document.querySelector('.sound-btn[data-code="levelup"]')?.click();

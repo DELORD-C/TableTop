@@ -6,6 +6,7 @@
             <h1 class="me-auto">Table</h1>
             <span data-live="level">Niveau <strong>{{ app.user.game.level }}</strong></span>
             <button type="button" class="btn btn-sm btn-warning" data-level-up data-confirm="Faire gagner un niveau à tout le groupe ?"><i class="bi bi-arrow-up-circle-fill"></i> Level up</button>
+            <button type="button" class="btn btn-sm btn-outline-light" data-rest data-confirm="Remettre les PV, PC et PM de tous les personnages au max ?"><i class="bi bi-moon-stars-fill"></i> Repos</button>
             <a data-turbo="false" class="btn btn-sm btn-outline-light" href="{{ path('app_mj_export') }}"><i class="bi bi-download"></i> Exporter la partie</a>
         </div>
         <div class="dashboard-grid" data-live="dashboard">

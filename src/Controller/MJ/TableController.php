@@ -116,6 +116,19 @@ class TableController extends AbstractController
     public function exportGame(PNJRepository $pnjs): JsonResponse
     {
         $game = $this->game();
+    /** Long rest: every character of the game back to full PV, PC and PM */
+    #[Route('/rest', name: 'app_mj_rest', methods: ['POST'])]
+    #[IsCsrfTokenValid('api', tokenKey: 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
+    public function rest(EntityManagerInterface $em): JsonResponse
+    {
+        foreach ($this->game()->getPlayers() as $player) {
+            $player->setPV($player->getPVM() ?? 0)->setPC($player->getPCM())->setPM($player->getPMM());
+        }
+        $em->flush();
+
+        return $this->json(true);
+    }
+
         $inventory = $game->getInventory();
 
         return $this->download([
