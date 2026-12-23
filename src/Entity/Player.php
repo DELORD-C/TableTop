@@ -368,6 +368,11 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
         return ($icon = WowIcons::class($this->class)) ? WowIcons::path($icon) : null;
     }
 
+    public function getJobIcon(): ?string
+    {
+        return ($icon = WowIcons::job($this->job)) ? WowIcons::path($icon) : null;
+    }
+
     public function getSpecIcon(): ?string
     {
         return ($icon = WowIcons::spec($this->class, $this->spec)) ? WowIcons::path($icon) : null;

@@ -59,6 +59,15 @@ final class WowIcons
         'Évocateur/Augmentation' => 'classicon_evoker_augmentation',
     ];
 
+    /** Professions, the select of the sheet (PlayerEditType) */
+    public const JOBS = [
+        'Alchimie' => 'trade_alchemy', 'Archéologie' => 'trade_archaeology', 'Calligraphie' => 'inv_inscription_tradeskill01',
+        'Couture' => 'trade_tailoring', 'Cuisine' => 'inv_misc_food_15', 'Dépeçage' => 'inv_misc_pelt_wolf_01',
+        'Enchantement' => 'trade_engraving', 'Forge' => 'trade_blacksmithing', 'Herboristerie' => 'trade_herbalism',
+        'Ingénierie' => 'trade_engineering', 'Joaillerie' => 'inv_misc_gem_01', 'Minage' => 'trade_mining',
+        'Pêche' => 'trade_fishing', 'Secourisme' => 'spell_holy_sealofsacrifice', 'Travail du cuir' => 'trade_leatherworking',
+    ];
+
     public const UNKNOWN = 'inv_misc_questionmark';
 
     /** Class colors of the game, for borders and glows */
@@ -82,6 +91,11 @@ final class WowIcons
     public static function spec(?string $class, ?string $spec): ?string
     {
         return self::SPECS[$class . '/' . $spec] ?? null;
+    }
+
+    public static function job(?string $job): ?string
+    {
+        return self::JOBS[$job ?? ''] ?? null;
     }
 
     /** One file for a single picture of the character (map, fight, chat): spec, else class, else race */

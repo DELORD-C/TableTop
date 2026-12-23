@@ -3,6 +3,7 @@
 namespace App\Form;
 
 use App\DataClass\Rules;
+use App\DataClass\WowIcons;
 use App\Entity\Player;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
@@ -64,12 +65,11 @@ class PlayerEditType extends AbstractType
                 'help' => $level < Rules::SPEC_LEVEL ? 'À partir du niveau ' . Rules::SPEC_LEVEL : null,
                 'row_attr' => ['class' => 'form-floating'],
             ])
-            ->add('job', TextType::class, [
+            ->add('job', ChoiceType::class, [
                 'label' => 'Métier',
-                'attr' => ['placeholder' => 'Métier'],
-                'row_attr' => [
-                    'class' => 'form-floating',
-                ]
+                'choices' => array_combine(array_keys(WowIcons::JOBS), array_keys(WowIcons::JOBS)),
+                'required' => false,
+                'placeholder' => '+ Métier',
             ])
             ->add('PVM', IntegerType::class, [
                 'label' => 'PV Max',

@@ -115,17 +115,25 @@
   }
 
   .job-input {
-    width: auto;
-    field-sizing: content;
-    min-width: 9ch;
-    padding: 0 .7rem;
-    color: $parchment;
-    font-family: inherit;
-    outline: 0;
+    cursor: pointer;
+    &:not(:has(img)) { padding-left: .7rem; }
+    &:has(option[value=""]:checked) { border-style: dashed; select { color: $muted; font-weight: 400; } }
+    &:focus-within { border-color: var(--class); }
 
-    &::placeholder { color: $muted; font-weight: 400; }
-    &:placeholder-shown { border-style: dashed; }
-    &:focus { border-color: var(--class); }
+    select.form-select {
+      field-sizing: content;
+      width: auto;
+      padding: 0;
+      appearance: none;
+      border: 0;
+      box-shadow: none;
+      background: none;
+      color: $parchment;
+      font: inherit;
+      outline: 0;
+      cursor: pointer;
+    }
+    option { background: $ink-deep; color: $parchment; }
   }
 
   .wow-selects {

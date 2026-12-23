@@ -57,7 +57,10 @@
                 {% if not p.spec and p.class and p.game.level < constant('App\\DataClass\\Rules::SPEC_LEVEL') %}
                     <span class="wow-chip is-locked">Spé au niveau {{ constant('App\\DataClass\\Rules::SPEC_LEVEL') }}</span>
                 {% endif %}
-                {{ form_widget(form.job, {attr: {class: 'job-input', 'aria-label': 'Métier', placeholder: '+ Métier'}}) }}
+                <label class="wow-chip job-input" title="Métier">
+                    {% if p.jobIcon %}<img src="{{ p.jobIcon }}" alt="">{% endif %}
+                    {{ form_widget(form.job, {attr: {'aria-label': 'Métier'}}) }}
+                </label>
             </div>
             {% if mj %}
                 <div class="wow-selects">
