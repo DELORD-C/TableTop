@@ -7,13 +7,14 @@ function filter(select, allowed) {
     if (select.selectedOptions[0]?.hidden) select.value = '';
 }
 
-// A locked race (player) or spec (before its level) has no select: the class select carries the race in data-race.
+// A locked race or class (player) has no select: the class select carries the race in data-race, the spec select the class in data-class.
 function sync(form) {
     const [race, cls, spec] = ['race', 'class', 'spec'].map((k) => form.querySelector(`[data-wow="${k}"]`));
-    if (!cls) return;
-    const picked = race ? race.value : cls.dataset.race;
-    filter(cls, picked ? JSON.parse(cls.dataset.options)[picked] : [...cls.options].map((o) => o.value));
-    spec && filter(spec, JSON.parse(spec.dataset.options)[cls.value]);
+    if (cls) {
+        const picked = race ? race.value : cls.dataset.race;
+        filter(cls, picked ? JSON.parse(cls.dataset.options)[picked] : [...cls.options].map((o) => o.value));
+    }
+    spec && filter(spec, JSON.parse(spec.dataset.options)[cls ? cls.value : spec.dataset.class]);
 }
 
 document.addEventListener('change', (e) => e.target.matches('[data-wow]') && sync(e.target.form), true);

@@ -66,7 +66,7 @@ class ProgressionTest extends TableTestCase
         $this->post('/mj/level-up', [], $this->as($this->mj));
         $token = $this->as($this->reload($this->alice));
         $this->client->request('GET', '/inventory');
-        self::assertSelectorTextContains('.choices-banner', 'Spécialisation à choisir');
+        self::assertAnySelectorTextContains('.choices-banner', 'Spécialisation à choisir');
         $this->post('/api/player/' . $id . '/pick', ['slot' => 'spec', 'spec' => 'Givre'], $token);
         self::assertResponseStatusCodeSame(400); // not a warrior spec
         $this->post('/api/player/' . $id . '/pick', ['slot' => 'spec', 'spec' => 'Armes'], $token);
@@ -95,7 +95,7 @@ class ProgressionTest extends TableTestCase
         $id = $this->alice->getId();
         $token = $this->as($this->alice);
         $this->client->request('GET', '/inventory');
-        self::assertSelectorTextContains('.choices-banner', '1 choix à faire');
+        self::assertAnySelectorTextContains('.choices-banner', '1 choix à faire');
         self::assertSelectorTextContains('[data-live=choices-badge]', '1');
         $this->client->request('GET', '/character');
         self::assertSelectorExists('form input[name=slot][value=creation]');
@@ -108,7 +108,7 @@ class ProgressionTest extends TableTestCase
         $this->post('/api/player/' . $id . '/pick', ['slot' => 'creation', 'total' => 60, 'strength' => 40, 'intel' => 15, 'social' => 5], $token);
         self::assertSame(0, $this->reload($this->alice)->getStrength());
         $this->client->request('GET', '/inventory');
-        self::assertSelectorNotExists('.choices-banner'); // the MJ's turn now
+        self::assertAnySelectorTextNotContains('.choices-banner', 'choix à faire'); // the MJ's turn now (race, class and job still to pick)
         $mjToken = $this->as($this->mj);
         self::assertSelectorTextContains('[data-live=requests-badge]', '1');
         $this->client->request('GET', '/mj/requests');
@@ -149,6 +149,28 @@ class ProgressionTest extends TableTestCase
         self::assertResponseIsSuccessful(); // no limit for the MJ
         $alice = $this->reload($this->alice);
         self::assertSame([60, 30, 40], [$alice->getStrength(), $alice->getIntel(), $alice->getSocial()]);
+    }
+
+    /** A new character joining a group already at SPEC_LEVEL picks its race, then its class, then its spec, each once */
+    public function testPlayerPicksRaceClassAndSpecOnce(): void
+    {
+        while ($this->game->getLevel() < Rules::SPEC_LEVEL) {
+            $this->game->levelUp();
+        }
+        $this->em->flush();
+        $this->as($this->alice);
+        $send = function (array $values): void {
+            $form = $this->client->request('GET', '/character')->filter('form.character-form')->form();
+            $this->client->request('POST', '/character', ['player_edit' => array_merge($form->getPhpValues()['player_edit'], $values)]);
+            self::assertResponseIsSuccessful();
+        };
+        $send(['race' => 'Orc']);
+        $send(['race' => 'Humain', 'class' => 'Guerrier']);
+        $send(['class' => 'Mage', 'spec' => 'Armes']);
+        $send(['spec' => 'Fureur']);
+        $alice = $this->reload($this->alice);
+        self::assertSame(['Orc', 'Guerrier', 'Armes'], [$alice->getRace(), $alice->getClass(), $alice->getSpec()]);
+        self::assertCount(0, $this->client->request('GET', '/character')->filter('.wow-chips select[data-wow]'));
     }
 
     /** The sheet form as the autosave sends it */

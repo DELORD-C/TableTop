@@ -61,7 +61,7 @@ class PlayerEditType extends AbstractType
                 'choices' => array_combine($specs, $specs),
                 'required' => false,
                 'placeholder' => '—',
-                'attr' => ['data-wow' => 'spec', 'data-options' => json_encode($rules->specsByClass())],
+                'attr' => ['data-wow' => 'spec', 'data-options' => json_encode($rules->specsByClass()), 'data-class' => $options['data']?->getClass()],
                 // classes are played alone until then (Rules::SPEC_LEVEL)
                 'disabled' => $level < Rules::SPEC_LEVEL,
                 'help' => $level < Rules::SPEC_LEVEL ? 'À partir du niveau ' . Rules::SPEC_LEVEL : null,
@@ -214,10 +214,11 @@ class PlayerEditType extends AbstractType
         foreach (array_keys(Rules::STATS) as $field) {
             $builder->get($field)->setDisabled(true);
         }
-        // race, class and spec are the MJ's choice; a new character picks its race and class once (the spec in the level choices)
+        // race, class and spec are the MJ's choice; the player picks each once while empty, the spec from SPEC_LEVEL once the class is known
         if (!$options['mj']) {
             foreach (['race', 'class', 'spec'] as $field) {
-                $builder->get($field)->setDisabled('spec' === $field || null !== $options['data']?->{'get' . ucfirst($field)}());
+                $builder->get($field)->setDisabled(null !== $options['data']?->{'get' . ucfirst($field)}()
+                    || ('spec' === $field && ($level < Rules::SPEC_LEVEL || null === $options['data']?->getClass())));
             }
         }
 
