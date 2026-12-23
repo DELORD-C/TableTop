@@ -141,17 +141,17 @@
     </div>
     {# Point de destin: one, spent to escape death once confirmed (assets/js/levelup.js), the MJ gives it back.
        The player only sees it once spent or at 0 PV; hidden rather than left out so live.js keeps swapping the region. #}
-    <div class="stat-tile card stat-destiny destiny {{ p.hasDestiny ? 'is-ready' : 'is-spent' }}" data-live="destiny"{{ mj or not p.hasDestiny or (p.PV ?? 0) <= 0 ? '' : ' hidden' }}>
+    <div class="stat-tile card stat-destiny destiny {{ p.hasDestiny ? 'is-ready' : 'is-spent' }}" data-live="destiny"{{ mj or not p.hasDestiny or ((p.PV ?? 0) <= 0 and (p.PVM ?? 0) > 0) ? '' : ' hidden' }}>
         <div class="stat-main">
             <span class="stat-label">{{ icons.resource('destiny') }}Point de destin</span>
             <span class="destiny-state">{{ p.hasDestiny ? 'Disponible' : 'Utilisé' }}</span>
         </div>
-        {% if p.hasDestiny %}
+        {% if p.hasDestiny and (p.PVM ?? 0) > 0 %}{# no max PV yet: the character is not set up, nothing to escape #}
             <button type="button" class="destiny-use" data-destiny="/api/player/{{ p.id }}/destiny/use"
                     data-confirm="{{ mj ? 'Utiliser le point de destin de ' ~ p.username : 'Utiliser ton point de destin' }} pour échapper à la mort ? Il n'y en a qu'un.">
                 Échapper à la mort
             </button>
-        {% elseif mj %}
+        {% elseif mj and not p.hasDestiny %}
             <button type="button" class="btn btn-sm btn-outline-light" data-action="/api/player/{{ p.id }}/destiny/give">Rendre le point</button>
         {% endif %}
     </div>

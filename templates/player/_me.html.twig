@@ -49,7 +49,7 @@
                 <span class="stat-score">{{ me.speed ?? 0 }}</span>
             </div>
         </div>
-        {% if me.hasDestiny and (me.PV ?? 0) <= 0 %}
+        {% if me.hasDestiny and (me.PVM ?? 0) > 0 and (me.PV ?? 0) <= 0 %}
             <div class="stat-tile card stat-destiny destiny is-ready">
                 <div class="stat-main"><span class="stat-label">{{ icons.resource('destiny') }}Point de destin</span></div>
                 <button type="button" class="destiny-use" data-destiny="/api/player/{{ me.id }}/destiny/use"
