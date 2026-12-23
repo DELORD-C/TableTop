@@ -302,9 +302,10 @@ function voiceUi() {
 // light robot: macOS "Rocko" when there, otherwise the OS French voice with a low pitch, a bit slow.
 // aloud: a remark of Ptitar to the table (MJ's PC), the music is lowered meanwhile (sound.js) and leaving the channel doesn't cut it
 let remark = false;
+let utterance; // Chrome garbage-collects an utterance nobody references and cuts it mid-sentence (GC runs often while the page works)
 function speak(text, aloud = false) {
     if (!voiceOn || !synth) return;
-    const u = new SpeechSynthesisUtterance(text.replace(/https?:\/\/\S+/g, '').replace(/[*_#`>]/g, ''));
+    const u = utterance = new SpeechSynthesisUtterance(text.replace(/https?:\/\/\S+/g, '').replace(/[*_#`>]/g, ''));
     u.lang = 'fr-FR';
     const voices = synth.getVoices().filter((v) => v.lang.startsWith('fr'));
     const rocko = voices.find((v) => v.name.startsWith('Rocko') && v.lang === 'fr-FR') ?? voices.find((v) => v.name.startsWith('Rocko'));
