@@ -5,22 +5,25 @@ namespace App\DataClass;
 use App\Entity\Player;
 use App\Entity\PNJ;
 
+/**
+ * Starting values of a new character. Maxima and stats start at 0: race, class, spec and levels give them (App\DataClass\Rules).
+ */
 class PlayerClass
 {
-    const PVM = 10;
-    const PV = 10;
-    const PCM = 1;
-    const PC = 1;
+    const PVM = 0;
+    const PV = 0;
+    const PCM = 0;
+    const PC = 0;
     const PMM = 0;
     const PM = 0;
     const PD = 1;
     const dmg_dice = 1;
     const dmg_fixed = 0;
-    const strength = 10;
-    const intel = 10;
-    const social = 10;
-    const perception = 10;
-    const speed = 10;
+    const strength = 0;
+    const intel = 0;
+    const social = 0;
+    const perception = 0;
+    const speed = 0;
     static public function setDefaultStats(Player $entity): void
     {
         $entity->setPVM(self::PVM);

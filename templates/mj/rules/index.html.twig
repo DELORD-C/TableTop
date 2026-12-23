@@ -3,10 +3,11 @@
 {#
   Character rules of the game (App\Controller\MJ\RulesController): pick a class, a spec or a race to write what its levels give.
 #}
-{% macro source(s, name, levels) %}
+{% macro source(s, name, rules) %}
+    {% set levels = rules.levels ?? [] %}
     <a class="rules-source" href="{{ path('app_mj_rules_source', {s: s}) }}">
         {{ name }}
-        <span class="badge {{ levels ? 'text-bg-warning' : 'text-bg-secondary' }}">{{ levels ? levels|keys|join(', ') : 'vide' }}</span>
+        <span class="badge {{ levels or rules.stats ?? false ? 'text-bg-warning' : 'text-bg-secondary' }}">{{ (rules.stats ?? false ? ['base'] : [])|merge(levels|keys)|join(', ') ?: 'vide' }}</span>
     </a>
 {% endmacro %}
 
@@ -17,16 +18,16 @@
             <h1 class="m-0">Règles</h1>
             <a class="btn btn-outline-light" href="{{ path('app_mj_rules_abilities') }}"><i class="bi bi-stars me-1"></i>Catalogue des capacités ({{ data.abilities|length }})</a>
         </div>
-        <p class="text-secondary">Les classes donnent les niveaux 1 à {{ constant('App\\DataClass\\Rules::SPEC_LEVEL') - 1 }}, les spécialisations les niveaux {{ constant('App\\DataClass\\Rules::SPEC_LEVEL') }} et suivants. Les badges listent les niveaux déjà écrits.</p>
+        <p class="text-secondary">Les classes donnent les niveaux 1 à {{ constant('App\\DataClass\\Rules::SPEC_LEVEL') - 1 }}, les spécialisations les niveaux {{ constant('App\\DataClass\\Rules::SPEC_LEVEL') }} et suivants. Les stats d'un perso sont la somme des stats de base de sa race, de sa classe et de sa spé, plus les gains des niveaux. Les badges indiquent ce qui est déjà écrit.</p>
 
         <h2 class="h4 mt-4">Classes et spécialisations</h2>
         <div class="rules-grid">
             {% for class, c in data.classes %}
                 <div class="card">
-                    <div class="card-header">{{ _self.source('class:' ~ class, class, c.levels ?? []) }}</div>
+                    <div class="card-header">{{ _self.source('class:' ~ class, class, c) }}</div>
                     <div class="card-body">
                         {% for spec, sp in c.specs ?? [] %}
-                            {{ _self.source('spec:' ~ class ~ '/' ~ spec, spec, sp.levels ?? []) }}
+                            {{ _self.source('spec:' ~ class ~ '/' ~ spec, spec, sp) }}
                         {% endfor %}
                     </div>
                 </div>
@@ -38,7 +39,7 @@
             <h3 class="h6 text-secondary mt-3">{{ faction }}</h3>
             <div class="rules-grid">
                 {% for race, r in races %}
-                    <div class="card"><div class="card-header">{{ _self.source('race:' ~ race, race, r.levels ?? []) }}</div></div>
+                    <div class="card"><div class="card-header">{{ _self.source('race:' ~ race, race, r) }}</div></div>
                 {% endfor %}
             </div>
         {% endfor %}

@@ -25,6 +25,28 @@
             <p class="alert alert-info">Le catalogue est vide : crée d'abord des capacités pour pouvoir les donner ou les proposer en choix.</p>
         {% endif %}
 
+        <form method="post" action="{{ path('app_mj_rules_stats') }}" class="card rules-level mb-3">
+            <input type="hidden" name="_token" value="{{ csrf_token('api') }}">
+            <input type="hidden" name="s" value="{{ source }}">
+            <div class="card-header d-flex align-items-center gap-2 flex-wrap">
+                <strong>Stats de base</strong>
+                <small class="text-secondary me-auto">
+                    additionnées à celles de la race, de la classe et de la spé, puis aux gains des niveaux{{ source starts with 'spec:' ? ', comptées à partir du niveau ' ~ constant('App\\DataClass\\Rules::SPEC_LEVEL') }}
+                </small>
+                <button class="btn btn-sm btn-warning"><i class="bi bi-check-lg me-1"></i>Enregistrer</button>
+            </div>
+            <div class="card-body">
+                <div class="rules-stats">
+                    {% for stat, name in STATS %}
+                        <div class="form-floating">
+                            <input class="form-control" type="number" name="stats[{{ stat }}]" id="base-{{ stat }}" value="{{ stats[stat] ?? '' }}" placeholder="0">
+                            <label for="base-{{ stat }}">{{ name }}</label>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </form>
+
         {% for level, choices in levels %}
             <form method="post" action="{{ path('app_mj_rules_level') }}" class="card rules-level mb-3" id="level-{{ level }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('api') }}">

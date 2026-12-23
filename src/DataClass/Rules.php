@@ -8,7 +8,8 @@ use App\Entity\Player;
 
 /**
  * Character rules (data/rules/ by default, the MJ edits them per game on /mj/rules).
- * A race, a class (levels 1 to 3) and a spec (from SPEC_LEVEL) each say, level by level, a list of choices.
+ * A race, a class and a spec (from SPEC_LEVEL) each have base stats ('stats' => [stat => value]) and, level by level
+ * (classes 1 to 3, specs from SPEC_LEVEL), a list of choices. A character's stats are the sum of the three bases and of the levels.
  * One choice is applied as is, among several the player picks one. A choice can hold:
  *   label  => 'Voie du berserker'       optional name shown to the player
  *   stats  => [stat => gain]            PV / PM / PC max, Force, Intelligence, Social, Perception, Initiative
@@ -100,18 +101,29 @@ final class Rules
     public function withLevels(string $source, array $levels): self
     {
         ksort($levels);
+        return $this->withKey($source, 'levels', $levels);
+    }
+
+    /** Same rules with the base stats of one source replaced */
+    public function withStats(string $source, array $stats): self
+    {
+        return $this->withKey($source, 'stats', $stats);
+    }
+
+    private function withKey(string $source, string $key, array $value): self
+    {
         [$kind, $name] = explode(':', $source, 2);
         $races = $this->races;
         $classes = $this->classes;
         if ('race' === $kind) {
             foreach ($races as $faction => $list) {
-                isset($list[$name]) && $races[$faction][$name]['levels'] = $levels;
+                isset($list[$name]) && $races[$faction][$name][$key] = $value;
             }
         } elseif ('class' === $kind) {
-            $classes[$name]['levels'] = $levels;
+            $classes[$name][$key] = $value;
         } else {
             [$class, $spec] = explode('/', $name, 2);
-            $classes[$class]['specs'][$spec]['levels'] = $levels;
+            $classes[$class]['specs'][$spec][$key] = $value;
         }
         return new self($races, $classes, $this->abilities);
     }
@@ -168,6 +180,9 @@ final class Rules
                 isset($stats[$stat]) && $stats[$stat] += $gain;
             }
         };
+        foreach ($this->sources($race, $class, $spec, $level) as $rules) {
+            $add($rules['stats'] ?? []);
+        }
         foreach ($this->steps($race, $class, $spec, $level) as [$source, $at, $choices]) {
             $id = "$source:$at";
             if (\count($choices) > 1) {
@@ -259,6 +274,7 @@ final class Rules
             isset($this->abilities[$key]) || $errors[] = "$where : compétence inconnue « $key »";
         };
         $check = function (string $where, array $source, int $from, int $to = 99) use (&$errors, $stats, $known) {
+            isset($source['stats']) && $stats("$where (base)", $source['stats']);
             foreach ($source['levels'] ?? [] as $level => $choices) {
                 $at = "$where niv. $level";
                 (\is_int($level) && $level >= $from && $level <= $to) || $errors[] = "$at : niveau invalide (de $from à $to)";
@@ -304,14 +320,19 @@ final class Rules
     }
 
     /** @return \Generator<array{string, int, list<array>}> [source id, level, choices] up to this level */
-    private function steps(?string $race, ?string $class, ?string $spec, int $level): \Generator
+    /** @return array<string, array> source id => rules of the race, the class and the spec (from SPEC_LEVEL) */
+    private function sources(?string $race, ?string $class, ?string $spec, int $level): array
     {
-        $sources = [
+        return array_filter([
             "race:$race" => $race ? $this->raceRules[$race] ?? null : null,
             "class:$class" => $class ? $this->classes[$class] ?? null : null,
             "spec:$class/$spec" => $class && $spec && $level >= self::SPEC_LEVEL ? $this->classes[$class]['specs'][$spec] ?? null : null,
-        ];
-        foreach (array_filter($sources) as $id => $rules) {
+        ]);
+    }
+
+    private function steps(?string $race, ?string $class, ?string $spec, int $level): \Generator
+    {
+        foreach ($this->sources($race, $class, $spec, $level) as $id => $rules) {
             foreach ($rules['levels'] ?? [] as $at => $choices) {
                 if ($at <= $level && $choices) {
                     yield [$id, $at, $choices];

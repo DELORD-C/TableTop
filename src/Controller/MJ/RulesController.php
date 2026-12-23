@@ -49,6 +49,7 @@ class RulesController extends AbstractController
             'source' => $source,
             'label' => strtr(explode(':', $source, 2)[1], ['/' => ' · ']),
             'levels' => $levels,
+            'stats' => $rules->source($source)['stats'] ?? [],
             'next' => $next <= $to ? $next : null,
         ]);
     }
@@ -64,6 +65,21 @@ class RulesController extends AbstractController
         $levels[$level] = isset($data['choices']) || isset($data['add']) ? $this->readLevel($data) : [[]]; // a new level starts with one empty choice
 
         return $this->save(fn (Rules $rules) => $rules->withLevels($source, $levels), 'Niveau ' . $level . ' enregistré.', $source, $level);
+    }
+
+    /** Base stats of the race / class / spec, added to the others and to the levels */
+    #[Route('/stats', name: 'app_mj_rules_stats', methods: ['POST'])]
+    #[IsCsrfTokenValid('api')]
+    public function stats(Request $request): RedirectResponse
+    {
+        $source = $request->request->getString('s');
+        $this->game()->getRules()->source($source) ?? throw new NotFoundHttpException();
+        $stats = [];
+        foreach (array_keys(Rules::STATS) as $stat) {
+            ($value = (int) ($request->request->all('stats')[$stat] ?? 0)) && $stats[$stat] = $value;
+        }
+
+        return $this->save(fn (Rules $rules) => $rules->withStats($source, $stats), 'Stats de base enregistrées.', $source);
     }
 
     #[Route('/level/delete', name: 'app_mj_rules_level_delete', methods: ['POST'])]

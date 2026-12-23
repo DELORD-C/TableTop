@@ -21,18 +21,18 @@ class ProgressionTest extends TableTestCase
         $id = $this->alice->getId();
         $this->as($this->mj);
 
-        // creation: the class level 1 applies at once on top of the base 10 PV / 1 PC, the race asks to choose
+        // creation: race and class bases plus the class level 1, on top of what the MJ gave (10 PV / 1 PC); the race asks to choose
         $this->client->request('POST', '/mj/player/edit/' . $id, ['player_edit' => $this->sheet(['race' => 'Orc', 'class' => 'Guerrier'])]);
         self::assertResponseIsSuccessful();
         $alice = $this->reload($this->alice);
-        self::assertSame([16, 16, 2], [$alice->getPVM(), $alice->getPV(), $alice->getPCM()]);
+        self::assertSame([28, 28, 2], [$alice->getPVM(), $alice->getPV(), $alice->getPCM()]);
         self::assertSame(['charge'], $this->refs($alice));
         self::assertSame(['race:Orc:1:choose'], array_keys($alice->getOpenSlots()));
 
         // the player picks the second choice of the race: applied at once, only once
         $token = $this->as($alice);
         $this->post('/api/player/' . $id . '/pick', ['slot' => 'race:Orc:1:choose', 'option' => 1], $token);
-        self::assertSame(15, $this->reload($this->alice)->getPerception());
+        self::assertSame(5, $this->reload($this->alice)->getPerception());
         $this->post('/api/player/' . $id . '/pick', ['slot' => 'race:Orc:1:choose', 'option' => 0], $token);
         self::assertResponseStatusCodeSame(400);
 
@@ -54,13 +54,13 @@ class ProgressionTest extends TableTestCase
         self::assertResponseStatusCodeSame(400); // 4 points out of 3
         $this->post('/api/player/' . $id . '/pick', ['slot' => 'class:Guerrier:3:points', 'strength' => 2, 'social' => 1], $token);
         $alice = $this->reload($this->alice);
-        self::assertSame([16, 15, 12, 11], [$alice->getPVM(), $alice->getSpeed(), $alice->getStrength(), $alice->getSocial()]);
+        self::assertSame([28, 25, 32, 1], [$alice->getPVM(), $alice->getSpeed(), $alice->getStrength(), $alice->getSocial()]);
 
         // level 4: the spec joins with an ability to create, which waits for the MJ
         $this->post('/mj/level-up', [], $this->as($this->mj));
         $this->client->request('POST', '/mj/player/edit/' . $id, ['player_edit' => $this->sheet(['race' => 'Orc', 'class' => 'Guerrier', 'spec' => 'Armes'], $this->reload($this->alice))]);
         $alice = $this->reload($this->alice);
-        self::assertSame(19, $alice->getPVM());
+        self::assertSame(28 + 2 + 3, $alice->getPVM()); // spec base + its level 4
         self::assertContains('execution', $this->refs($alice));
         $token = $this->as($alice);
         $this->post('/api/player/' . $id . '/pick', ['slot' => 'spec:Guerrier/Armes:4:create', 'type' => 'active', 'title' => 'Tourbillon'], $token);
@@ -71,7 +71,7 @@ class ProgressionTest extends TableTestCase
         $this->as($this->mj);
         $this->client->request('POST', '/mj/player/edit/' . $id, ['player_edit' => $this->sheet(['race' => 'Orc'], $this->reload($this->alice))]);
         $alice = $this->reload($this->alice);
-        self::assertSame([10, 10, 10, 10, 15], [$alice->getPVM(), $alice->getSpeed(), $alice->getStrength(), $alice->getSocial(), $alice->getPerception()]);
+        self::assertSame([14, 0, 30, 0, 5], [$alice->getPVM(), $alice->getSpeed(), $alice->getStrength(), $alice->getSocial(), $alice->getPerception()]);
         self::assertSame([], $this->refs($alice));
         self::assertSame(['race:Orc:1:choose'], array_keys($alice->getPicks()));
     }

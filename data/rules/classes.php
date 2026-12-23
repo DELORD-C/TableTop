@@ -4,7 +4,8 @@
  * Règles des personnages par défaut d'une partie. Le MJ les modifie ensuite dans l'app (menu Règles), par partie :
  * ce fichier ne sert que pour une partie dont les règles n'ont jamais été touchées.
  *
- * Race, classe (niveaux 1 à 3) et spécialisation (niveaux 4 et suivants) donnent, niveau par niveau, une liste de choix.
+ * Race, classe et spécialisation ont des stats de base ('stats' => ['PVM' => 8, 'strength' => 30]) qui s'additionnent,
+ * puis, niveau par niveau (classe : 1 à 3, spécialisation : 4 et suivants, comptée à partir du niveau 4), une liste de choix.
  * Un seul choix : appliqué directement. Plusieurs : le joueur en prend un. Un choix peut contenir :
  *   'label'  => 'Voie du berserker'                  nom montré au joueur (facultatif)
  *   'stats'  => ['PVM' => 3, 'speed' => 5]           PVM / PMM / PCM (maxima), strength, intel, social, perception, speed (initiative)
@@ -14,6 +15,7 @@
  *
  * Exemple :
  *   'Guerrier' => [
+ *       'stats' => ['PVM' => 8, 'PCM' => 1, 'strength' => 30],
  *       'levels' => [
  *           1 => [['stats' => ['PVM' => 6, 'PCM' => 1], 'grant' => ['charge']]],
  *           2 => [
