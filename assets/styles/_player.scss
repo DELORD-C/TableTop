@@ -42,6 +42,20 @@
   }
 }
 
+// Bonus / malus asked by a player, waiting for the MJ
+.sheet-stats {
+  .is-pending {
+    border-color: $accent;
+  }
+
+  .pending-hint {
+    display: block;
+    color: $accent;
+    font-size: .75rem;
+    margin-top: 2px;
+  }
+}
+
 .sheet-resources {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -88,169 +102,32 @@
 }
 
 .sheet-stats {
-  // d100 tests: the tile is the button, the brass bar shows the odds (stat + bonus / malus out of 100)
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: .75rem;
 
   .stat-tile {
-    padding: .4rem;
+    padding: .75rem;
     display: flex;
     flex-direction: column;
     gap: .4rem;
-    background: linear-gradient(180deg, rgba(255, 255, 255, .035), transparent 60%), $surface;
-  }
+    align-items: stretch;
 
-  .stat-main {
-    display: grid;
-    gap: .35rem;
-    width: 100%;
-    padding: .5rem .55rem .6rem;
-    border: 0;
-    border-radius: $border-radius-sm;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-  }
-
-  button.stat-main {
-    cursor: pointer;
-    transition: background .2s, transform .15s;
-
-    &:hover {
-      background: rgba($brass, .08);
-      .bi { opacity: 1; transform: rotate(-15deg) scale(1.15); }
-    }
-    &:active { transform: scale(.97); }
-    &:focus-visible { outline: 2px solid $brass; outline-offset: 2px; }
-  }
-
-  .stat-label {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin: 0;
-    font-size: .75rem;
-    font-weight: 700;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: $muted;
-
-    .bi {
-      color: $brass;
-      font-size: 1.05rem;
-      opacity: .55;
-      transition: transform .2s, opacity .2s;
-    }
-  }
-
-  .stat-score {
-    font-family: $headings-font-family;
-    font-size: 2.3rem;
-    font-weight: 700;
-    line-height: 1;
-    color: $parchment;
-    font-variant-numeric: tabular-nums;
-
-    small {
-      margin-left: .1em;
-      font-size: .55em;
-      color: $muted;
-    }
-  }
-
-  .stat-odds {
-    height: 4px;
-    border-radius: 99px;
-    background: rgba(255, 255, 255, .06);
-    overflow: hidden;
-
-    > span {
-      display: block;
-      height: 100%;
-      width: calc(var(--pct) * 1%);
-      border-radius: inherit;
-      background: linear-gradient(90deg, darken($brass, 18%), $brass, lighten($brass, 15%));
-      box-shadow: 0 0 8px rgba($brass, .6);
-      transition: width .4s cubic-bezier(.3, 1.3, .5, 1);
-    }
-  }
-
-  .stat-mod {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .5rem;
-    padding: 0 .4rem .2rem .55rem;
-    font-size: .8rem;
-    color: $muted;
-
-    label { margin: 0; }
-  }
-
-  // −/+ pill around a number (bonus / malus, damage, PD)
-  .stepper {
-    display: inline-flex;
-    align-items: center;
-    height: 30px;
-    border: 1px solid $line;
-    border-radius: 99px;
-    background: $ink-deep;
-    overflow: hidden;
-    transition: border-color .2s;
-
-    &:focus-within { border-color: $brass; }
-
-    .step {
-      width: 28px;
-      height: 100%;
-      padding: 0;
-      border: 0;
-      background: transparent;
-      color: $muted;
-      font-size: 1rem;
-      line-height: 1;
-
-      &:hover { color: $parchment; background: $raised; }
-      &:active { background: $line; }
+    label {
+      font-weight: 600;
+      font-size: .9rem;
     }
 
-    input {
-      width: 3ch;
-      min-width: 2ch;
-      field-sizing: content;
-      padding: 0 .15rem;
-      border: 0;
-      outline: 0;
-      background: transparent;
-      color: $parchment;
+    > input {
+      font-size: 1.4rem;
       font-weight: 700;
       text-align: center;
-      font-variant-numeric: tabular-nums;
-      -moz-appearance: textfield;
-
-      &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-      &.is-bonus { color: $success; }
-      &.is-malus { color: $hp; }
-      &.is-pending { color: $brass; font-style: italic; }
     }
 
-    &.is-big {
-      height: 46px;
-      margin: 0 .15rem .15rem;
-      justify-content: space-between;
-
-      .step { width: 46px; font-size: 1.3rem; }
-      input { font-family: $headings-font-family; font-size: 1.7rem; }
+    .d-flex input {
+      text-align: center;
+      min-width: 0;
     }
-  }
-
-  .pending-hint {
-    display: block;
-    padding: 0 .55rem .2rem;
-    color: $brass;
-    font-size: .75rem;
   }
 }
 
@@ -345,6 +222,15 @@
   width: 48px;
   height: 48px;
   object-fit: contain;
+}
+
+.stat-tile .mod {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+
+  label { flex: 1; }
+  input { width: 64px; text-align: center; }
 }
 
 // d100 tests on the player's fight panel (templates/player/_me.html.twig)
