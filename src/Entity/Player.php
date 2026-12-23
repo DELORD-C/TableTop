@@ -532,6 +532,25 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
         return $this;
     }
 
+    /**
+     * Damage rolled from the sheet: the character's own, moved by the active effects (Rules::DAMAGE).
+     * @return array{dice: int, fixed: int, formula: string} formula for App\Service\DiceRoller
+     */
+    public function getDamage(): array
+    {
+        $dice = (int) ($this->dmg_dice ?: 1);
+        $fixed = $this->dmg_fixed ?? 0;
+        foreach ($this->effects as $effect) {
+            if ($effect->isActive()) {
+                $dice += $effect->getGains()['stats']['dmgDice'] ?? 0;
+                $fixed += $effect->getGains()['stats']['dmgFixed'] ?? 0;
+            }
+        }
+        $dice = max(0, min(50, $dice)); // DiceRoller: at most 50, and no "0d6"
+
+        return ['dice' => $dice, 'fixed' => $fixed, 'formula' => $dice ? $dice . 'd6' . sprintf('%+d', $fixed) : (string) $fixed];
+    }
+
     public function getDmgDice(): ?string
     {
         return $this->dmg_dice;

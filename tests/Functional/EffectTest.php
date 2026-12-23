@@ -50,6 +50,28 @@ class EffectTest extends TableTestCase
         self::assertSame($speed + 5, $alice()->getSpeed());
     }
 
+    /** Damage dice and fixed damage move with the active effects, up or down */
+    public function testEffectsChangeDamage(): void
+    {
+        $id = $this->alice->getId();
+        $damage = fn () => $this->reload($this->alice)->getDamage()['formula'];
+
+        $this->post("/api/player/$id/effect", ['title' => 'Fureur', 'stats' => ['dmgDice' => 2, 'dmgFixed' => 3]], $this->as($this->alice));
+        self::assertSame('1d6+0', $damage()); // waits for the MJ
+        $fury = $this->em->getRepository(ActiveEffect::class)->findOneBy(['title' => 'Fureur']);
+        $this->post('/mj/requests/effect/' . $fury->getId() . '/approve', [], $this->as($this->mj));
+        self::assertSame('3d6+3', $damage());
+
+        $this->post("/api/player/$id/effect", ['title' => 'Faiblesse', 'stats' => ['dmgFixed' => -5]], $this->as($this->mj));
+        self::assertSame('3d6-2', $damage());
+        $crawler = $this->client->request('GET', '/character');
+        self::assertStringContainsString('-5 Dégâts fixes', $crawler->filter('.sheet-effects')->text());
+
+        // no dice left: only the fixed part is rolled
+        $this->post("/api/player/$id/effect", ['title' => 'Désarmé', 'stats' => ['dmgDice' => -9]], $this->as($this->mj));
+        self::assertSame('-2', $damage());
+    }
+
     /** An effect with a number of rests ends on the last one, the others stay */
     public function testEffectsRunOutAfterTheirRests(): void
     {

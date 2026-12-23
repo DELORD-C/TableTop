@@ -1,9 +1,9 @@
 {#
   Active effects of a character (App\Controller\EffectController), outside the sheet form so its autosave ignores it.
-  Vars: p (Player), mj (bool). An effect gives what a level could (stats, catalog abilities) until it is removed; a player's add / removal waits for the MJ.
+  Vars: p (Player), mj (bool). An effect gives what a level could (stats, damage, catalog abilities) until it is removed; a player's add / removal waits for the MJ.
 #}
 {% import 'mj/rules/source.html.twig' as rulesUi %}
-{% set STATS = constant('App\\DataClass\\Rules::STATS') %}
+{% set STATS = constant('App\\DataClass\\Rules::STATS')|merge(constant('App\\DataClass\\Rules::DAMAGE')) %}
 <div class="abilities card sheet-effects" data-live="effects-{{ p.id }}">
     <div class="card-header">Effets actifs</div>
     <ul class="ability-list">

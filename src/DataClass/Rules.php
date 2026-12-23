@@ -27,6 +27,8 @@ final class Rules
         'PVM' => 'PV max', 'PMM' => 'PM max', 'PCM' => 'PC max',
         'strength' => 'Force', 'intel' => 'Intelligence', 'social' => 'Social', 'perception' => 'Perception', 'speed' => 'Initiative',
     ];
+    /** Damage (Player::getDamage), only moved by active effects: not stats the races, classes, levels or fight states give */
+    public const DAMAGE = ['dmgDice' => 'Dégâts (d6)', 'dmgFixed' => 'Dégâts fixes'];
     /** A maximum raised raises the current value as much */
     public const CURRENT = ['PVM' => 'PV', 'PMM' => 'PM', 'PCM' => 'PC'];
     public const POINTS = ['strength', 'intel', 'social'];
@@ -305,7 +307,7 @@ final class Rules
         }
         $gains = [];
         foreach ($choice['stats'] ?? [] as $stat => $gain) {
-            $gains[] = sprintf('%+d %s', $gain, self::STATS[$stat] ?? $stat);
+            $gains[] = sprintf('%+d %s', $gain, (self::STATS + self::DAMAGE)[$stat] ?? $stat);
         }
         $gains && $lines[] = implode(', ', $gains);
         ($n = $choice['points'] ?? 0) && $lines[] = $n . ' point' . ($n > 1 ? 's' : '') . ' à répartir (Force, Intelligence, Social)';

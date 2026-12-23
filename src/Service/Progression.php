@@ -190,7 +190,7 @@ final class Progression
     {
         $gives = $rules->gives(...\array_slice($snapshot, 0, 5));
         foreach ($snapshot[5] as $effect) {
-            foreach ($effect['stats'] as $stat => $gain) {
+            foreach (array_intersect_key($effect['stats'], $gives['stats']) as $stat => $gain) { // damage is not stored: Player::getDamage
                 $gives['stats'][$stat] += $gain;
             }
             $gives['grant'] = array_values(array_unique([...$gives['grant'], ...$effect['grant']]));

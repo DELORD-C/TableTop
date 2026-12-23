@@ -132,10 +132,10 @@
             <span class="stat-odds"><span></span></span>
         </div>
     </div>
-    <div class="stat-tile card is-damage stat-damage">
-        <button type="button" class="stat-main" data-dice="{{ (p.dmgDice ?: 1) ~ 'd6+' ~ (p.dmgFixed ?? 0) }}" data-label="Dégâts" title="Lancer les dégâts">
+    <div class="stat-tile card is-damage stat-damage" data-live="stat-damage">
+        <button type="button" class="stat-main" data-dice="{{ p.damage.formula }}" data-label="Dégâts" title="Lancer les dégâts">
             <span class="stat-label">{{ icons.resource('damage') }}Dégâts <i class="bi bi-dice-5"></i></span>
-            <span class="stat-score">{{ p.dmgDice ?: 1 }}d6<small>+{{ p.dmgFixed ?? 0 }}</small></span>
+            <span class="stat-score">{{ p.damage.dice }}d6<small>{{ '%+d'|format(p.damage.fixed) }}</small></span>
         </button>
     </div>
     {# Point de destin: one, spent to escape death once confirmed (assets/js/levelup.js), the MJ gives it back.

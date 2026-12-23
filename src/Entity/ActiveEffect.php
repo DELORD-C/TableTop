@@ -9,7 +9,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * A buff or a curse on a character, until someone removes it or its rests run out ($rests, counted down by MJ\TableController::rest): what a level could give (stats of Rules::STATS, negative too,
- * abilities of the catalog), applied by App\Service\Progression like the levels. A player's add / remove waits for the MJ ($pending);
+ * abilities of the catalog), applied by App\Service\Progression like the levels, and damage (Rules::DAMAGE), added by Player::getDamage. A player's add / remove waits for the MJ ($pending);
  * an effect counts once added and until its removal is approved.
  */
 #[ORM\Entity]
@@ -36,7 +36,7 @@ class ActiveEffect implements GameAwareInterface
     #[ORM\Column(length: 64, nullable: true)]
     private ?string $icon;
 
-    /** @var array<string, int> stat of Rules::STATS => gain, only what is set */
+    /** @var array<string, int> stat of Rules::STATS or Rules::DAMAGE => gain, only what is set */
     #[ORM\Column(type: Types::JSON)]
     private array $stats = [];
 
@@ -61,7 +61,7 @@ class ActiveEffect implements GameAwareInterface
         $this->title = mb_substr(trim($title), 0, 120);
         $this->description = trim($description);
         $this->icon = WowIcons::ability($icon);
-        foreach (array_keys(Rules::STATS) as $stat) {
+        foreach (array_keys(Rules::STATS + Rules::DAMAGE) as $stat) {
             ($gain = max(-999, min(999, (int) ($stats[$stat] ?? 0)))) && $this->stats[$stat] = $gain;
         }
         $rules = Rules::of($player->getGame());

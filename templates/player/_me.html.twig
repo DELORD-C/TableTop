@@ -38,9 +38,9 @@
             </div>
         {% endfor %}
         <div class="stat-tile card stat-damage">
-            <button type="button" class="stat-main" data-dice="{{ (me.dmgDice ?: 1) ~ 'd6+' ~ (me.dmgFixed ?? 0) }}" data-label="Dégâts" title="Lancer les dégâts">
+            <button type="button" class="stat-main" data-dice="{{ me.damage.formula }}" data-label="Dégâts" title="Lancer les dégâts">
                 <span class="stat-label">{{ icons.resource('damage') }}Dégâts <i class="bi bi-dice-5"></i></span>
-                <span class="stat-score">{{ me.dmgDice ?: 1 }}d6<small>+{{ me.dmgFixed ?? 0 }}</small></span>
+                <span class="stat-score">{{ me.damage.dice }}d6<small>{{ '%+d'|format(me.damage.fixed) }}</small></span>
             </button>
         </div>
         <div class="stat-tile card is-static stat-speed">
