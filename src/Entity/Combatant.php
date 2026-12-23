@@ -27,7 +27,7 @@ class Combatant implements GameAwareInterface
     #[ORM\JoinColumn(onDelete: 'CASCADE')]
     private ?Player $player = null;
 
-    /** Bestiary template, kept for attack stats and token. */
+    /** Bestiary template, kept for stats and token. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?PNJ $pnj = null;
@@ -123,9 +123,8 @@ class Combatant implements GameAwareInterface
         return $this->player?->getPortrait() ?? $this->pnj?->getPicture() ?? WowIcons::path(WowIcons::UNKNOWN);
     }
 
-    /** PNJ attack stats at the group level (PNJ::scaledHit) */
+    /** PNJ hit chance at the group level (PNJ::scaledHit) */
     public function getHit(): int { return $this->pnj?->scaledHit($this->getLevel()) ?? 50; }
-    public function getDmgFixed(): int { return $this->pnj?->scaledDmgFixed($this->getLevel()) ?? 0; }
     private function getLevel(): int { return $this->getGame()?->getLevel() ?? 1; }
 
     public function getHp(): int

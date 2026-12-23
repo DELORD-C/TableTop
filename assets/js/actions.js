@@ -17,7 +17,7 @@ export async function run(url, data = {}) {
     }
     const result = await response.json().catch(() => null);
     if (typeof result === 'string') {
-        toast(result); // attack roll
+        toast(result); // roll result
     }
     refresh();
 }

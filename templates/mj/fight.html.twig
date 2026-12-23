@@ -84,9 +84,6 @@
                                     </form>
                                 </div>
                                 <div class="actions">
-                                    {% if c.pnj %}
-                                        <button class="btn btn-sm btn-outline-light" data-action="/api/combatant/{{ c.id }}/attack" title="Attaque ({{ c.hit }}% · {{ c.pnj.dmgDice }}d6+{{ c.dmgFixed }})"><i class="bi bi-crosshair"></i></button>
-                                    {% endif %}
                                     {% if not c.player %}
                                         <button class="btn btn-sm btn-outline-light" data-action="/api/combatant/{{ c.id }}/hidden" title="{{ c.hidden ? 'Montrer aux joueurs' : 'Cacher aux joueurs' }}"><i class="bi bi-eye{{ c.hidden ? '' : '-slash' }}"></i></button>
                                     {% endif %}

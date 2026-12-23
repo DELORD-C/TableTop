@@ -174,25 +174,6 @@ class EncounterManager
         $encounter->addLog('Retour au tour de ' . $order[$index - 1]->getName(), $order[$index - 1]->isHidden() ? null : '');
     }
 
-    /** PNJ attack: d100 under the hit chance, then damage dice (d6) + fixed damage. Returns the log line. */
-    public function attack(Combatant $attacker): string
-    {
-        $pnj = $attacker->getPnj();
-        $roll = random_int(1, 100);
-        $hit = $roll <= $attacker->getHit();
-        $text = sprintf('%s attaque : %d/%d, %s', $attacker->getName(), $roll, $attacker->getHit(), $hit ? 'touché' : 'raté');
-
-        if ($hit) {
-            $dice = max(0, (int) $pnj?->getDmgDice());
-            $rolls = $dice ? array_map(fn () => random_int(1, 6), range(1, $dice)) : [];
-            $damage = array_sum($rolls) + $attacker->getDmgFixed();
-            $text .= sprintf(', %d dégâts (%s%s)', $damage, $rolls ? implode('+', $rolls) : '0', $attacker->getDmgFixed() ? ' +' . $attacker->getDmgFixed() : '');
-        }
-
-        $attacker->getEncounter()->addLog($text, $attacker->isHidden() ? null : '');
-        return $text;
-    }
-
     /** PNJ stat test (Player::TEST_STATS key): d100 under the stat, with what its states add. Returns the log line. */
     public function test(Combatant $combatant, string $stat): string
     {

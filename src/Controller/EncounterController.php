@@ -247,13 +247,6 @@ class EncounterController extends AbstractController
         }
     }
 
-    #[Route('/combatant/{combatant}/attack', methods: ['POST'])]
-    #[IsGranted(GameVoter::EDIT, 'combatant')]
-    public function attack(Combatant $combatant): JsonResponse
-    {
-        return $this->done($this->manager->attack($combatant));
-    }
-
     #[Route('/combatant/{combatant}/test', methods: ['POST'])]
     #[IsGranted(GameVoter::EDIT, 'combatant')]
     public function test(Combatant $combatant, Request $request): JsonResponse
