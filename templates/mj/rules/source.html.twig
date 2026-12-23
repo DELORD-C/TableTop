@@ -8,10 +8,17 @@
 {% set STATS = constant('App\\DataClass\\Rules::STATS') %}
 {% set catalog = rules.toArray.abilities %}
 
-{% macro abilityOptions(catalog, keys, selected) %}
-    {% for key in keys %}
-        <option value="{{ key }}" {{ key in selected ? 'selected' }}>{{ catalog[key][1] }} ({{ catalog[key][0] == 'active' ? 'active' : 'passive' }})</option>
-    {% endfor %}
+{# Catalog abilities as checkboxes with their icon (a select can't show pictures), sent as name[] #}
+{% macro abilityChecks(catalog, keys, selected, name, label) %}
+    <div class="rules-grant" role="group" aria-label="{{ label }}">
+        {% for key in keys %}
+            <label class="rules-grant-item">
+                <input class="form-check-input" type="checkbox" name="{{ name }}" value="{{ key }}" {{ key in selected ? 'checked' }}>
+                {% if catalog[key][4] ?? null %}<img class="ability-icon" src="/wow/{{ catalog[key][4] }}.jpg" alt="">{% endif %}
+                <span>{{ catalog[key][1] }}</span> <small class="text-secondary">{{ catalog[key][0] == 'active' ? 'active' : 'passive' }}</small>
+            </label>
+        {% endfor %}
+    </div>
 {% endmacro %}
 
 {% block main %}
@@ -45,12 +52,9 @@
                     {% endfor %}
                 </div>
                 <div>
-                    <select class="form-select" name="grant[]" multiple size="{{ min(6, max(2, catalog|length)) }}" aria-label="Capacités de base">
-                        {{ _self.abilityOptions(catalog, rules.abilityKeys, grant) }}
-                    </select>
+                    {{ _self.abilityChecks(catalog, rules.abilityKeys, grant, 'grant[]', 'Capacités de base') }}
                     <div class="form-text">
                         {{ source starts with 'race:' ? 'Capacités de la race, données dès la création.' : (source starts with 'class:' ? 'Capacités de base de la classe (son attaque de base), remplacées par celles de la spé à partir du niveau ' ~ constant('App\\DataClass\\Rules::SPEC_LEVEL') ~ '.' : 'Capacités de base de la spé, à partir du niveau ' ~ constant('App\\DataClass\\Rules::SPEC_LEVEL') ~ ' : elles remplacent celles de la classe.') }}
-                        Ctrl / Cmd + clic pour en choisir plusieurs.
                     </div>
                 </div>
             </div>
@@ -92,10 +96,8 @@
                                 {% endfor %}
                             </div>
                             <div>
-                                <select class="form-select" name="{{ f }}[grant][]" multiple size="{{ min(5, max(2, catalog|length)) }}" aria-label="Capacités données par le choix {{ i + 1 }}">
-                                    {{ _self.abilityOptions(catalog, rules.abilityKeys, choice.grant ?? []) }}
-                                </select>
-                                <div class="form-text">Capacités données. Ctrl / Cmd + clic pour en choisir plusieurs.</div>
+                                {{ _self.abilityChecks(catalog, rules.abilityKeys, choice.grant ?? [], f ~ '[grant][]', 'Capacités données par le choix ' ~ (i + 1)) }}
+                                <div class="form-text">Capacités données.</div>
                             </div>
                             <div class="d-flex gap-3 flex-wrap rules-counts">
                                 <div class="form-floating">
