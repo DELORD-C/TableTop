@@ -147,3 +147,10 @@ document.addEventListener('input', (e) => {
         if (state) state.textContent = response.ok ? 'Enregistré' : "Échec de l'enregistrement";
     }, 600);
 });
+
+// <button data-dialog-open="id"> opens <dialog id>, [data-dialog-close] or a click on its backdrop closes it
+document.addEventListener('click', (e) => {
+    const open = e.target.closest('[data-dialog-open]');
+    if (open) document.getElementById(open.dataset.dialogOpen)?.showModal();
+    if (e.target.closest('[data-dialog-close]') || e.target.matches('dialog[open]')) e.target.closest('dialog')?.close();
+});

@@ -147,28 +147,42 @@
   }
 
   .add-condition {
-    summary {
-      cursor: pointer;
-      list-style: none;
-      opacity: .6;
-      --c: #{$muted};
+    cursor: pointer;
+    opacity: .6;
+    --c: #{$muted};
+
+    &:hover { opacity: 1; }
+  }
+
+  .condition-dialog {
+    width: min(460px, 94vw);
+    background: $dark2;
+    color: #fff;
+    border: 1px solid $dark1;
+    border-radius: 10px;
+    padding: 1rem;
+
+    &::backdrop { background: rgba(0, 0, 0, .5); }
+
+    form { display: grid; gap: 12px; }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
 
-    form {
-      display: grid;
+    .condition-rounds {
+      display: flex;
+      align-items: center;
       gap: 6px;
-      margin-top: 6px;
-      max-width: 420px;
+      font-size: .85rem;
 
-      .condition-rounds {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        font-size: .8rem;
-
-        input { width: 64px; }
-      }
+      input { width: 64px; }
     }
+
+    .condition { font-size: .85rem; padding: 4px 10px; }
   }
 
   .condition-picks {

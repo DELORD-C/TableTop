@@ -79,11 +79,15 @@
     </span>
 {% endmacro %}
 
-{# Buttons that put a state of the game on a combatant for the turns typed above them, plus one written on the spot (EncounterController::addCondition) #}
+{# A button opening a dialog of the game's states to put on a combatant for the turns typed above them, plus one written on the spot (EncounterController::addCondition) #}
 {% macro addCondition(combatant, states) %}
-    <details class="add-condition">
-        <summary class="condition" title="Ajouter un état">+ état</summary>
+    <button type="button" class="condition add-condition" data-dialog-open="conditions-{{ combatant.id }}" title="Ajouter un état">+ état</button>
+    <dialog id="conditions-{{ combatant.id }}" class="condition-dialog" aria-label="Ajouter un état à {{ combatant.name }}">
         <form data-action-form action="/api/combatant/{{ combatant.id }}/condition">
+            <header>
+                <strong>État sur {{ combatant.name }}</strong>
+                <button type="button" class="btn-close btn-close-white" data-dialog-close aria-label="Fermer"></button>
+            </header>
             <label class="condition-rounds">Durée <input name="rounds" type="number" min="0" max="99" class="form-control form-control-sm" placeholder="∞" aria-label="Durée en tours"> tours <small class="text-secondary">(vide : jusqu'au retrait)</small></label>
             <div class="condition-picks">
                 {% for key, s in states %}
@@ -97,5 +101,5 @@
                 <button class="btn btn-sm btn-outline-light">OK</button>
             </div>
         </form>
-    </details>
+    </dialog>
 {% endmacro %}
