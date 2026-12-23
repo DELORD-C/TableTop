@@ -175,3 +175,21 @@
 @media (prefers-reduced-motion: reduce) {
   .level-up-burst .rays, .level-up-burst i { animation: none; display: none; }
 }
+
+// Bootstrap's light/dark buttons are pure white or grey: bring them into the palette (parchment on ink, raised on hover, brass when pressed)
+.btn-outline-light, .btn-dark, .btn-outline-secondary {
+  --bs-btn-color: #{$parchment};
+  --bs-btn-bg: transparent;
+  --bs-btn-border-color: #{$line};
+  --bs-btn-hover-color: #{$parchment};
+  --bs-btn-hover-bg: #{$raised};
+  --bs-btn-hover-border-color: #{lighten($line, 10%)};
+  --bs-btn-active-color: #{$brass};
+  --bs-btn-active-bg: #{$raised};
+  --bs-btn-active-border-color: #{$brass};
+  --bs-btn-disabled-color: #{$muted};
+  --bs-btn-disabled-bg: transparent;
+  --bs-btn-disabled-border-color: #{$line};
+  --bs-btn-focus-shadow-rgb: 212, 162, 76;
+}
+.btn-dark { --bs-btn-bg: #{$surface}; }
