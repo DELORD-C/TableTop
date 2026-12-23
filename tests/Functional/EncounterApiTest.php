@@ -73,6 +73,7 @@ class EncounterApiTest extends TableTestCase
         self::assertResponseStatusCodeSame(403);
 
         $this->as($this->mj);
+        self::assertCount(1, $this->client->request('GET', '/mj/dashboard')->filter('.player-card')); // Alice only
         $this->post('/mj/player/dead/' . $this->bob->getId(), ['_token' => $this->token], $this->token); // resurrected
         self::assertFalse($this->reload($this->bob)->isDead());
     }

@@ -42,7 +42,7 @@ class TableController extends AbstractController
         }
 
         return $this->render('mj/dashboard.html.twig', [
-            'players' => $game->getPlayers()->filter(fn (Player $p) => !\in_array('ROLE_MJ', $p->getRoles(), true)),
+            'players' => $game->getPlayers()->filter(fn (Player $p) => !$p->isDead() && !\in_array('ROLE_MJ', $p->getRoles(), true)),
             'conditions' => $conditions,
             'pending' => $pending,
         ]);
