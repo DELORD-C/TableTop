@@ -124,7 +124,7 @@ class EncounterApiTest extends TableTestCase
         $this->post('/api/combatant/' . $wolf->getId() . '/condition', ['name' => '  '], $this->token);
         self::assertResponseStatusCodeSame(400);
         $this->post('/api/combatant/' . $wolf->getId() . '/condition', ['name' => 'Empoisonné', 'rounds' => 2], $this->token);
-        $this->post('/api/combatant/' . $wolf->getId() . '/condition', ['name' => 'À terre'], $this->token);
+        $this->post('/api/combatant/' . $wolf->getId() . '/condition', ['name' => 'À terre', 'rounds' => ''], $this->token);
         self::assertSame(['Empoisonné', 'Empoisonné', 'À terre'], array_column($this->reload($wolf)->getConditions(), 'name'));
         $this->post('/api/combatant/' . $wolf->getId() . '/condition/0/remove', [], $this->token);
         $this->post('/api/combatant/' . $wolf->getId() . '/condition/0/remove', [], $this->token);

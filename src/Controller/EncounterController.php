@@ -214,7 +214,7 @@ class EncounterController extends AbstractController
         if ('' === $state['name']) {
             throw new BadRequestHttpException('Nom manquant');
         }
-        $rounds = max(0, min(99, $payload->getInt('rounds')));
+        $rounds = max(0, min(99, (int) $payload->getString('rounds'))); // empty field: until removed
         $combatant->addCondition($state, $rounds);
         $combatant->getEncounter()->addLog(sprintf('%s : %s%s', $combatant->getName(), $state['name'], $rounds ? " ($rounds tours)" : ''), $combatant->isHidden() ? null : '');
         return $this->done();
