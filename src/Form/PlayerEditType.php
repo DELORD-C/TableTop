@@ -217,11 +217,9 @@ class PlayerEditType extends AbstractType
             ])
             ;
 
-        // maxima and stats follow the rules (App\Service\Progression), only the MJ changes them by hand
-        if (!$options['mj']) {
-            foreach (array_keys(Rules::STATS) as $field) {
-                $builder->get($field)->setDisabled(true);
-            }
+        // maxima and stats follow level, race, class and spec (App\Service\Progression), nobody types them
+        foreach (array_keys(Rules::STATS) as $field) {
+            $builder->get($field)->setDisabled(true);
         }
     }
 
@@ -229,8 +227,6 @@ class PlayerEditType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => Player::class,
-            'mj' => false,
         ]);
-        $resolver->setAllowedTypes('mj', 'bool');
     }
 }

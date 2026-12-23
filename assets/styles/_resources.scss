@@ -99,11 +99,49 @@
   .resource-value {
     align-items: center;
 
-    .current {
-      font-size: 1.9rem;
-      font-variant-numeric: tabular-nums;
+    // "17 / 20": the current value is typed, the max follows the rules
+    .resource-count {
+      flex: 1;
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: .35rem;
+      padding: .15rem .75rem;
+      border: 1px solid tint(20%, $line);
+      border-radius: $border-radius;
       background: rgba($ink-deep, .6);
-      border-color: tint(20%, $line);
+      font-variant-numeric: tabular-nums;
+
+      &:focus-within { border-color: var(--res); box-shadow: 0 0 0 .2rem tint(25%); }
+
+      .current {
+        width: 3ch;
+        field-sizing: content;
+        min-width: 1ch;
+        padding: 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: $parchment;
+        font-size: 1.9rem;
+        font-weight: 700;
+        text-align: right;
+        -moz-appearance: textfield;
+
+        &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+      }
+
+      > span, .of {
+        color: $muted;
+        font-size: 1.15rem;
+        font-weight: 600;
+      }
+
+      .of {
+        width: 3ch;
+        field-sizing: content;
+        padding: 0;
+      }
     }
 
     .step {

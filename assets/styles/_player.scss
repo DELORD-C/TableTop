@@ -42,9 +42,8 @@
   }
 }
 
-.guarded {
-  position: relative;
-
+// Bonus / malus asked by a player, waiting for the MJ
+.sheet-stats {
   .is-pending {
     border-color: $accent;
   }
@@ -90,17 +89,16 @@
       font-size: 1.3rem;
     }
   }
+}
 
-  .guarded {
-    margin-top: 8px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-
-    label { display: inline; }
-    input { width: 80px; }
-  }
+// Maxima and stats: computed from the rules, shown as values (templates/includes/_sheet.html.twig)
+.form-control.locked:disabled {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: $parchment;
+  opacity: 1;
+  cursor: default;
 }
 
 .sheet-stats {

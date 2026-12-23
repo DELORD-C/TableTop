@@ -1,15 +1,12 @@
 {#
   Character sheet body, autosaved (form.api-form, assets/js/ajax.js). Shared by the player's /character and the MJ's /mj/player/edit.
   Vars: p (Player), form (PlayerEditType), pending (ChangeRequests by field), mj (bool).
-  For a player, guarded fields (maxima, stats) create a change request the MJ validates: they show the asked value
+  Maxima and stats follow level, race, class and spec (App\Service\Progression): shown locked, refreshed by polling.
+  For a player, bonus / malus create a change request the MJ validates: they show the asked value
   ([data-no-sync] so polling doesn't reset it) and a hint. The MJ edits them directly (pending is empty).
 #}
-{% macro guarded(field, label, pending) %}
-    <div class="guarded" data-live="pending-{{ field.vars.name }}">
-        <label for="{{ field.vars.id }}" class="small text-secondary">{{ label }}</label>
-        {{ _self.widget(field, pending, 'form-control-sm') }}
-        {{ _self.hint(field, pending) }}
-    </div>
+{% macro locked(field, class = '') %}
+    {{ form_widget(field, {attr: {class: 'form-control locked ' ~ class, title: 'Suit le niveau, la race, la classe et la spé', 'aria-label': field.vars.label}}) }}
 {% endmacro %}
 
 {# A guarded input: shows the value asked for, [data-no-sync] so polling doesn't reset it #}
@@ -54,11 +51,13 @@
                 <div class="resource-title">{{ icons.resource(r.key) }} {{ r.label }}</div>
                 <div class="resource-value">
                     <button type="button" class="btn btn-outline-light step" data-step="-1" aria-label="{{ r.key }} -1">−</button>
-                    {{ form_widget(attribute(form, r.key), {attr: {class: 'form-control current', 'aria-label': r.label}}) }}
+                    <div class="resource-count">
+                        {{ form_widget(attribute(form, r.key), {attr: {class: 'current', 'aria-label': r.label}}) }}
+                        <span>/</span>{{ _self.locked(attribute(form, r.max), 'of') }}
+                    </div>
                     <button type="button" class="btn btn-outline-light step" data-step="1" aria-label="{{ r.key }} +1">+</button>
                 </div>
                 <div class="hp-bar"><div style="width: {{ max > 0 ? min(100, value * 100 / max) : 0 }}%"></div></div>
-                {{ _self.guarded(attribute(form, r.max), 'Max', pending) }}
             </div>
         </div>
     {% endfor %}
@@ -73,12 +72,12 @@
     ] %}
         <div class="stat-tile card" data-live="pending-{{ s.key }}">
             <label for="{{ s.field.vars.id }}">{{ s.label }}</label>
-            {{ _self.widget(s.field, pending) }}
+            {{ _self.locked(s.field, 'stat-value') }}
             <div class="mod">
                 <label for="{{ s.mod.vars.id }}" class="small text-secondary">Bonus / malus</label>
                 {{ _self.widget(s.mod, pending, 'form-control-sm') }}
             </div>
-            {{ _self.hint(s.field, pending) }}{{ _self.hint(s.mod, pending, 'bonus') }}
+            {{ _self.hint(s.mod, pending, 'bonus') }}
             {% if not mj %}
                 <button type="button" class="btn btn-sm btn-outline-light" data-stat="{{ s.key }}" title="Test de {{ s.label }} : d100 sous la valeur, bonus compris">
                     <i class="bi bi-dice-5"></i> Tester
@@ -86,10 +85,9 @@
             {% endif %}
         </div>
     {% endfor %}
-    <div class="stat-tile card" data-live="pending-speed">
+    <div class="stat-tile card">
         <label for="{{ form.speed.vars.id }}">Initiative</label>
-        {{ _self.widget(form.speed, pending) }}
-        {{ _self.hint(form.speed, pending) }}
+        {{ _self.locked(form.speed, 'stat-value') }}
     </div>
     <div class="stat-tile card">
         <label>Dégâts</label>

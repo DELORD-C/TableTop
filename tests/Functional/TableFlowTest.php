@@ -86,7 +86,7 @@ class TableFlowTest extends TableTestCase
         self::assertResponseStatusCodeSame(422);
     }
 
-    public function testMjEditsMaximaDirectlyFromTheSharedSheet(): void
+    public function testMaximaFollowTheRulesEvenForTheMj(): void
     {
         $token = $this->as($this->mj);
         $crawler = $this->client->request('GET', '/mj/player/edit/' . $this->alice->getId());
@@ -94,11 +94,13 @@ class TableFlowTest extends TableTestCase
         self::assertCount(0, $crawler->filter('[data-stat]')); // tests roll for the logged-in user: player side only
 
         $form = $crawler->filter('form.character-form')->form();
-        $form['player_edit[PVM]'] = 42;
-        $this->client->submit($form);
+        self::assertTrue($form['player_edit[PVM]']->isDisabled());
+        $values = $form->getPhpValues();
+        $values['player_edit']['PVM'] = 42; // forced past the disabled input: ignored
+        $this->client->request('POST', $form->getUri(), $values);
         self::assertResponseIsSuccessful();
         $this->em->clear();
-        self::assertSame(42, $this->em->find(\App\Entity\Player::class, $this->alice->getId())->getPVM());
+        self::assertSame(10, $this->em->find(\App\Entity\Player::class, $this->alice->getId())->getPVM());
 
         $this->as($this->alice);
         self::assertCount(4, $this->client->request('GET', '/character')->filter('[data-stat]'));

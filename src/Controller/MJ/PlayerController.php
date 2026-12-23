@@ -71,7 +71,7 @@ class PlayerController extends AbstractController
     #[IsGranted(GameVoter::EDIT, 'player')]
     function edit (Player $player, EntityManagerInterface $em, Request $request, Progression $progression): Response
     {
-        $form = $this->createForm(PlayerEditType::class, $player, ['mj' => true, 'attr' => [
+        $form = $this->createForm(PlayerEditType::class, $player, ['attr' => [
             'class' => 'api-form character-form',
             'update' => 'player/' . $player->getId()
         ]]);
@@ -79,7 +79,7 @@ class PlayerController extends AbstractController
 
         $form->handleRequest($request);
 
-        // autosave (assets/js/ajax.js): the MJ changes maxima and level directly, no request to validate
+        // autosave (assets/js/ajax.js): the MJ's changes apply directly, no request to validate
         if ($form->isSubmitted()) {
             if (!$form->isValid()) {
                 return $this->json(['errors' => (string) $form->getErrors(true)], 422);
