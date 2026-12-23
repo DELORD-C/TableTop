@@ -50,6 +50,14 @@ class TableFlowTest extends TableTestCase
         self::assertCount(0, $this->em->getRepository(ChangeRequest::class)->findAll());
     }
 
+    /** The max is computed and can drop on its own: the PV never show above it */
+    public function testPvNeverAboveTheMax(): void
+    {
+        $this->alice->setPV(19);
+        $this->em->flush();
+        self::assertSame(10, $this->reload($this->alice)->getPV());
+    }
+
     /** The profession travels as its number in WowIcons::JOBS and waits for the MJ */
     public function testProfessionWaitsForTheMj(): void
     {

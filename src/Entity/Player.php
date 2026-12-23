@@ -343,9 +343,10 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
         return max(0, $max);
     }
 
+    /** Never above the max, which is computed and can drop on its own */
     public function getPV(): ?int
     {
-        return $this->PV;
+        return null === $this->PV ? null : min($this->PV, $this->getPVM());
     }
 
     public function setPV(int $PV): self
