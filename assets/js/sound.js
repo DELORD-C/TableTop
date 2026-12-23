@@ -223,23 +223,49 @@ if ('mediaSession' in navigator) {
 musicInterval = setInterval(function () {
     if (playing && !pause && elapsed < playing.duration()) {
         elapsed += 1;
-        let progress = elapsed / playing.duration() * 100;
-
-        let minute = Math.floor(elapsed / 60);
-        let second = Math.floor(elapsed) % 60;
-        let formattedSecond = second < 10 ? '0' + second : second;
-        document.getElementById('music-time').innerHTML = minute + ":" + formattedSecond;
-
-        let durationMinute = Math.floor(playing.duration() / 60);
-        let durationSecond = Math.floor(playing.duration()) % 60;
-        let durationFormattedSecond = durationSecond < 10 ? '0' + durationSecond : durationSecond;
-        document.getElementById('music-duration').innerHTML = durationMinute + ":" + durationFormattedSecond;
-
-        document.getElementById('music-bar').style.width = progress + '%';
-
-        document.querySelector('#music-title').textContent = playing.name;
+        renderTime();
     }
 }, 1000);
+
+function renderTime() {
+    let progress = elapsed / playing.duration() * 100;
+
+    let minute = Math.floor(elapsed / 60);
+    let second = Math.floor(elapsed) % 60;
+    let formattedSecond = second < 10 ? '0' + second : second;
+    document.getElementById('music-time').innerHTML = minute + ":" + formattedSecond;
+
+    let durationMinute = Math.floor(playing.duration() / 60);
+    let durationSecond = Math.floor(playing.duration()) % 60;
+    let durationFormattedSecond = durationSecond < 10 ? '0' + durationSecond : durationSecond;
+    document.getElementById('music-duration').innerHTML = durationMinute + ":" + durationFormattedSecond;
+
+    document.getElementById('music-bar').style.width = progress + '%';
+
+    document.querySelector('#music-title').textContent = playing.name;
+}
+
+// Click or drag on the timeline to move in the track (the element is kept between pages, bound once)
+document.addEventListener('pointerdown', (e) => {
+    const track = e.target.closest('#music-track');
+    if (!track || !playing?.duration()) return;
+    e.preventDefault();
+    const sound = playing;
+    // The bar follows the pointer, the audio jumps once on release (html5 audio stutters on repeated seeks)
+    const move = (ev) => {
+        const rect = track.getBoundingClientRect();
+        elapsed = Math.floor(Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width)) * sound.duration());
+        renderTime();
+    };
+    move(e);
+    track.setPointerCapture(e.pointerId);
+    track.addEventListener('pointermove', move);
+    track.addEventListener('pointerup', (ev) => {
+        track.removeEventListener('pointermove', move);
+        move(ev);
+        sound.seek(elapsed);
+    }, { once: true });
+});
 // Mobile: the MJ audio controls live in a panel under the top bar, toggled by the note button, closed by a tap elsewhere
 document.addEventListener('click', (e) => {
     const panel = document.getElementById('mj-audio');

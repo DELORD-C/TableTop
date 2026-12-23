@@ -134,6 +134,11 @@ table td {
   height: 7px;
   border-radius: 50px;
   position: relative;
+  cursor: pointer;
+  touch-action: none;
+
+  // Bigger hit area than the 7px bar, for the seek (sound.js)
+  &::before { content: ''; position: absolute; inset: -8px 0; }
 
   > #music-bar {
     background: #fff;
