@@ -1,0 +1,98 @@
+{% extends 'mj.html.twig' %}
+
+{#
+  Levels of one race / class / spec (App\Controller\MJ\RulesController::source). One form per level, saved and applied to the characters at once.
+  Vars: rules (Rules), source ("class:Guerrier"), label, levels (level => list of choices), next (level to add, null when full).
+  One choice is applied as is, among several the player picks one.
+#}
+{% set STATS = constant('App\\DataClass\\Rules::STATS') %}
+{% set catalog = rules.toArray.abilities %}
+
+{% macro abilityOptions(catalog, keys, selected) %}
+    {% for key in keys %}
+        <option value="{{ key }}" {{ key in selected ? 'selected' }}>{{ catalog[key][1] }} ({{ catalog[key][0] == 'active' ? 'active' : 'passive' }})</option>
+    {% endfor %}
+{% endmacro %}
+
+{% block main %}
+    <div class="container-fluid px-4 rules">
+        <div class="d-flex align-items-center gap-3 my-3 flex-wrap">
+            <a class="btn btn-sm btn-outline-light" href="{{ path('app_mj_rules') }}"><i class="bi bi-arrow-left"></i> Règles</a>
+            <h1 class="m-0">{{ label }}</h1>
+            <a class="btn btn-sm btn-outline-light ms-auto" href="{{ path('app_mj_rules_abilities') }}"><i class="bi bi-stars me-1"></i>Catalogue des capacités</a>
+        </div>
+        {% if not catalog %}
+            <p class="alert alert-info">Le catalogue est vide : crée d'abord des capacités pour pouvoir les donner ou les proposer en choix.</p>
+        {% endif %}
+
+        {% for level, choices in levels %}
+            <form method="post" action="{{ path('app_mj_rules_level') }}" class="card rules-level mb-3" id="level-{{ level }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('api') }}">
+                <input type="hidden" name="s" value="{{ source }}">
+                <input type="hidden" name="level" value="{{ level }}">
+                <div class="card-header d-flex align-items-center gap-2 flex-wrap">
+                    <strong>Niveau {{ level }}</strong>
+                    <small class="text-secondary me-auto">{{ choices|length > 1 ? 'le joueur choisit 1 des ' ~ choices|length ~ ' choix' : 'appliqué directement' }}</small>
+                    {# Enregistrer first in the DOM: Enter in a field submits it, not "add" #}
+                    <button class="btn btn-sm btn-warning order-2"><i class="bi bi-check-lg me-1"></i>Enregistrer</button>
+                    <button class="btn btn-sm btn-outline-light order-1" name="add" value="1"><i class="bi bi-plus-lg me-1"></i>Ajouter un choix</button>
+                    <a class="btn btn-sm btn-outline-danger order-3" data-post data-confirm="Supprimer le niveau {{ level }} ? Ce qu'il a donné aux persos leur est retiré."
+                       href="{{ path('app_mj_rules_level_delete', {s: source, level: level}) }}" aria-label="Supprimer le niveau {{ level }}"><i class="bi bi-trash"></i></a>
+                </div>
+                <div class="card-body">
+                    {% for i, choice in choices %}
+                        {% set f = 'choices[' ~ i ~ ']' %}
+                        {% set id = level ~ '-' ~ i ~ '-' %}
+                        <fieldset class="rules-choice">
+                            <div class="d-flex align-items-center gap-2">
+                                {% if choices|length > 1 %}<legend class="m-0 w-auto">Choix {{ i + 1 }}</legend>{% endif %}
+                                <input class="form-control form-control-sm" name="{{ f }}[label]" value="{{ choice.label ?? '' }}" maxlength="80"
+                                       placeholder="{{ choices|length > 1 ? 'Nom montré au joueur (facultatif)' : 'Nom (facultatif)' }}" aria-label="Nom du choix {{ i + 1 }}">
+                                {% if choices|length > 1 %}
+                                    <button class="btn btn-sm btn-outline-danger" name="remove" value="{{ i }}" aria-label="Retirer le choix {{ i + 1 }}"><i class="bi bi-x-lg"></i></button>
+                                {% endif %}
+                            </div>
+                            <div class="rules-stats">
+                                {% for stat, name in STATS %}
+                                    <div class="form-floating">
+                                        <input class="form-control" type="number" name="{{ f }}[stats][{{ stat }}]" id="{{ id ~ stat }}" value="{{ choice.stats[stat] ?? '' }}" placeholder="0">
+                                        <label for="{{ id ~ stat }}">{{ name }}</label>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            <div>
+                                <select class="form-select" name="{{ f }}[grant][]" multiple size="{{ min(5, max(2, catalog|length)) }}" aria-label="Capacités données par le choix {{ i + 1 }}">
+                                    {{ _self.abilityOptions(catalog, rules.abilityKeys, choice.grant ?? []) }}
+                                </select>
+                                <div class="form-text">Capacités données. Ctrl / Cmd + clic pour en choisir plusieurs.</div>
+                            </div>
+                            <div class="d-flex gap-3 flex-wrap rules-counts">
+                                <div class="form-floating">
+                                    <input class="form-control" type="number" min="0" name="{{ f }}[points]" id="{{ id }}points" value="{{ choice.points ?? '' }}" placeholder="0">
+                                    <label for="{{ id }}points">Points à répartir (Force, Intel., Social)</label>
+                                </div>
+                                <div class="form-floating">
+                                    <input class="form-control" type="number" min="0" name="{{ f }}[create]" id="{{ id }}create" value="{{ choice.create ?? '' }}" placeholder="0">
+                                    <label for="{{ id }}create">Capacités à créer par le joueur</label>
+                                </div>
+                            </div>
+                        </fieldset>
+                    {% endfor %}
+                </div>
+            </form>
+        {% else %}
+            <p class="text-secondary">Aucun niveau pour l'instant.</p>
+        {% endfor %}
+
+        {% if next %}
+            <form method="post" action="{{ path('app_mj_rules_level') }}" class="mb-4">
+                <input type="hidden" name="_token" value="{{ csrf_token('api') }}">
+                <input type="hidden" name="s" value="{{ source }}">
+                <input type="hidden" name="level" value="{{ next }}">
+                <button class="btn btn-outline-warning"><i class="bi bi-plus-lg me-1"></i>Ajouter le niveau {{ next }}</button>
+            </form>
+        {% elseif source starts with 'class:' %}
+            <p class="text-secondary">Les niveaux suivants se règlent dans les spécialisations.</p>
+        {% endif %}
+    </div>
+{% endblock %}

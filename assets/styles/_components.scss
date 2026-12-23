@@ -202,3 +202,62 @@
   --bs-btn-focus-shadow-rgb: 212, 162, 76;
 }
 .btn-dark { --bs-btn-bg: #{$surface}; }
+
+// Rules of the game (templates/mj/rules/): sources grid, level editor, ability catalog
+.rules {
+  max-width: 1100px;
+  padding-bottom: 2rem;
+
+  .card { background: $surface; border-color: $line; }
+  .card-body { display: grid; gap: .75rem; }
+  fieldset legend { font-size: .9rem; color: $muted; margin-bottom: .35rem; }
+}
+
+.rules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: .75rem;
+}
+
+.rules-source {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  padding: .2rem 0;
+  color: $parchment;
+  text-decoration: none;
+  &:hover { color: $brass; }
+  .card-header & { font-weight: 600; }
+}
+
+.rules-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: .5rem;
+}
+
+.rules-option {
+  display: grid;
+  grid-template-columns: auto 2fr auto 1fr 5rem;
+  align-items: center;
+  gap: .5rem;
+  margin-bottom: .4rem;
+
+  @media (max-width: 640px) {
+    grid-template-columns: auto 1fr;
+    > .text-secondary:nth-of-type(2) { display: none; }
+  }
+}
+
+.rules-counts > .form-floating { flex: 1 1 280px; }
+
+.rules-choice {
+  display: grid;
+  gap: .6rem;
+  padding: .75rem;
+  border: 1px solid $line;
+  border-radius: .5rem;
+  background: $ink-deep;
+  legend { font-size: .95rem; color: $brass; white-space: nowrap; }
+}

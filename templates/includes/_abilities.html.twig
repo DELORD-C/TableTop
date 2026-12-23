@@ -15,7 +15,7 @@
                         {% for option in choice.value %}
                             <li class="ability">
                                 <strong>{{ option.title }}</strong>
-                                {% if option.description %}<p class="small mb-2">{{ option.description|nl2br }}</p>{% endif %}
+                                {% if option.lines %}<ul class="small mb-2">{% for line in option.lines %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
                                 <button class="btn btn-sm btn-warning" name="option" value="{{ loop.index0 }}">Choisir</button>
                             </li>
                         {% endfor %}

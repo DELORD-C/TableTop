@@ -33,28 +33,31 @@ class TableFlowTest extends TableTestCase
         self::assertFalse($this->post('/api/encounter/' . $encounter->getId() . '/end-turn', ['expected' => $current->getId()], $aliceToken));
     }
 
-    public function testMaximaWaitForTheMj(): void
+    /** Maxima and stats follow the rules (App\Service\Progression): the player can't touch them, a bonus / malus still waits for the MJ */
+    public function testStatsAreTheMjsAndBonusesWaitForTheMj(): void
     {
         $this->as($this->alice);
         $crawler = $this->client->request('GET', '/character');
         $form = $crawler->filter('form.character-form')->form();
-        $form['player_edit[PVM]'] = 20;
-        $form['player_edit[PV]'] = 7;
-        $this->client->submit($form);
+        self::assertTrue($form['player_edit[PVM]']->isDisabled());
+        $values = $form->getPhpValues();
+        $values['player_edit']['PVM'] = 20; // sent anyway
+        $values['player_edit']['PV'] = 7;
+        $values['player_edit']['strengthMod'] = 5;
+        $this->client->request('POST', '/character', $values);
         self::assertResponseIsSuccessful();
 
         $alice = $this->reload($this->alice);
-        self::assertSame(10, $alice->getPVM());
-        self::assertSame(7, $alice->getPV());
-        $request = $this->em->getRepository(ChangeRequest::class)->findOneBy([]);
-        self::assertSame(20, $request->getValue());
+        self::assertSame([10, 7, 0], [$alice->getPVM(), $alice->getPV(), $alice->getStrengthMod()]);
+        $requests = $this->em->getRepository(ChangeRequest::class)->findAll();
+        self::assertSame([['strengthMod', 5]], array_map(fn (ChangeRequest $r) => [$r->getField(), $r->getValue()], $requests));
 
-        $this->client->request('POST', '/mj/requests/' . $request->getId() . '/approve');
+        $this->client->request('POST', '/mj/requests/' . $requests[0]->getId() . '/approve');
         self::assertResponseStatusCodeSame(403); // players can't approve
 
         $mjToken = $this->as($this->mj);
-        $this->post('/mj/requests/' . $request->getId() . '/approve', [], $mjToken);
-        self::assertSame(20, $this->reload($this->alice)->getPVM());
+        $this->post('/mj/requests/' . $requests[0]->getId() . '/approve', [], $mjToken);
+        self::assertSame(5, $this->reload($this->alice)->getStrengthMod());
     }
 
     public function testHiddenRollsStayWithTheMj(): void

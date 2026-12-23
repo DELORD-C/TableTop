@@ -1,0 +1,46 @@
+{% extends 'mj.html.twig' %}
+
+{#
+  Character rules of the game (App\Controller\MJ\RulesController): pick a class, a spec or a race to write what its levels give.
+#}
+{% macro source(s, name, levels) %}
+    <a class="rules-source" href="{{ path('app_mj_rules_source', {s: s}) }}">
+        {{ name }}
+        <span class="badge {{ levels ? 'text-bg-warning' : 'text-bg-secondary' }}">{{ levels ? levels|keys|join(', ') : 'vide' }}</span>
+    </a>
+{% endmacro %}
+
+{% block main %}
+    {% set data = rules.toArray %}
+    <div class="container-fluid px-4 rules">
+        <div class="d-flex align-items-center gap-3 my-3 flex-wrap">
+            <h1 class="m-0">Règles</h1>
+            <a class="btn btn-outline-light" href="{{ path('app_mj_rules_abilities') }}"><i class="bi bi-stars me-1"></i>Catalogue des capacités ({{ data.abilities|length }})</a>
+        </div>
+        <p class="text-secondary">Les classes donnent les niveaux 1 à {{ constant('App\\DataClass\\Rules::SPEC_LEVEL') - 1 }}, les spécialisations les niveaux {{ constant('App\\DataClass\\Rules::SPEC_LEVEL') }} et suivants. Les badges listent les niveaux déjà écrits.</p>
+
+        <h2 class="h4 mt-4">Classes et spécialisations</h2>
+        <div class="rules-grid">
+            {% for class, c in data.classes %}
+                <div class="card">
+                    <div class="card-header">{{ _self.source('class:' ~ class, class, c.levels ?? []) }}</div>
+                    <div class="card-body">
+                        {% for spec, sp in c.specs ?? [] %}
+                            {{ _self.source('spec:' ~ class ~ '/' ~ spec, spec, sp.levels ?? []) }}
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <h2 class="h4 mt-4">Races</h2>
+        {% for faction, races in data.races %}
+            <h3 class="h6 text-secondary mt-3">{{ faction }}</h3>
+            <div class="rules-grid">
+                {% for race, r in races %}
+                    <div class="card"><div class="card-header">{{ _self.source('race:' ~ race, race, r.levels ?? []) }}</div></div>
+                {% endfor %}
+            </div>
+        {% endfor %}
+    </div>
+{% endblock %}

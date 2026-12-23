@@ -10,43 +10,39 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 /**
  * Keeps a character in line with data/rules/ (App\DataClass\Rules) when its race, class, spec or the group level changes,
- * and applies the level choices made on the sheet. Stats move by what the rules add or take away, so the MJ's own
- * adjustments stay. Take a snapshot() before a change, apply() after it; the caller flushes.
+ * when the MJ edits the rules (/mj/rules), and applies the level choices made on the sheet. Stats move by what the rules
+ * add or take away, so the MJ's own adjustments stay. Take a snapshot() before a change, apply() after it; the caller flushes.
  */
 final class Progression
 {
     public function __construct(private readonly EntityManagerInterface $em) {}
 
-    /** @return array{?string, ?string, ?string, int} */
+    /** @return array{?string, ?string, ?string, int, array} what the rules read: race, class, spec, level, picks */
     public function snapshot(Player $player): array
     {
-        return [$player->getRace(), $player->getClass(), $player->getSpec(), $player->getGame()?->getLevel() ?? 1];
+        return [$player->getRace(), $player->getClass(), $player->getSpec(), $player->getGame()?->getLevel() ?? 1, $player->getPicks()];
     }
 
-    public function apply(Player $player, array $before): void
+    /** @param Rules|null $was the rules before the MJ edited them, null: unchanged */
+    public function apply(Player $player, array $before, ?Rules $was = null): void
     {
         $now = $this->snapshot($player);
-        if ($now === $before) {
+        if ($now === $before && !$was) {
             return;
         }
-        $rules = Rules::get();
+        $rules = Rules::of($player->getGame());
+        $old = ($was ?? $rules)->gives(...$before);
+        $new = $rules->gives(...$now);
 
-        $old = $rules->stats(...$before);
-        foreach ($rules->stats(...$now) as $stat => $value) {
-            $this->gain($player, $stat, $value - $old[$stat]);
+        foreach ($new['stats'] as $stat => $value) {
+            $this->gain($player, $stat, $value - $old['stats'][$stat]);
+        }
+        foreach (array_keys($player->getPicks()) as $slot) {
+            \in_array($slot, $new['used'], true) || $player->removePick($slot); // choice of a race / class / spec / level gone
         }
 
-        // choices of a race / class / spec the character doesn't have anymore are undone
-        $slots = $rules->slots(...$now);
-        foreach ($player->getPicks() as $slot => $picked) {
-            if (!isset($slots[$slot])) {
-                \is_array($picked) && array_walk($picked, fn (int $gain, string $stat) => $this->gain($player, $stat, -$gain));
-                $player->removePick($slot);
-            }
-        }
-
-        // abilities: the granted ones, the picked ones, the ones written for a slot still there; the player's own (no ref) stay
-        $keep = [...$rules->grants(...$now), ...array_filter($player->getPicks(), 'is_string'), ...array_keys($slots)];
+        // abilities: the granted ones, the ones written for a slot still there; the player's own (no ref) stay
+        $keep = [...$new['grant'], ...array_keys(array_filter($new['slots'], fn (array $slot) => 'create' === $slot['kind']))];
         $owned = [];
         foreach ($player->getAllAbilities() as $ability) {
             if (null === $ability->getRef()) {
@@ -59,7 +55,7 @@ final class Progression
                 $this->em->remove($ability);
             }
         }
-        foreach (array_diff($rules->grants(...$now), $owned) as $key) {
+        foreach (array_diff($new['grant'], $owned) as $key) {
             $this->give($player, $key);
         }
     }
@@ -70,25 +66,25 @@ final class Progression
      */
     public function pick(Player $player, string $slot, array $data, bool $mj): string
     {
-        $open = Rules::get()->openSlots($player)[$slot] ?? throw new BadRequestHttpException('Not an open choice');
-        $chosen = Rules::get()->playerSlots($player)[$slot]['value'];
+        $open = Rules::of($player->getGame())->openSlots($player)[$slot] ?? throw new BadRequestHttpException('Not an open choice');
+        $before = $this->snapshot($player);
 
         switch ($open['kind']) {
             case 'choose':
-                $option = $chosen[(int) ($data['option'] ?? -1)] ?? throw new BadRequestHttpException('Unknown option');
+                $option = (int) ($data['option'] ?? -1);
+                $chosen = $open['value'][$option] ?? throw new BadRequestHttpException('Unknown option');
                 $player->setPick($slot, $option);
-                \is_string($option) ? $this->give($player, $option) : array_walk($option, fn (int $gain, string $stat) => $this->gain($player, $stat, $gain));
-                return 'Choix niv. ' . $open['level'] . ' : ' . Rules::get()->describe($option)['title'];
+                $this->apply($player, $before);
+                return 'Choix niv. ' . $open['level'] . ' : ' . $chosen['title'];
 
             case 'points':
                 $shared = array_map(fn (string $stat) => max(0, (int) ($data[$stat] ?? 0)), array_combine(Rules::POINTS, Rules::POINTS));
-                if (array_sum($shared) !== $chosen) {
-                    throw new BadRequestHttpException('Share exactly ' . $chosen . ' points');
+                if (array_sum($shared) !== $open['value']) {
+                    throw new BadRequestHttpException('Share exactly ' . $open['value'] . ' points');
                 }
-                $shared = array_filter($shared);
-                $player->setPick($slot, $shared);
-                array_walk($shared, fn (int $gain, string $stat) => $this->gain($player, $stat, $gain));
-                return 'Points niv. ' . $open['level'] . ' : ' . Rules::get()->describe($shared)['title'];
+                $player->setPick($slot, array_filter($shared));
+                $this->apply($player, $before);
+                return 'Points niv. ' . $open['level'] . ' : ' . implode(', ', Rules::get()->describe(['stats' => array_filter($shared)])['lines']);
 
             default: // create
                 $title = trim((string) ($data['title'] ?? ''));
@@ -100,6 +96,18 @@ final class Progression
                 $player->addAbility($ability);
                 $this->em->persist($ability);
                 return 'Capacité créée niv. ' . $open['level'] . ' « ' . $ability->getTitle() . ' »';
+        }
+    }
+
+    /** The catalog changed: abilities of the characters that come from it take its new text (not while a change waits) */
+    public function refreshTexts(Player $player): void
+    {
+        $rules = Rules::of($player->getGame());
+        foreach ($player->getAllAbilities() as $ability) {
+            $text = $ability->getRef() ? $rules->ability($ability->getRef()) : null;
+            if ($text && !$ability->getPending()) {
+                $ability->setText($text[1], $text[2]);
+            }
         }
     }
 
@@ -117,7 +125,7 @@ final class Progression
 
     private function give(Player $player, string $key): void
     {
-        [$type, $title, $description] = Rules::get()->ability($key);
+        [$type, $title, $description] = Rules::of($player->getGame())->ability($key);
         $player->addAbility($ability = (new Ability($player, $type, $title, $description))->setRef($key));
         $this->em->persist($ability);
     }

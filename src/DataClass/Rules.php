@@ -3,18 +3,20 @@
 namespace App\DataClass;
 
 use App\Entity\Ability;
+use App\Entity\Game;
 use App\Entity\Player;
 
 /**
- * Character rules written by hand in data/rules/ (races.php, classes.php, abilities.php).
- * A race, a class and a spec (from SPEC_LEVEL) each give rewards level by level:
- *   stats  => [stat => gain]            automatic (PV / PM / PC max, Force, Intelligence, Social, Perception, Initiative)
- *   grant  => [ability keys]            automatic
- *   choose => [options]                 one to pick, an option is an ability key or a stat gain array
+ * Character rules (data/rules/ by default, the MJ edits them per game on /mj/rules).
+ * A race, a class (levels 1 to 3) and a spec (from SPEC_LEVEL) each say, level by level, a list of choices.
+ * One choice is applied as is, among several the player picks one. A choice can hold:
+ *   label  => 'Voie du berserker'       optional name shown to the player
+ *   stats  => [stat => gain]            PV / PM / PC max, Force, Intelligence, Social, Perception, Initiative
+ *   grant  => [ability keys]            abilities of the catalog
  *   points => n                         to share between Force, Intelligence and Social
  *   create => n                         abilities the player writes, the MJ validates
- * A choice is a "slot" ("class:Mage:3:choose"): picks are kept in Player::$picks, created abilities carry the slot as ref.
- * Applied by App\Service\Progression.
+ * What the player decides lives in Player::$picks by slot id ("class:Mage:3:choose" => choice index,
+ * "...:points" => shares); created abilities carry their slot ("...:create") as ref. Applied by App\Service\Progression.
  */
 final class Rules
 {
@@ -27,7 +29,7 @@ final class Rules
     public const POINTS = ['strength', 'intel', 'social'];
     /** Characters play their class alone up to the level before */
     public const SPEC_LEVEL = 4;
-    private const KINDS = ['choose', 'points', 'create'];
+    private const KEYS = ['label', 'stats', 'grant', 'points', 'create'];
 
     private static ?self $instance = null;
 
@@ -52,10 +54,72 @@ final class Rules
         return self::$instance ??= new self(require $dir . 'races.php', require $dir . 'classes.php', require $dir . 'abilities.php');
     }
 
-    /** Tests: other rules than the files, null goes back to the files */
-    public static function use(?self $rules): void
+    /** The rules of the game (edited on /mj/rules), the files without one */
+    public static function of(?Game $game): self
     {
-        self::$instance = $rules;
+        return $game?->getRules() ?? self::get();
+    }
+
+    /** @return array{races: array, classes: array, abilities: array} named arguments of the constructor */
+    public function toArray(): array
+    {
+        return ['races' => $this->races, 'classes' => $this->classes, 'abilities' => $this->abilities];
+    }
+
+    /** @return list<string> abilities of the catalog by title */
+    public function abilityKeys(): array
+    {
+        $keys = array_keys($this->abilities);
+        usort($keys, fn ($a, $b) => strcasecmp($this->abilities[$a][1], $this->abilities[$b][1]));
+        return $keys;
+    }
+
+    /** The rules of one race ("race:Orc"), class ("class:Guerrier") or spec ("spec:Guerrier/Armes"), null if unknown */
+    public function source(string $source): ?array
+    {
+        [$kind, $name] = explode(':', $source, 2) + [1 => ''];
+        return match ($kind) {
+            'race' => $this->raceRules[$name] ?? null,
+            'class' => $this->classes[$name] ?? null,
+            'spec' => $this->classes[explode('/', $name)[0]]['specs'][explode('/', $name, 2)[1] ?? ''] ?? null,
+            default => null,
+        };
+    }
+
+    /** Lowest and highest level a source can reward: classes up to SPEC_LEVEL - 1, specs from it */
+    public static function levelRange(string $source): array
+    {
+        return match (explode(':', $source)[0]) {
+            'class' => [1, self::SPEC_LEVEL - 1],
+            'spec' => [self::SPEC_LEVEL, 99],
+            default => [1, 99],
+        };
+    }
+
+    /** Same rules with the levels of one source replaced */
+    public function withLevels(string $source, array $levels): self
+    {
+        ksort($levels);
+        [$kind, $name] = explode(':', $source, 2);
+        $races = $this->races;
+        $classes = $this->classes;
+        if ('race' === $kind) {
+            foreach ($races as $faction => $list) {
+                isset($list[$name]) && $races[$faction][$name]['levels'] = $levels;
+            }
+        } elseif ('class' === $kind) {
+            $classes[$name]['levels'] = $levels;
+        } else {
+            [$class, $spec] = explode('/', $name, 2);
+            $classes[$class]['specs'][$spec]['levels'] = $levels;
+        }
+        return new self($races, $classes, $this->abilities);
+    }
+
+    /** Same rules with another catalog */
+    public function withAbilities(array $abilities): self
+    {
+        return new self($this->races, $this->classes, $abilities);
     }
 
     /** @return array<string, array<string, string>> faction => [race => race], for a grouped ChoiceType */
@@ -90,78 +154,93 @@ final class Rules
         return $this->abilities[$key] ?? null;
     }
 
-    /** @return array<string, int> automatic stat gains up to this level */
-    public function stats(?string $race, ?string $class, ?string $spec, int $level): array
+    /**
+     * Everything the rules give with these picks: stats, ability keys, the slots still to fill or holding created abilities,
+     * and the picks they used (the others are leftovers of older rules or of another class).
+     * @return array{stats: array<string, int>, grant: list<string>, slots: array<string, array{level: int, kind: string, value: mixed}>, used: list<string>}
+     */
+    public function gives(?string $race, ?string $class, ?string $spec, int $level, array $picks = []): array
     {
         $stats = array_fill_keys(array_keys(self::STATS), 0);
-        foreach ($this->steps($race, $class, $spec, $level) as [, , $step]) {
-            foreach ($step['stats'] ?? [] as $stat => $gain) {
-                $stats[$stat] += $gain;
+        $grant = $slots = $used = [];
+        $add = function (array $gains) use (&$stats) {
+            foreach ($gains as $stat => $gain) {
+                isset($stats[$stat]) && $stats[$stat] += $gain;
             }
-        }
-        return $stats;
-    }
-
-    /** @return list<string> ability keys given without choice up to this level */
-    public function grants(?string $race, ?string $class, ?string $spec, int $level): array
-    {
-        $keys = [];
-        foreach ($this->steps($race, $class, $spec, $level) as [, , $step]) {
-            array_push($keys, ...$step['grant'] ?? []);
-        }
-        return array_values(array_unique($keys));
-    }
-
-    /** @return array<string, array{level: int, kind: string, value: mixed}> slot id => choice reached at this level */
-    public function slots(?string $race, ?string $class, ?string $spec, int $level): array
-    {
-        $slots = [];
-        foreach ($this->steps($race, $class, $spec, $level) as [$source, $at, $step]) {
-            foreach (self::KINDS as $kind) {
-                isset($step[$kind]) && $slots["$source:$at:$kind"] = ['level' => $at, 'kind' => $kind, 'value' => $step[$kind]];
+        };
+        foreach ($this->steps($race, $class, $spec, $level) as [$source, $at, $choices]) {
+            $id = "$source:$at";
+            if (\count($choices) > 1) {
+                $picked = $picks["$id:choose"] ?? null;
+                if (!\is_int($picked) || !isset($choices[$picked])) {
+                    $slots["$id:choose"] = ['level' => $at, 'kind' => 'choose', 'value' => $choices];
+                    continue;
+                }
+                $used[] = "$id:choose";
             }
+            $choice = $choices[$picked ?? 0] ?? [];
+            $picked = null;
+            $add($choice['stats'] ?? []);
+            array_push($grant, ...$choice['grant'] ?? []);
+            if ($choice['points'] ?? 0) {
+                if (\is_array($shares = $picks["$id:points"] ?? null)) {
+                    $add($shares);
+                    $used[] = "$id:points";
+                } else {
+                    $slots["$id:points"] = ['level' => $at, 'kind' => 'points', 'value' => $choice['points']];
+                }
+            }
+            ($choice['create'] ?? 0) && $slots["$id:create"] = ['level' => $at, 'kind' => 'create', 'value' => $choice['create']];
         }
         uasort($slots, fn ($a, $b) => $a['level'] <=> $b['level']);
-        return $slots;
+        return ['stats' => $stats, 'grant' => array_values(array_unique($grant)), 'slots' => $slots, 'used' => $used];
     }
 
-    /** @return array<string, array{level: int, kind: string, value: mixed}> */
-    public function playerSlots(Player $player): array
+    public function givesTo(Player $player): array
     {
-        return $this->slots($player->getRace(), $player->getClass(), $player->getSpec(), $player->getGame()?->getLevel() ?? 1);
+        return $this->gives($player->getRace(), $player->getClass(), $player->getSpec(), $player->getGame()?->getLevel() ?? 1, $player->getPicks());
     }
 
     /**
-     * Choices the player still has to make, for the sheet. choose: options (title, description) by index;
+     * Choices the player still has to make, for the sheet. choose: the choices described (title, lines);
      * points: how many; create: how many abilities left to write (one waiting for the MJ counts, refused it opens again).
      * @return array<string, array{level: int, kind: string, value: mixed}>
      */
     public function openSlots(Player $player): array
     {
         $open = [];
-        foreach ($this->playerSlots($player) as $id => $slot) {
+        foreach ($this->givesTo($player)['slots'] as $id => $slot) {
             if ('create' === $slot['kind']) {
-                $left = $slot['value'] - \count(array_filter($player->getAllAbilities(), fn (Ability $a) => $a->getRef() === $id));
-                $left > 0 && $open[$id] = ['value' => $left] + $slot;
-            } elseif (!isset($player->getPicks()[$id])) {
-                $open[$id] = 'choose' === $slot['kind'] ? ['value' => array_map($this->describe(...), $slot['value'])] + $slot : $slot;
+                $slot['value'] -= \count(array_filter($player->getAllAbilities(), fn (Ability $a) => $a->getRef() === $id));
+                $slot['value'] > 0 && $open[$id] = $slot;
+            } else {
+                'choose' === $slot['kind'] && $slot['value'] = array_map($this->describe(...), $slot['value']);
+                $open[$id] = $slot;
             }
         }
         return $open;
     }
 
-    /** @return array{title: string, description: string} an option of a choice, for the sheet */
-    public function describe(string|array $option): array
+    /** @return array{title: string, lines: list<string>} a choice, for the sheet and the MJ */
+    public function describe(array $choice): array
     {
-        if (\is_string($option)) {
-            [, $title, $description] = $this->abilities[$option] ?? ['', $option, ''];
-            return ['title' => $title, 'description' => $description];
+        $lines = [];
+        foreach ($choice['grant'] ?? [] as $key) {
+            [$type, $title, $description] = $this->abilities[$key] ?? ['', $key, ''];
+            $lines[] = $title . ('passive' === $type ? ' (passive)' : '') . ($description ? ' : ' . $description : '');
         }
         $gains = [];
-        foreach ($option as $stat => $gain) {
-            $gains[] = sprintf('%+d %s', $gain, self::STATS[$stat]);
+        foreach ($choice['stats'] ?? [] as $stat => $gain) {
+            $gains[] = sprintf('%+d %s', $gain, self::STATS[$stat] ?? $stat);
         }
-        return ['title' => implode(', ', $gains), 'description' => ''];
+        $gains && $lines[] = implode(', ', $gains);
+        ($n = $choice['points'] ?? 0) && $lines[] = $n . ' point' . ($n > 1 ? 's' : '') . ' à répartir (Force, Intelligence, Social)';
+        ($n = $choice['create'] ?? 0) && $lines[] = $n . ' capacité' . ($n > 1 ? 's' : '') . ' à créer';
+        $title = $choice['label'] ?? '';
+        if ('' === $title) {
+            $title = $lines ? explode(' : ', $lines[0])[0] . (\count($lines) > 1 ? ' …' : '') : 'Rien';
+        }
+        return ['title' => $title, 'lines' => $lines];
     }
 
     /** Problems in the data files (unknown keys, bad formats), empty when all is fine */
@@ -169,7 +248,7 @@ final class Rules
     {
         $errors = [];
         $stats = function (string $where, mixed $gains) use (&$errors) {
-            \is_array($gains) && $gains || $errors[] = "$where : [stat => gain] attendu";
+            \is_array($gains) || $errors[] = "$where : [stat => gain] attendu";
             foreach ((array) $gains as $stat => $gain) {
                 isset(self::STATS[$stat]) || $errors[] = "$where : stat inconnue « $stat » (" . implode(', ', array_keys(self::STATS)) . ')';
                 \is_int($gain) || $errors[] = "$where : le gain de $stat doit être un nombre";
@@ -178,25 +257,26 @@ final class Rules
         $known = function (string $where, string $key) use (&$errors) {
             isset($this->abilities[$key]) || $errors[] = "$where : compétence inconnue « $key »";
         };
-        $check = function (string $where, array $source, int $from) use (&$errors, $stats, $known) {
-            foreach ($source['levels'] ?? [] as $level => $step) {
+        $check = function (string $where, array $source, int $from, int $to = 99) use (&$errors, $stats, $known) {
+            foreach ($source['levels'] ?? [] as $level => $choices) {
                 $at = "$where niv. $level";
-                (\is_int($level) && $level >= $from) || $errors[] = "$at : niveau invalide (à partir de $from)";
-                foreach (array_diff(array_keys($step), ['stats', 'grant', ...self::KINDS]) as $unknown) {
-                    $errors[] = "$at : clé inconnue « $unknown »";
+                (\is_int($level) && $level >= $from && $level <= $to) || $errors[] = "$at : niveau invalide (de $from à $to)";
+                if (!\is_array($choices) || !array_is_list($choices)) {
+                    $errors[] = "$at : liste de choix attendue";
+                    continue;
                 }
-                isset($step['stats']) && $stats($at, $step['stats']);
-                foreach ($step['grant'] ?? [] as $key) {
-                    $known($at, $key);
-                }
-                if (isset($step['choose'])) {
-                    \count($step['choose']) >= 2 || $errors[] = "$at : un choix demande au moins 2 options";
-                    foreach ($step['choose'] as $option) {
-                        \is_string($option) ? $known($at, $option) : $stats($at, $option);
+                foreach ($choices as $i => $choice) {
+                    $in = \count($choices) > 1 ? "$at choix " . ($i + 1) : $at;
+                    foreach (array_diff(array_keys($choice), self::KEYS) as $unknown) {
+                        $errors[] = "$in : clé inconnue « $unknown »";
                     }
-                }
-                foreach (['points', 'create'] as $kind) {
-                    !isset($step[$kind]) || (\is_int($step[$kind]) && $step[$kind] > 0) || $errors[] = "$at : $kind doit être un nombre";
+                    isset($choice['stats']) && $stats($in, $choice['stats']);
+                    foreach ($choice['grant'] ?? [] as $key) {
+                        $known($in, $key);
+                    }
+                    foreach (['points', 'create'] as $kind) {
+                        !isset($choice[$kind]) || (\is_int($choice[$kind]) && $choice[$kind] > 0) || $errors[] = "$in : $kind doit être un nombre";
+                    }
                 }
             }
         };
@@ -207,7 +287,7 @@ final class Rules
             }
         }
         foreach ($this->classes as $class => $rules) {
-            $check($class, $rules, 1);
+            $check($class, $rules, 1, self::SPEC_LEVEL - 1);
             foreach ($rules['specs'] ?? [] as $spec => $specRules) {
                 $check("$class / $spec", $specRules, self::SPEC_LEVEL);
             }
@@ -219,7 +299,7 @@ final class Rules
         return $errors;
     }
 
-    /** @return \Generator<array{string, int, array}> [source id, level, rewards] up to this level */
+    /** @return \Generator<array{string, int, list<array>}> [source id, level, choices] up to this level */
     private function steps(?string $race, ?string $class, ?string $spec, int $level): \Generator
     {
         $sources = [
@@ -228,9 +308,9 @@ final class Rules
             "spec:$class/$spec" => $class && $spec && $level >= self::SPEC_LEVEL ? $this->classes[$class]['specs'][$spec] ?? null : null,
         ];
         foreach (array_filter($sources) as $id => $rules) {
-            foreach ($rules['levels'] ?? [] as $at => $step) {
-                if ($at <= $level) {
-                    yield [$id, $at, $step];
+            foreach ($rules['levels'] ?? [] as $at => $choices) {
+                if ($at <= $level && $choices) {
+                    yield [$id, $at, $choices];
                 }
             }
         }

@@ -122,6 +122,7 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     }
 
     /** @return Ability[] */
+    #[Ignore]
     public function getAllAbilities(): array
     {
         return $this->abilities->toArray();
@@ -138,12 +139,14 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     }
 
     /** Level choices left (data/rules/, made on the sheet through App\Service\Progression::pick) */
+    #[Ignore]
     public function getOpenSlots(): array
     {
-        return Rules::get()->openSlots($this);
+        return Rules::of($this->game)->openSlots($this);
     }
 
     /** @return array<string, mixed> slot id (Rules::slots) => what was picked: an option (ability key or stat gains) or the shared points */
+    #[Ignore]
     public function getPicks(): array
     {
         return $this->picks;
@@ -207,7 +210,7 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     #[Assert\Callback]
     public function validateWow(ExecutionContextInterface $context): void
     {
-        if (!Rules::get()->isValid($this->race, $this->class, $this->spec)) {
+        if (!Rules::of($this->game)->isValid($this->race, $this->class, $this->spec)) {
             $context->buildViolation('Combinaison race / classe / spécialisation impossible.')->atPath('class')->addViolation();
         }
     }

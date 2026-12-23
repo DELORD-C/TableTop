@@ -1,30 +1,28 @@
 <?php
 
 /*
- * Règles des personnages (lues par App\DataClass\Rules, vérifiées par tests/Service/RulesTest.php).
+ * Règles des personnages par défaut d'une partie. Le MJ les modifie ensuite dans l'app (menu Règles), par partie :
+ * ce fichier ne sert que pour une partie dont les règles n'ont jamais été touchées.
  *
- * Race, classe et spécialisation donnent chacune des récompenses niveau par niveau, dans 'levels' :
- *   niveau => [
- *     'stats'  => ['PVM' => 3, 'speed' => 5],         gains automatiques
- *     'grant'  => ['charge'],                         capacités données (clés de abilities.php)
- *     'choose' => ['frappe', 'cri', ['PVM' => 3]],    un choix parmi 2 à 4 : une capacité ou des stats
- *     'points' => 3,                                  points à répartir entre Force, Intelligence et Social
- *     'create' => 1,                                  capacités que le joueur écrit, le MJ valide
- *   ]
- * Stats : PVM (PV max), PMM (PM max), PCM (PC max), strength (Force), intel (Intelligence), social, perception, speed (Initiative).
- * Le niveau 1 est la création. Tout s'ajoute à la base commune d'un nouveau perso (PlayerClass : 10 PV, 1 PC, 0 PM, 10 partout).
- * Les spécialisations commencent au niveau 4 : leurs niveaux vont de 4 à ...
+ * Race, classe (niveaux 1 à 3) et spécialisation (niveaux 4 et suivants) donnent, niveau par niveau, une liste de choix.
+ * Un seul choix : appliqué directement. Plusieurs : le joueur en prend un. Un choix peut contenir :
+ *   'label'  => 'Voie du berserker'                  nom montré au joueur (facultatif)
+ *   'stats'  => ['PVM' => 3, 'speed' => 5]           PVM / PMM / PCM (maxima), strength, intel, social, perception, speed (initiative)
+ *   'grant'  => ['charge']                           capacités données (clés de abilities.php)
+ *   'points' => 3                                    points à répartir entre Force, Intelligence et Social
+ *   'create' => 1                                    capacités que le joueur écrit, le MJ valide
  *
  * Exemple :
  *   'Guerrier' => [
  *       'levels' => [
- *           1 => ['stats' => ['PVM' => 6, 'PCM' => 1, 'strength' => 5], 'grant' => ['charge']],
- *           2 => ['choose' => ['frappe-heroique', 'cri-de-guerre', ['PVM' => 3], ['speed' => 5]]],
- *           3 => ['points' => 3, 'stats' => ['perception' => 2]],
+ *           1 => [['stats' => ['PVM' => 6, 'PCM' => 1], 'grant' => ['charge']]],
+ *           2 => [
+ *               ['label' => 'Brute', 'stats' => ['PVM' => 3], 'grant' => ['frappe-heroique']],
+ *               ['label' => 'Vif', 'stats' => ['speed' => 5, 'perception' => 2]],
+ *           ],
+ *           3 => [['points' => 3, 'create' => 1]],
  *       ],
- *       'specs' => [
- *           'Armes' => ['levels' => [4 => ['grant' => ['frappe-mortelle'], 'create' => 1]]],
- *       ],
+ *       'specs' => ['Armes' => ['levels' => [4 => [['grant' => ['frappe-mortelle']]]]]],
  *   ],
  * Les races ont en plus la liste des classes jouables : 'Orc' => ['classes' => ['Guerrier'], 'levels' => [...]]
  */

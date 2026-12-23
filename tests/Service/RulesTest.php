@@ -7,45 +7,65 @@ use PHPUnit\Framework\TestCase;
 
 class RulesTest extends TestCase
 {
-    /** The files of data/rules/ must hold together: run it after every edit of them (vendor/bin/phpunit --filter RulesTest) */
+    /** The default files of data/rules/ must hold together */
     public function testDataFiles(): void
     {
         $this->assertSame([], Rules::get()->errors());
     }
 
-    public function testRewardsAddUpLevelByLevel(): void
+    public function testChoicesAddUpLevelByLevel(): void
     {
-        $rules = self::sample();
+        $rules = new Rules(...self::sample());
         $this->assertSame([], $rules->errors());
         $this->assertTrue($rules->isValid('Orc', 'Guerrier', 'Armes'));
         $this->assertFalse($rules->isValid('Orc', 'Guerrier', 'Feu'));
         $this->assertFalse($rules->isValid('Elfe', null, null));
 
-        $this->assertSame(['PVM' => 8, 'PMM' => 0, 'PCM' => 1, 'strength' => 0, 'intel' => 0, 'social' => 0, 'perception' => 0, 'speed' => 0], $rules->stats('Orc', 'Guerrier', 'Armes', 1));
-        // the spec counts from level 4 only
-        $this->assertSame(10, $rules->stats('Orc', 'Guerrier', 'Armes', 3)['PVM']);
-        $this->assertSame(13, $rules->stats('Orc', 'Guerrier', 'Armes', 4)['PVM']);
-        $this->assertSame(['rage', 'charge'], $rules->grants('Orc', 'Guerrier', 'Armes', 3));
-        $this->assertSame(['race:Orc:1:choose', 'class:Guerrier:2:choose', 'class:Guerrier:3:points', 'spec:Guerrier/Armes:4:create'], array_keys($rules->slots('Orc', 'Guerrier', 'Armes', 4)));
-        $this->assertSame(['title' => '+3 PV max, +5 Initiative', 'description' => ''], $rules->describe(['PVM' => 3, 'speed' => 5]));
+        // level 1: the class applies at once, the race asks to choose
+        $gives = $rules->gives('Orc', 'Guerrier', 'Armes', 1);
+        $this->assertSame(['PVM' => 6, 'PMM' => 0, 'PCM' => 1, 'strength' => 0, 'intel' => 0, 'social' => 0, 'perception' => 0, 'speed' => 0], $gives['stats']);
+        $this->assertSame(['charge'], $gives['grant']);
+        $this->assertSame(['race:Orc:1:choose'], array_keys($gives['slots']));
 
-        $broken = new Rules([], ['Mage' => ['levels' => [1 => ['grant' => ['nope'], 'choose' => ['x'], 'stats' => ['mana' => 1]]], 'specs' => ['Feu' => ['levels' => [2 => []]]]]], []);
-        $this->assertCount(5, $broken->errors());
+        // picks fill the slots; the spec counts from level 4 only
+        $picks = ['race:Orc:1:choose' => 1, 'class:Guerrier:2:choose' => 0, 'class:Guerrier:3:points' => ['strength' => 2, 'social' => 1], 'old:slot' => 3];
+        $gives = $rules->gives('Orc', 'Guerrier', 'Armes', 3, $picks);
+        $this->assertSame([6 + 3, 5, 2, 1], [$gives['stats']['PVM'], $gives['stats']['perception'], $gives['stats']['strength'], $gives['stats']['social']]);
+        $this->assertSame(['charge', 'frappe'], $gives['grant']);
+        $this->assertSame([], $gives['slots']);
+        $this->assertSame(['race:Orc:1:choose', 'class:Guerrier:2:choose', 'class:Guerrier:3:points'], $gives['used']);
+        $gives = $rules->gives('Orc', 'Guerrier', 'Armes', 4, $picks);
+        $this->assertSame(9 + 3, $gives['stats']['PVM']);
+        $this->assertSame(['spec:Guerrier/Armes:4:create'], array_keys($gives['slots']));
+
+        $this->assertSame(['title' => 'Vif', 'lines' => ['+5 Initiative, +2 Perception']], $rules->describe(['label' => 'Vif', 'stats' => ['speed' => 5, 'perception' => 2]]));
+        $this->assertSame('T …', $rules->describe(['grant' => ['frappe'], 'points' => 2])['title']);
+
+        $broken = new Rules([], ['Mage' => ['levels' => [1 => [['grant' => ['nope'], 'stats' => ['mana' => 1], 'oops' => 1]]], 'specs' => ['Feu' => ['levels' => [2 => [[]]]]]]], []);
+        $this->assertCount(4, $broken->errors());
+        $this->assertNotSame([], $rules->withLevels('class:Guerrier', [4 => [[]]])->errors()); // a class stops at 3
+
+        $edited = $rules->withLevels('spec:Guerrier/Armes', [5 => [['points' => 2]]]);
+        $stored = new Rules(...json_decode(json_encode($edited->toArray()), true));
+        $this->assertSame([5 => [['points' => 2]]], $stored->source('spec:Guerrier/Armes')['levels']);
     }
 
-    public static function sample(): Rules
+    /** @return array{races: array, classes: array, abilities: array} */
+    public static function sample(): array
     {
-        return new Rules(
-            ['Horde' => ['Orc' => ['classes' => ['Guerrier'], 'levels' => [1 => ['stats' => ['PVM' => 2], 'grant' => ['rage'], 'choose' => ['vision', ['perception' => 5]]]]]]],
-            ['Guerrier' => [
+        return [
+            'races' => ['Horde' => ['Orc' => ['classes' => ['Guerrier'], 'levels' => [
+                1 => [['grant' => ['rage']], ['stats' => ['perception' => 5]]],
+            ]]]],
+            'classes' => ['Guerrier' => [
                 'levels' => [
-                    1 => ['stats' => ['PVM' => 6, 'PCM' => 1], 'grant' => ['charge']],
-                    2 => ['choose' => ['frappe', 'cri', ['PVM' => 3, 'speed' => 5]]],
-                    3 => ['points' => 3, 'stats' => ['PVM' => 2]],
+                    1 => [['stats' => ['PVM' => 6, 'PCM' => 1], 'grant' => ['charge']]],
+                    2 => [['label' => 'Brute', 'stats' => ['PVM' => 3], 'grant' => ['frappe']], ['label' => 'Vif', 'stats' => ['speed' => 5]]],
+                    3 => [['points' => 3]],
                 ],
-                'specs' => ['Armes' => ['levels' => [4 => ['stats' => ['PVM' => 3], 'grant' => ['execution'], 'create' => 1]]]],
+                'specs' => ['Armes' => ['levels' => [4 => [['stats' => ['PVM' => 3], 'grant' => ['execution'], 'create' => 1]]]]],
             ]],
-            array_fill_keys(['rage', 'vision', 'charge', 'frappe', 'cri', 'execution'], ['active', 'T', 'D']),
-        );
+            'abilities' => array_fill_keys(['rage', 'charge', 'frappe', 'execution'], ['active', 'T', 'D']),
+        ];
     }
 }

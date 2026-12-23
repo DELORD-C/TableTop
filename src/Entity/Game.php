@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\DataClass\Rules;
 use App\Repository\GameRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -63,6 +64,12 @@ class Game
     /** Level of every character of the game: they always level up together (MJ's level up, TableController::levelUp) */
     #[ORM\Column(options: ['default' => 1])]
     private int $level = 1;
+
+    /** Character rules of this game edited on /mj/rules (App\DataClass\Rules::toArray), null: the files of data/rules/ */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $rules = null;
+
+    private ?Rules $rulesCache = null;
 
     /** Long rests taken by the group (MJ's rest, TableController::rest): a higher count plays the rest animation */
     #[ORM\Column(options: ['default' => 0])]
@@ -300,6 +307,19 @@ class Game
     public function rest(): static
     {
         $this->rests++;
+
+        return $this;
+    }
+
+    public function getRules(): Rules
+    {
+        return $this->rulesCache ??= $this->rules ? new Rules(...$this->rules) : Rules::get();
+    }
+
+    public function setRules(Rules $rules): static
+    {
+        $this->rules = $rules->toArray();
+        $this->rulesCache = $rules;
 
         return $this;
     }

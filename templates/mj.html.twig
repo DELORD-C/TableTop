@@ -47,6 +47,10 @@
                             Demandes
                             <span class="badge rounded-pill text-bg-warning ms-2" data-live="requests-badge">{{ pending_requests()|length ?: '' }}</span>
                         </a>
+                        <a class="nav-link{% if app.current_route starts with 'app_mj_rules' %} active{% endif %}" href="{{ path('app_mj_rules') }}">
+                            <div class="sb-nav-link-icon"><i class="bi bi-diagram-3-fill"></i></div>
+                            Règles
+                        </a>
                         <a class="nav-link{% if app.current_route == 'app_game_inventory' %} active{% endif %}" href="{{ path('app_game_inventory') }}">
                             <div class="sb-nav-link-icon"><i class="bi bi-handbag-fill"></i></div>
                             Inventaire

@@ -19,7 +19,7 @@ class PlayerEditType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $rules = Rules::get();
+        $rules = Rules::of($options['data']?->getGame());
         $level = $options['data']?->getGame()?->getLevel() ?? 1;
         $specs = array_unique(array_merge(...array_values($rules->specsByClass())));
         $builder
@@ -216,12 +216,21 @@ class PlayerEditType extends AbstractType
                 'attr' => ['placeholder' => 'Token']
             ])
             ;
+
+        // maxima and stats follow the rules (App\Service\Progression), only the MJ changes them by hand
+        if (!$options['mj']) {
+            foreach (array_keys(Rules::STATS) as $field) {
+                $builder->get($field)->setDisabled(true);
+            }
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
             'data_class' => Player::class,
+            'mj' => false,
         ]);
+        $resolver->setAllowedTypes('mj', 'bool');
     }
 }
