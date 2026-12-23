@@ -165,11 +165,11 @@ class Combatant implements GameAwareInterface
         };
     }
 
-    /** $state: Conditions::clean (or just a name), $rounds: null for its own default, 0 until removed. Its stats apply at once. */
+    /** $state: Conditions::clean (or just a name), for $rounds turns (null or 0: until removed). Its stats apply at once. */
     public function addCondition(array|string $state, ?int $rounds = null): void
     {
         $state = Conditions::clean(\is_string($state) ? ['name' => $state] : $state);
-        null === $rounds || $state['rounds'] = $rounds > 0 ? min($rounds, 99) : null;
+        $state['rounds'] = $rounds > 0 ? min($rounds, 99) : null;
         $this->conditions[] = $state;
         $this->shift($state['stats'], 1);
     }

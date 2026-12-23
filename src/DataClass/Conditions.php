@@ -3,8 +3,8 @@
 namespace App\DataClass;
 
 /**
- * Fight states (Game::getConditions, edited by the MJ on /mj/rules/conditions), put on a combatant for some turns (Combatant::addCondition).
- * A state: name, icon (Bootstrap Icons name of ICONS), color (#rrggbb), description, rounds (default length, null: until removed),
+ * Fight states (Game::getConditions, edited by the MJ on /mj/rules/conditions), put on a combatant for a number of turns given then (Combatant::addCondition).
+ * A state: name, icon (Bootstrap Icons name of ICONS), color (#rrggbb), description,
  * stats (Rules::STATS => gain while it lasts), turn (PV / PM / PC => gain at the start of each turn of its target),
  * skip (the target passes its turns), slow (movement cut in %, 100: can't move).
  */
@@ -21,18 +21,18 @@ final class Conditions
     ];
 
     public const DEFAULTS = [
-        'poison' => ['name' => 'Empoisonné', 'icon' => 'droplet-fill', 'color' => '#4caf50', 'rounds' => 3, 'turn' => ['PV' => -2]],
-        'burn' => ['name' => 'Brûlé', 'icon' => 'fire', 'color' => '#ff5722', 'rounds' => 2, 'turn' => ['PV' => -3]],
+        'poison' => ['name' => 'Empoisonné', 'icon' => 'droplet-fill', 'color' => '#4caf50', 'turn' => ['PV' => -2]],
+        'burn' => ['name' => 'Brûlé', 'icon' => 'fire', 'color' => '#ff5722', 'turn' => ['PV' => -3]],
         'bleed' => ['name' => 'Saignement', 'icon' => 'droplet-half', 'color' => '#c62828', 'turn' => ['PV' => -1]],
-        'frozen' => ['name' => 'Gelé', 'icon' => 'snow', 'color' => '#4fc3f7', 'rounds' => 1, 'skip' => true],
-        'slowed' => ['name' => 'Ralenti', 'icon' => 'hourglass-split', 'color' => '#90a4ae', 'rounds' => 2, 'slow' => 50, 'stats' => ['speed' => -10]],
-        'rooted' => ['name' => 'Entravé', 'icon' => 'link-45deg', 'color' => '#8d6e63', 'rounds' => 2, 'slow' => 100],
-        'paralyzed' => ['name' => 'Paralysé', 'icon' => 'lightning-charge-fill', 'color' => '#fdd835', 'rounds' => 1, 'skip' => true, 'slow' => 100],
-        'stunned' => ['name' => 'Étourdi', 'icon' => 'stars', 'color' => '#ffb300', 'rounds' => 1, 'skip' => true],
-        'blinded' => ['name' => 'Aveuglé', 'icon' => 'eye-slash-fill', 'color' => '#607d8b', 'rounds' => 2, 'stats' => ['perception' => -20]],
-        'weakened' => ['name' => 'Affaibli', 'icon' => 'arrow-down-circle-fill', 'color' => '#9c27b0', 'rounds' => 3, 'stats' => ['strength' => -10]],
-        'drained' => ['name' => 'Drain de mana', 'icon' => 'moon-stars-fill', 'color' => '#3f51b5', 'rounds' => 3, 'turn' => ['PM' => -2]],
-        'regen' => ['name' => 'Régénération', 'icon' => 'heart-pulse-fill', 'color' => '#e91e63', 'rounds' => 3, 'turn' => ['PV' => 2]],
+        'frozen' => ['name' => 'Gelé', 'icon' => 'snow', 'color' => '#4fc3f7', 'skip' => true],
+        'slowed' => ['name' => 'Ralenti', 'icon' => 'hourglass-split', 'color' => '#90a4ae', 'slow' => 50, 'stats' => ['speed' => -10]],
+        'rooted' => ['name' => 'Entravé', 'icon' => 'link-45deg', 'color' => '#8d6e63', 'slow' => 100],
+        'paralyzed' => ['name' => 'Paralysé', 'icon' => 'lightning-charge-fill', 'color' => '#fdd835', 'skip' => true, 'slow' => 100],
+        'stunned' => ['name' => 'Étourdi', 'icon' => 'stars', 'color' => '#ffb300', 'skip' => true],
+        'blinded' => ['name' => 'Aveuglé', 'icon' => 'eye-slash-fill', 'color' => '#607d8b', 'stats' => ['perception' => -20]],
+        'weakened' => ['name' => 'Affaibli', 'icon' => 'arrow-down-circle-fill', 'color' => '#9c27b0', 'stats' => ['strength' => -10]],
+        'drained' => ['name' => 'Drain de mana', 'icon' => 'moon-stars-fill', 'color' => '#3f51b5', 'turn' => ['PM' => -2]],
+        'regen' => ['name' => 'Régénération', 'icon' => 'heart-pulse-fill', 'color' => '#e91e63', 'turn' => ['PV' => 2]],
     ];
 
     /** A state as sent by the form (or stored), with every key, out-of-range values cut */
@@ -42,7 +42,6 @@ final class Conditions
             fn (string $key) => max(-$cap, min($cap, (int) ($values[$key] ?? 0))),
             array_combine(array_keys($keys), array_keys($keys)),
         ));
-        $rounds = (int) ($data['rounds'] ?? 0);
         $color = (string) ($data['color'] ?? '');
 
         return [
@@ -50,7 +49,6 @@ final class Conditions
             'icon' => \in_array($data['icon'] ?? null, self::ICONS, true) ? $data['icon'] : null,
             'color' => preg_match('/^#[0-9a-f]{6}$/i', $color) ? strtolower($color) : '#6c757d',
             'description' => mb_substr(trim((string) ($data['description'] ?? '')), 0, 500),
-            'rounds' => $rounds > 0 ? min($rounds, 99) : null,
             'stats' => $numbers($data['stats'] ?? [], Rules::STATS, 999),
             'turn' => $numbers($data['turn'] ?? [], self::TURN, 999),
             'skip' => (bool) ($data['skip'] ?? false),

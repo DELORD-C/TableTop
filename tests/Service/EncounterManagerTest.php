@@ -93,9 +93,8 @@ class EncounterManagerTest extends TestCase
 
     public function testStatesActAtTheStartOfTheirTargetsTurn(): void
     {
-        $poison = ['name' => 'Empoisonné', 'turn' => ['PV' => -2], 'rounds' => 2];
-        $this->named('Gobelin 1')->addCondition($poison);
-        $this->named('Gobelin 2')->addCondition(['name' => 'Gelé', 'skip' => true, 'rounds' => 1]);
+        $this->named('Gobelin 1')->addCondition(['name' => 'Empoisonné', 'turn' => ['PV' => -2]], 2);
+        $this->named('Gobelin 2')->addCondition(['name' => 'Gelé', 'skip' => true], 1);
 
         $this->next(); // Marco
         $this->next(); // Sin

@@ -9,7 +9,6 @@
     <div class="d-flex gap-2">
         <input type="color" class="form-control form-control-color" name="color" value="{{ s.color }}" title="Couleur" aria-label="Couleur">
         <input class="form-control" name="name" value="{{ s.name }}" placeholder="Nom" maxlength="40" required aria-label="Nom">
-        <input class="form-control rounds" type="number" name="rounds" min="0" max="99" value="{{ s.rounds }}" placeholder="Tours" title="Durée par défaut en tours (vide : jusqu'au retrait)" aria-label="Durée en tours">
     </div>
     <div class="condition-icons" role="radiogroup" aria-label="Icône">
         {% for icon in constant('App\\DataClass\\Conditions::ICONS') %}
@@ -42,12 +41,12 @@
             <a class="btn btn-sm btn-outline-light" href="{{ path('app_mj_rules') }}"><i class="bi bi-arrow-left"></i> Règles</a>
             <h1 class="m-0">États de combat</h1>
         </div>
-        <p class="text-secondary">Le MJ et les joueurs les posent en un clic sur un combattant. Les PV, PM et PC changent au début de chaque tour de la cible, les stats tant que l'état dure (sur la fiche des joueurs, sur les tests et les PV max des PNJ). Un état déjà posé garde ce qu'il était quand on l'a posé.</p>
+        <p class="text-secondary">Le MJ et les joueurs les posent en un clic sur un combattant, en choisissant alors le nombre de tours. Les PV, PM et PC changent au début de chaque tour de la cible, les stats tant que l'état dure (sur la fiche des joueurs, sur les tests et les PV max des PNJ). Un état déjà posé garde ce qu'il était quand on l'a posé.</p>
 
         <form method="post" action="{{ path('app_mj_rules_condition') }}" class="card rules-condition mb-4">
             <div class="card-header">Nouvel état</div>
             <div class="card-body">
-                {{ _self.fields('', {name: '', icon: null, color: '#6c757d', description: '', rounds: null, stats: [], turn: [], skip: false, slow: 0}, 'new') }}
+                {{ _self.fields('', {name: '', icon: null, color: '#6c757d', description: '', stats: [], turn: [], skip: false, slow: 0}, 'new') }}
                 <div><button class="btn btn-sm btn-warning"><i class="bi bi-plus-lg me-1"></i>Ajouter</button></div>
             </div>
         </form>
@@ -57,7 +56,7 @@
                 <details>
                     <summary class="card-header d-flex align-items-center gap-2 flex-wrap">
                         {{ icons.condition(s) }}
-                        <small class="text-secondary">{{ (s.rounds ? [s.rounds ~ ' tours'] : ['jusqu\'au retrait'])|merge(s.lines)|join(' · ') }}</small>
+                        <small class="text-secondary">{{ s.lines|join(' · ') }}</small>
                     </summary>
                     <div class="card-body">
                         {{ _self.fields(key, s, 'c' ~ loop.index) }}

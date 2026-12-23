@@ -113,7 +113,7 @@ class EncounterApiTest extends TableTestCase
         $this->post('/api/combatant/' . $bob->getId() . '/hp', ['delta' => -4], $aliceToken);
         self::assertResponseStatusCodeSame(403);
         // anyone puts a state of the game on a combatant they see, only the MJ takes one off
-        $this->post('/api/combatant/' . $wolf->getId() . '/condition', ['state' => 'poison'], $aliceToken);
+        $this->post('/api/combatant/' . $wolf->getId() . '/condition', ['state' => 'poison', 'rounds' => 3], $aliceToken);
         self::assertSame([['Empoisonné', 3]], array_map(fn ($c) => [$c['name'], $c['rounds']], $this->reload($wolf)->getConditions()));
         $this->post('/api/combatant/' . $wolf->getId() . '/condition', ['state' => 'nope'], $aliceToken);
         self::assertResponseStatusCodeSame(400);
@@ -157,11 +157,12 @@ class EncounterApiTest extends TableTestCase
     public function testMjSetsUpStatesThatEndWithTheFight(): void
     {
         $this->client->request('POST', '/mj/rules/condition', ['_token' => $this->token, 'key' => '', 'name' => 'Maudit', 'icon' => 'magic',
-            'color' => '#AA00FF', 'rounds' => '', 'stats' => ['strength' => -5, 'intel' => ''], 'turn' => ['PV' => -1], 'slow' => 30]);
+            'color' => '#AA00FF', 'rounds' => 4, 'stats' => ['strength' => -5, 'intel' => ''], 'turn' => ['PV' => -1], 'slow' => 30]);
         self::assertResponseRedirects('/mj/rules/conditions');
         $states = $this->reload($this->game)->getConditions();
         $key = array_key_last($states);
-        self::assertSame(['Maudit', 'magic', '#aa00ff', null, ['strength' => -5], ['PV' => -1], 30], [$states[$key]['name'], $states[$key]['icon'], $states[$key]['color'], $states[$key]['rounds'], $states[$key]['stats'], $states[$key]['turn'], $states[$key]['slow']]);
+        self::assertArrayNotHasKey('rounds', $states[$key]); // the length is given when the state is put on someone
+        self::assertSame(['Maudit', 'magic', '#aa00ff', ['strength' => -5], ['PV' => -1], 30], [$states[$key]['name'], $states[$key]['icon'], $states[$key]['color'], $states[$key]['stats'], $states[$key]['turn'], $states[$key]['slow']]);
         $this->client->request('GET', '/mj/rules/conditions');
         self::assertResponseIsSuccessful();
 

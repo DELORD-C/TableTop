@@ -160,7 +160,14 @@
       margin-top: 6px;
       max-width: 420px;
 
-      input[name=rounds] { width: 70px; flex: none; }
+      .condition-rounds {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: .8rem;
+
+        input { width: 64px; }
+      }
     }
   }
 

@@ -198,7 +198,7 @@ class EncounterController extends AbstractController
 
     /**
      * Anyone on a combatant they see: "state" (a key of Game::getConditions) or "name" (a state written on the spot),
-     * "rounds" (empty: the state's default, 0: until removed).
+     * "rounds" (empty or 0: until removed).
      */
     #[Route('/combatant/{combatant}/condition', methods: ['POST'])]
     #[IsGranted(GameVoter::VIEW, 'combatant')]
@@ -214,9 +214,8 @@ class EncounterController extends AbstractController
         if ('' === $state['name']) {
             throw new BadRequestHttpException('Nom manquant');
         }
-        $rounds = '' === $payload->getString('rounds') ? null : $payload->getInt('rounds');
+        $rounds = max(0, min(99, $payload->getInt('rounds')));
         $combatant->addCondition($state, $rounds);
-        $rounds = $combatant->getConditions()[array_key_last($combatant->getConditions())]['rounds'];
         $combatant->getEncounter()->addLog(sprintf('%s : %s%s', $combatant->getName(), $state['name'], $rounds ? " ($rounds tours)" : ''), $combatant->isHidden() ? null : '');
         return $this->done();
     }
