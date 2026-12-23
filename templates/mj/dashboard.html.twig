@@ -26,11 +26,13 @@
                         </header>
                         {% for r in [{k: 'PV', m: 'PVM', c: 'hp'}, {k: 'PC', m: 'PCM', c: 'pc'}, {k: 'PM', m: 'PMM', c: 'pm'}] %}
                             {% set v = attribute(p, r.k) ?? 0 %}{% set max = attribute(p, r.m) ?? 0 %}
+                            {% if max %}
                             <div class="gauge {{ r.c }}" title="{{ r.k }} {{ v }}/{{ max }}">
                                 {{ icons.resource(r.k) }}
                                 <div class="bar"><div style="width: {{ max > 0 ? min(100, v * 100 / max) : 0 }}%"></div></div>
                                 <strong>{{ v }}/{{ max }}</strong>
                             </div>
+                            {% endif %}
                         {% endfor %}
                         <div class="meta">
                             <span><i class="bi bi-coin"></i> {{ p.gold }}</span>

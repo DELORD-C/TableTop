@@ -77,6 +77,7 @@ document.addEventListener('change', (e) => {
 // Combatant −/+ PV: drawn at once, batched (assets/js/api.js) so spamming doesn't race or bounce back.
 function hpStep(form, step) {
     const gauge = form.closest('.hp').querySelector('.gauge.hp');
+    if (!gauge) return; // PV max 0: gauge hidden, nothing to step
     const strong = gauge.querySelector('strong');
     const [actual, max] = strong.textContent.split('/').map(n => parseInt(n, 10) || 0);
     const value = Math.max(0, Math.min(max, actual + step));

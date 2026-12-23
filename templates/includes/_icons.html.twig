@@ -60,7 +60,7 @@
 {# PV / PC / PM gauges of a player in a fight: icon, bar, value #}
 {% macro gauges(p, hp = null, hpMax = null) %}
     {% for r in [{k: 'PV', v: hp ?? p.PV, m: hpMax ?? p.PVM, c: 'hp'}, {k: 'PC', v: p.PC, m: p.PCM, c: 'pc'}, {k: 'PM', v: p.PM, m: p.PMM, c: 'pm'}] %}
-        {% if r.k == 'PV' or r.m %}
+        {% if r.m %}
             <div class="gauge {{ r.c }}" title="{{ r.k }} {{ r.v ?? 0 }}/{{ r.m ?? 0 }}">
                 {{ _self.resource(r.k) }}
                 <div class="bar"><div style="width: {{ r.m > 0 ? min(100, (r.v ?? 0) * 100 / r.m) : 0 }}%"></div></div>

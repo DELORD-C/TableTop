@@ -12,7 +12,7 @@
     </div>
 
     <div class="my-rings">
-        {% for stat in [{key: 'PV', color: 'hp'}, {key: 'PC', color: 'pc'}, {key: 'PM', color: 'pm'}] %}
+        {% for stat in [{key: 'PV', color: 'hp'}, {key: 'PC', color: 'pc'}, {key: 'PM', color: 'pm'}]|filter(s => attribute(me, s.key ~ 'M')) %}
             {% set value = attribute(me, stat.key) ?? 0 %}
             {% set max = attribute(me, stat.key ~ 'M') ?? 0 %}
             <div class="stat-controls {{ stat.color }}" stat="{{ stat.key }}" type="player" max="{{ max }}" id="{{ me.id }}" title="{{ stat.key }} {{ value }}/{{ max }}">
