@@ -208,7 +208,9 @@
   }
 
   .stat-main {
+    position: relative;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: .35rem;
     width: 100%;
     padding: .5rem .55rem .6rem;
@@ -235,18 +237,21 @@
   .stat-label {
     display: flex;
     align-items: center;
-    gap: .4rem;
+    gap: .3rem;
     margin: 0;
-    font-size: .75rem;
+    font-size: .72rem;
     font-weight: 700;
-    letter-spacing: .08em;
+    letter-spacing: .03em;
     text-transform: uppercase;
     color: $muted;
 
-    .res-icon { width: 1.35rem; height: 1.35rem; }
+    .res-icon { width: 1.2rem; height: 1.2rem; }
 
+    // the die sits beside the score: next to a long label ("Intelligence") it was cut off on phones
     .bi {
-      margin-left: auto;
+      position: absolute;
+      top: 2.5rem;
+      right: .55rem;
       color: var(--res);
       font-size: 1.05rem;
       opacity: .55;
