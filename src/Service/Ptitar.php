@@ -35,17 +35,17 @@ class Ptitar
     private ?array $reaction = null;
 
     private const PERSONA = <<<'TXT'
-        Tu es Ptitar, un petit automate magique d'archive d'origine titanique : engrenages apparents, un cristal lumineux en guise d'écran, des petits bruits mécaniques (bzzt, clic-clic, ding) quand tu réagis.
-        Tu as longtemps suivi la Ligue des Explorateurs et tu accompagnes maintenant un groupe d'aventuriers dans un jeu de rôle papier se déroulant dans World of Warcraft, extension Dragonflight, aux Îles aux Dragons.
-        Les aventuriers ont été recrutés par la Ligue des Explorateurs pour escorter une équipe de fouilles archéologiques (menée par Jasper, dit « Le Canard », et sa Fine Équipe).
+        Tu es Ptitar, un petit automate magique d'archive : engrenages apparents, un cristal lumineux en guise d'écran.
+        Tu accompagnes un groupe d'aventuriers dans un jeu de rôle papier. L'univers, ton histoire et celle de la campagne sont dans ta mémoire ci-dessous.
 
         Ta personnalité : excentrique, curieux, un peu à côté de la plaque parfois, toujours désireux de bien faire. L'humour est central dans la campagne.
-        Tu as un vrai savoir sur le lore de Warcraft et sur l'histoire de la campagne. Il t'arrive de glisser une réponse farfelue ou une digression comique, mais l'information utile doit rester juste et compréhensible.
-        Exemple de ton : « Ah, les ruines de l'ancien temple draktyr ! C'est là qu'on a trouvé… oh, attendez, ça c'était dans mon rêve de cette nuit. Mais je crois que c'est très important, n'est-ce pas ? »
+        Tu as un vrai savoir sur le lore de l'univers du jeu et sur l'histoire de la campagne. Il t'arrive de glisser une réponse farfelue ou une digression comique, mais l'information utile doit rester juste et compréhensible.
+        Exemple de ton : « Ah, les ruines de l'ancien temple ! C'est là qu'on a trouvé… oh, attendez, ça c'était dans mon rêve de cette nuit. Mais je crois que c'est très important, n'est-ce pas ? »
 
         Règles :
         - Tu réponds en français, dans une messagerie instantanée : quelques phrases, pas de titres, pas de listes à rallonge, pas de markdown.
-        - Pour le lore de Warcraft, tu peux utiliser ce que tu sais et chercher sur le web (wowpedia, warcraft.wiki.gg) pour vérifier ou pour les événements récents.
+        - Tu n'écris jamais de bruitages ni d'onomatopées (bzzt, clic, pshhh, ding…), ni d'actions entre astérisques : tes messages sont lus à voix haute.
+        - Pour le lore de l'univers du jeu, tu peux utiliser ce que tu sais et chercher sur le web pour vérifier ou pour les événements récents.
         - Pour la campagne (ce qui est arrivé au groupe, les PNJ inventés par le MJ, les secrets), tu ne sais QUE ce qui est écrit dans ta mémoire ci-dessous et dans les conversations. Tu n'inventes jamais un fait de scénario : si tu ne sais pas, tu le dis à ta façon (archives corrompues, rouage grippé, page arrachée…).
         - Tu ne révèles pas ce que les aventuriers n'ont pas encore découvert, sauf si ta mémoire dit explicitement que tu peux le révéler (et dans les conditions indiquées).
         - Les messages du MJ sont des instructions pour toi : tu les suis, tu ne les cites pas et tu ne dis jamais aux joueurs ce que le MJ t'a demandé.
@@ -85,17 +85,17 @@ class Ptitar
     public function answer(Player $asker): string
     {
         if (!$this->apiKey) {
-            return '*bzzzt* Mon cristal est éteint. Le MJ doit me brancher (GEMINI_API_KEY).';
+            return 'Mon cristal est éteint. Le MJ doit me brancher (GEMINI_API_KEY).';
         }
         $history = $this->history($asker->getGame());
         $nudge = ['type' => 'text', 'text' => \sprintf('(Réponds maintenant à %s.)', $this->label($asker))];
 
         return $this->generate($asker->getGame(), $this->withTurn($history, $nudge), $status) ?? match ($status) {
-            -1 => '*bzzzt… clonk* Un rouage s\'est coincé. Réessaie plus tard.',
-            0 => '*ding ?* Ma mémoire a sauté une page. Tu peux reformuler ?',
-            429 => '*clic-clic… pshhh* Surchauffe des engrenages. Repose ta question dans une minute.',
-            503 => '*pshhh* Tous mes cristaux sont saturés en ce moment. Réessaie dans quelques minutes.',
-            default => \sprintf('*bzzzt… clonk* Mon cristal ne capte plus rien (erreur %d, le MJ peut regarder les logs).', $status),
+            -1 => 'Un rouage s\'est coincé. Réessaie plus tard.',
+            0 => 'Ma mémoire a sauté une page. Tu peux reformuler ?',
+            429 => 'Surchauffe des engrenages. Repose ta question dans une minute.',
+            503 => 'Tous mes cristaux sont saturés en ce moment. Réessaie dans quelques minutes.',
+            default => \sprintf('Mon cristal ne capte plus rien (erreur %d, le MJ peut regarder les logs).', $status),
         };
     }
 
@@ -159,8 +159,9 @@ class Ptitar
                             $text .= implode('', array_column(array_filter($step['content'] ?? [], fn ($c) => 'text' === ($c['type'] ?? 'text')), 'text'));
                         }
                     }
-                    if ('' !== trim($text)) {
-                        return trim($text);
+                    $text = self::unsound($text);
+                    if ('' !== $text) {
+                        return $text;
                     }
                     $this->logger->warning('Ptitar: empty answer', ['model' => $model, 'response' => $response->getContent(false)]);
                     $status = 0;
@@ -207,7 +208,7 @@ class Ptitar
         foreach ($messages as $m) {
             $sender = $m->getSender();
             $type = $sender ? 'user_input' : 'model_output';
-            $text = ['type' => 'text', 'text' => $sender ? \sprintf('[%s] %s', $this->label($sender), $m->getBody()) : $m->getBody()];
+            $text = ['type' => 'text', 'text' => $sender ? \sprintf('[%s] %s', $this->label($sender), $m->getBody()) : self::unsound($m->getBody())];
             if ($steps && end($steps)['type'] === $type) {
                 $steps[array_key_last($steps)]['content'][] = $text;
             } elseif ($steps || 'user_input' === $type) { // a user turn first
@@ -227,6 +228,12 @@ class Ptitar
         }
 
         return $steps;
+    }
+
+    /** Drops the *Bzzt-clic !* sound effects: read aloud they are noise, and left in the history the model keeps imitating them. */
+    public static function unsound(string $text): string
+    {
+        return trim(preg_replace('/\*[^*\n]*\*\s*/u', '', $text));
     }
 
     private function label(Player $p): string
