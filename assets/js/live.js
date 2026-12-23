@@ -71,9 +71,37 @@ async function refreshRegions() {
             stale = true; // ponytail: refetches the page every tick while it stays open, fine for a few players
             continue;
         }
+        const widths = barWidths(region);
         region.replaceWith(next);
+        animateBars(next, widths);
         next.dispatchEvent(new CustomEvent('live:replaced', { bubbles: true, detail: { previous: region } }));
     }
+}
+
+// Bars (PV, PC, PM...) keyed by the nearest [data-id] (a combatant) and their rank in it, so a sort doesn't mix them up.
+const BARS = '.hp-bar > div, .gauge .bar > div';
+function barKeys(root) {
+    const seen = {};
+    return [...root.querySelectorAll(BARS)].map((bar) => {
+        const scope = bar.closest('[data-id]')?.dataset.id ?? '';
+        seen[scope] = (seen[scope] ?? 0) + 1;
+        return [scope + ':' + seen[scope], bar];
+    });
+}
+const barWidths = (root) => new Map(barKeys(root).map(([key, bar]) => [key, bar.style.width]));
+
+// A re-render swaps the elements: start each bar from its old width so the CSS transition plays, and flash the change.
+function animateBars(root, widths) {
+    const moved = barKeys(root).filter(([key, bar]) => widths.has(key) && widths.get(key) !== bar.style.width);
+    for (const [key, bar] of moved) {
+        bar.dataset.to = bar.style.width;
+        bar.style.width = widths.get(key);
+        bar.classList.add(parseFloat(bar.dataset.to) < parseFloat(widths.get(key)) ? 'bar-down' : 'bar-up');
+        bar.addEventListener('animationend', () => bar.classList.remove('bar-down', 'bar-up'), { once: true });
+    }
+    if (!moved.length) return;
+    root.offsetWidth; // reflow: the old widths are drawn before the new ones
+    for (const [, bar] of moved) bar.style.width = bar.dataset.to;
 }
 
 setInterval(poll, INTERVAL);

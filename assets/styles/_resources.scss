@@ -59,6 +59,9 @@
     transition: width .5s cubic-bezier(.3, 1.3, .5, 1);
     overflow: hidden;
 
+    &.bar-down { animation: bar-flash .7s ease-out; --flash: #{$hp}; }
+    &.bar-up { animation: bar-flash .7s ease-out; --flash: #{$success}; }
+
     &.ok { --bar: #{$success}; }
     &.low { --bar: #{$pc}; }
     &.out { --bar: #{$hp}; }
@@ -289,6 +292,11 @@
   > button { width: 32px; height: 32px; }
 }
 
+@keyframes bar-flash {
+  from { box-shadow: 0 0 10px 2px var(--flash), inset 0 0 0 99px color-mix(in srgb, var(--flash) 60%, transparent); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hp-bar > div::after, .gauge .bar > div::after { animation: none; }
+  .hp-bar > div, .gauge .bar > div { transition: none; animation: none; }
 }
