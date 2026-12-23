@@ -6,29 +6,34 @@
 <section class="sheet-abilities" id="level-slots">
     {# Level choices of the rules (data/rules/, App\DataClass\Rules::openSlots), always rendered so live refresh finds it #}
     <div class="level-slots" data-live="level-slots-{{ p.id }}">
-        {# Creation points (Rules::CREATION_*): open for a new character, then the MJ can still change them (characters made before have none) #}
+        {# Creation points (Rules::CREATION_*): open for a new character, then the MJ can change them any time, free of the limits (characters made before start from their stats) #}
         {% set open = p.openSlots %}
-        {% if open.creation is defined or (mj and (p.picks.creation ?? false)) %}
-            {% set choice = open.creation ?? {pending: p.picks.creation ?? null} %}
-            {% set accepted = open.creation is not defined and (p.picks.creation ?? false) %}
+        {% if open.creation is defined or mj %}
+            {% set accepted = open.creation is not defined %}
             <form class="abilities card" data-action-form action="/api/player/{{ p.id }}/pick">
                 <input type="hidden" name="slot" value="creation">
                 {% set R = 'App\\DataClass\\Rules::' %}
-                {% set c = choice.pending ?? {} %}
-                <div class="card-header">Création : {{ accepted ? 'répartition acceptée' : 'points à répartir' }}</div>
+                {% set c = open.creation.pending ?? (accepted ? creation_shares(p) : {}) %}
+                <div class="card-header">Création : {{ accepted ? 'répartition de base' : 'points à répartir' }}</div>
                 <div class="d-grid gap-2 p-2">
                     <p class="small text-secondary m-0">
+                        {% if mj %}
+                        Force, Intelligence et Social de base, avant race, classe, niveaux et effets : la stat bouge de la différence. Pas de limite pour le MJ.
+                        {% else %}
                         Lance les dés, tape le total ({{ constant(R ~ 'CREATION_MIN') }} à {{ constant(R ~ 'CREATION_MAX') }}) et répartis-le entre Force, Intelligence et Social,
                         {{ constant(R ~ 'CREATION_CAP') }} maximum par stat. Le MJ valide.
+                        {% endif %}
                     </p>
                     <div class="ability-fields">
+                        {% if not mj %}
                         <div class="form-floating">
                             <input class="form-control" type="number" name="total" id="{{ p.id }}creation-total" min="{{ constant(R ~ 'CREATION_MIN') }}" max="{{ constant(R ~ 'CREATION_MAX') }}" value="{{ c.total ?? '' }}" required placeholder="0">
                             <label for="{{ p.id }}creation-total">Total tiré</label>
                         </div>
+                        {% endif %}
                         {% for stat in constant(R ~ 'POINTS') %}
                             <div class="form-floating">
-                                <input class="form-control" type="number" name="{{ stat }}" id="{{ p.id }}creation-{{ stat }}" min="0" max="{{ constant(R ~ 'CREATION_CAP') }}" value="{{ c[stat] ?? 0 }}">
+                                <input class="form-control" type="number" name="{{ stat }}" id="{{ p.id }}creation-{{ stat }}" min="0"{% if not mj %} max="{{ constant(R ~ 'CREATION_CAP') }}"{% endif %} value="{{ c[stat] ?? 0 }}">
                                 <label for="{{ p.id }}creation-{{ stat }}">{{ constant(R ~ 'STATS')[stat] }}</label>
                             </div>
                         {% endfor %}

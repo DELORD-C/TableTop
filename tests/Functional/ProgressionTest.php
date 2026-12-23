@@ -135,6 +135,22 @@ class ProgressionTest extends TableTestCase
         self::assertSame(['creation'], array_keys($bob->getOpenSlots()));
     }
 
+    public function testMjChangesTheBaseShareOfACharacterMadeBeforeTheCreationPoints(): void
+    {
+        $alice = $this->reload($this->alice);
+        $alice->removePick('creation');
+        $alice->setStrength(55)->setIntel(30);
+        $this->em->flush();
+
+        $mjToken = $this->as($this->mj);
+        $this->client->request('GET', '/mj/player/edit/' . $alice->getId());
+        self::assertSame('55', $this->client->getCrawler()->filter('input[name=strength]')->attr('value')); // what the stats hold
+        $this->post('/api/player/' . $alice->getId() . '/pick', ['slot' => 'creation', 'strength' => 60, 'intel' => 30, 'social' => 40], $mjToken);
+        self::assertResponseIsSuccessful(); // no limit for the MJ
+        $alice = $this->reload($this->alice);
+        self::assertSame([60, 30, 40], [$alice->getStrength(), $alice->getIntel(), $alice->getSocial()]);
+    }
+
     /** The sheet form as the autosave sends it */
     public function testSheetResourcesStayBetweenZeroAndTheMax(): void
     {

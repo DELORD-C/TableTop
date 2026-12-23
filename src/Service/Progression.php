@@ -80,7 +80,11 @@ final class Progression
     public function pick(Player $player, string $slot, array $data, bool $mj, bool $isMj = false): string
     {
         $open = Rules::of($player->getGame())->openSlots($player)[$slot]
-            ?? ($isMj && 'creation' === $slot && ($player->getPicks()['creation'] ?? false) ? ['kind' => 'creation', 'level' => 1] : throw new BadRequestHttpException('Not an open choice'));
+            ?? ($isMj && 'creation' === $slot ? ['kind' => 'creation', 'level' => 1] : throw new BadRequestHttpException('Not an open choice'));
+        if ('creation' === $slot && !\array_key_exists('creation', $player->getPicks())) {
+            // characters made before the creation points: start from what the stats already hold, so they don't move yet
+            $player->setPick('creation', $this->creationShares($player) + ['ok' => true]);
+        }
         $before = $this->snapshot($player);
 
         switch ($open['kind']) {
@@ -110,7 +114,8 @@ final class Progression
             case 'creation':
                 $total = (int) ($data['total'] ?? 0);
                 $shared = array_map(fn (string $stat) => max(0, (int) ($data[$stat] ?? 0)), array_combine(Rules::POINTS, Rules::POINTS));
-                if ($total < Rules::CREATION_MIN || $total > Rules::CREATION_MAX || array_sum($shared) !== $total || max($shared) > Rules::CREATION_CAP) {
+                $isMj && $total = array_sum($shared); // the MJ is free of the creation limits
+                if (!$isMj && ($total < Rules::CREATION_MIN || $total > Rules::CREATION_MAX || array_sum($shared) !== $total || max($shared) > Rules::CREATION_CAP)) {
                     throw new BadRequestHttpException(sprintf('Share the %d to %d points rolled, at most %d by stat', Rules::CREATION_MIN, Rules::CREATION_MAX, Rules::CREATION_CAP));
                 }
                 $player->setPick('creation', $shared + ['total' => $total, 'ok' => $mj]);
@@ -128,6 +133,21 @@ final class Progression
                 $mj ? $this->toCatalog($ability) : $ability->markAdded();
                 return 'Capacité créée niv. ' . $open['level'] . ' « ' . $ability->getTitle() . ' »';
         }
+    }
+
+    /** Base share of Rules::POINTS: the creation points, else (characters made before) what the stats hold beyond the rules and the effects */
+    public function creationShares(Player $player): array
+    {
+        $shares = [];
+        if (\is_array($creation = $player->getPicks()['creation'] ?? null)) {
+            $shares = array_intersect_key($creation, array_flip(Rules::POINTS));
+        } elseif (!\array_key_exists('creation', $player->getPicks())) {
+            $given = $this->gives(Rules::of($player->getGame()), $this->snapshot($player))['stats'];
+            foreach (Rules::POINTS as $stat) {
+                $shares[$stat] = max(0, ($player->{'get' . ucfirst($stat)}() ?? 0) - $given[$stat]);
+            }
+        }
+        return $shares + array_fill_keys(Rules::POINTS, 0);
     }
 
     /** The MJ accepts (stats given) or refuses (to share again) the creation points */
