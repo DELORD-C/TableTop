@@ -31,7 +31,7 @@ class RulesEditorTest extends TableTestCase
         self::assertSame([['stats' => ['PVM' => 10, 'PCM' => 1], 'grant' => ['charge', 'peau-de-pierre']]], $this->rules()->source('class:Guerrier')['levels'][1]);
         $alice = $this->reload($this->alice);
         self::assertSame(32, $alice->getPVM());
-        self::assertSame(['charge', 'peau-de-pierre'], $this->refs($alice));
+        self::assertSame(['charge', 'peau-de-pierre', 'rage'], $this->refs($alice));
         self::assertSame(['PC' => 1, 'daily' => 1], $this->em->getRepository(Ability::class)->findOneBy(['ref' => 'peau-de-pierre'])->getEffects());
 
         // "Ajouter un choix" turns the level into a choice: what it gave waits for the player's pick
@@ -45,6 +45,13 @@ class RulesEditorTest extends TableTestCase
         self::assertSame(32, $this->reload($this->alice)->getPVM());
 
         // base stats of the class
+        // a race: base abilities instead of levels
+        $this->client->request('POST', '/mj/rules/stats', ['_token' => $token, 's' => 'race:Orc', 'stats' => ['PVM' => 4, 'strength' => 30], 'grant' => ['peau-de-pierre']]);
+        self::assertSame(['charge', 'peau-de-pierre'], $this->refs($this->reload($this->alice)));
+        $this->client->request('POST', '/mj/rules/level', ['_token' => $token, 's' => 'race:Orc', 'level' => 1]);
+        self::assertArrayNotHasKey('levels', $this->rules()->source('race:Orc'));
+        $this->client->request('POST', '/mj/rules/stats', ['_token' => $token, 's' => 'race:Orc', 'stats' => ['PVM' => 4, 'strength' => 30], 'grant' => ['rage']]);
+
         $this->client->request('POST', '/mj/rules/stats', ['_token' => $token, 's' => 'class:Guerrier', 'stats' => ['PVM' => 12, 'speed' => 20, 'intel' => '']]);
         self::assertSame(['PVM' => 12, 'speed' => 20], $this->rules()->source('class:Guerrier')['stats']);
         self::assertSame(36, $this->reload($this->alice)->getPVM());
@@ -65,7 +72,7 @@ class RulesEditorTest extends TableTestCase
         $this->client->request('POST', '/mj/rules/level/delete?s=class:Guerrier&level=1', ['_token' => $token]);
         $alice = $this->reload($this->alice);
         self::assertSame(26, $alice->getPVM());
-        self::assertSame([], $this->refs($alice));
+        self::assertSame(['rage'], $this->refs($alice)); // the race's stays
 
         // players stay out
         $this->as($this->alice);

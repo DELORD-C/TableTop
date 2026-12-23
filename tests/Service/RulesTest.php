@@ -21,19 +21,19 @@ class RulesTest extends TestCase
         $this->assertFalse($rules->isValid('Orc', 'Guerrier', 'Feu'));
         $this->assertFalse($rules->isValid('Elfe', null, null));
 
-        // level 1: the bases of race and class (not the spec yet), the class level applies at once, the race asks to choose
+        // level 1: the bases of race (with its abilities) and class (not the spec yet), the class level applies at once
         $gives = $rules->gives('Orc', 'Guerrier', 'Armes', 1);
         $this->assertSame(['PVM' => 4 + 8 + 6, 'PMM' => 0, 'PCM' => 1, 'strength' => 30, 'intel' => 0, 'social' => 0, 'perception' => 0, 'speed' => 20], $gives['stats']);
-        $this->assertSame(['charge'], $gives['grant']);
-        $this->assertSame(['race:Orc:1:choose'], array_keys($gives['slots']));
+        $this->assertSame(['rage', 'charge'], $gives['grant']);
+        $this->assertSame([], $gives['slots']);
 
         // picks fill the slots; the spec counts from level 4 only
-        $picks = ['race:Orc:1:choose' => 1, 'class:Guerrier:2:choose' => 0, 'class:Guerrier:3:points' => ['strength' => 2, 'social' => 1], 'old:slot' => 3];
+        $picks = ['class:Guerrier:2:choose' => 0, 'class:Guerrier:3:points' => ['strength' => 2, 'social' => 1], 'old:slot' => 3];
         $gives = $rules->gives('Orc', 'Guerrier', 'Armes', 3, $picks);
-        $this->assertSame([18 + 3, 5, 32, 1], [$gives['stats']['PVM'], $gives['stats']['perception'], $gives['stats']['strength'], $gives['stats']['social']]);
-        $this->assertSame(['charge', 'frappe'], $gives['grant']);
+        $this->assertSame([18 + 3, 32, 1], [$gives['stats']['PVM'], $gives['stats']['strength'], $gives['stats']['social']]);
+        $this->assertSame(['rage', 'charge', 'frappe'], $gives['grant']);
         $this->assertSame([], $gives['slots']);
-        $this->assertSame(['race:Orc:1:choose', 'class:Guerrier:2:choose', 'class:Guerrier:3:points'], $gives['used']);
+        $this->assertSame(['class:Guerrier:2:choose', 'class:Guerrier:3:points'], $gives['used']);
         $gives = $rules->gives('Orc', 'Guerrier', 'Armes', 4, $picks);
         $this->assertSame(21 + 2 + 3, $gives['stats']['PVM']); // spec base + its level 4
         $this->assertSame(['spec:Guerrier/Armes:4:create'], array_keys($gives['slots']));
@@ -46,6 +46,8 @@ class RulesTest extends TestCase
         $this->assertNotSame([], $rules->withLevels('class:Guerrier', [4 => [[]]])->errors()); // a class stops at 3
 
         $this->assertSame(['PVM' => 1], $rules->withStats('race:Orc', ['PVM' => 1])->source('race:Orc')['stats']);
+        $this->assertArrayNotHasKey('levels', $rules->withLevels('race:Orc', [1 => [[]]])->source('race:Orc')); // races have no levels
+        $this->assertNotSame([], $rules->withGrant('race:Orc', ['nope'])->errors());
         $edited = $rules->withLevels('spec:Guerrier/Armes', [5 => [['points' => 2]]]);
         $stored = new Rules(...json_decode(json_encode($edited->toArray()), true));
         $this->assertSame([5 => [['points' => 2]]], $stored->source('spec:Guerrier/Armes')['levels']);
@@ -55,9 +57,7 @@ class RulesTest extends TestCase
     public static function sample(): array
     {
         return [
-            'races' => ['Horde' => ['Orc' => ['classes' => ['Guerrier'], 'stats' => ['PVM' => 4, 'strength' => 30], 'levels' => [
-                1 => [['grant' => ['rage']], ['stats' => ['perception' => 5]]],
-            ]]]],
+            'races' => ['Horde' => ['Orc' => ['classes' => ['Guerrier'], 'stats' => ['PVM' => 4, 'strength' => 30], 'grant' => ['rage']]]],
             'classes' => ['Guerrier' => [
                 'stats' => ['PVM' => 8, 'speed' => 20],
                 'levels' => [

@@ -8,7 +8,8 @@ use App\Entity\Player;
 
 /**
  * Character rules (data/rules/ by default, the MJ edits them per game on /mj/rules).
- * A race, a class and a spec (from SPEC_LEVEL) each have base stats ('stats' => [stat => value]) and, level by level
+ * A race has base stats ('stats' => [stat => value]) and base abilities ('grant' => [keys]), no levels.
+ * A class and a spec (from SPEC_LEVEL) have base stats and, level by level
  * (classes 1 to 3, specs from SPEC_LEVEL), a list of choices. A character's stats are the sum of the three bases and of the levels.
  * One choice is applied as is, among several the player picks one. A choice can hold:
  *   label  => 'Voie du berserker'       optional name shown to the player
@@ -38,7 +39,7 @@ final class Rules
 
     private static ?self $instance = null;
 
-    /** @var array<string, array> race => rules (classes, levels) */
+    /** @var array<string, array> race => rules (classes, stats, grant) */
     private array $raceRules = [];
 
     /**
@@ -46,10 +47,13 @@ final class Rules
      * @param array<string, array> $classes class => rules, with 'specs' => spec => rules
      * @param array<string, array{0: string, 1: string, 2: string, 3?: array}> $abilities key => [type, title, description, effects (Ability::EFFECTS)]
      */
-    public function __construct(private readonly array $races, private readonly array $classes, private readonly array $abilities)
+    public function __construct(private array $races, private readonly array $classes, private readonly array $abilities)
     {
-        foreach ($races as $list) {
-            $this->raceRules += $list;
+        foreach ($this->races as $faction => $list) {
+            foreach ($list as $race => $rules) {
+                unset($this->races[$faction][$race]['levels']); // races have no levels (older rules had some)
+            }
+            $this->raceRules += $this->races[$faction];
         }
     }
 
@@ -91,13 +95,13 @@ final class Rules
         };
     }
 
-    /** Lowest and highest level a source can reward: classes up to SPEC_LEVEL - 1, specs from it */
+    /** Lowest and highest level a source can reward: classes up to SPEC_LEVEL - 1, specs from it, races none */
     public static function levelRange(string $source): array
     {
         return match (explode(':', $source)[0]) {
             'class' => [1, self::SPEC_LEVEL - 1],
             'spec' => [self::SPEC_LEVEL, 99],
-            default => [1, 99],
+            default => [1, 0],
         };
     }
 
@@ -112,6 +116,12 @@ final class Rules
     public function withStats(string $source, array $stats): self
     {
         return $this->withKey($source, 'stats', $stats);
+    }
+
+    /** Same rules with the base abilities of one source replaced */
+    public function withGrant(string $source, array $grant): self
+    {
+        return $this->withKey($source, 'grant', array_values($grant));
     }
 
     private function withKey(string $source, string $key, array $value): self
@@ -196,6 +206,7 @@ final class Rules
         }
         foreach ($this->sources($race, $class, $spec, $level) as $rules) {
             $add($rules['stats'] ?? []);
+            array_push($grant, ...$rules['grant'] ?? []);
         }
         foreach ($this->steps($race, $class, $spec, $level) as [$source, $at, $choices]) {
             $id = "$source:$at";
@@ -289,6 +300,9 @@ final class Rules
         };
         $check = function (string $where, array $source, int $from, int $to = 99) use (&$errors, $stats, $known) {
             isset($source['stats']) && $stats("$where (base)", $source['stats']);
+            foreach ($source['grant'] ?? [] as $key) {
+                $known("$where (base)", $key);
+            }
             foreach ($source['levels'] ?? [] as $level => $choices) {
                 $at = "$where niv. $level";
                 (\is_int($level) && $level >= $from && $level <= $to) || $errors[] = "$at : niveau invalide (de $from à $to)";

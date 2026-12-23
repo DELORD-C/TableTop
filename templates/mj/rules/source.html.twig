@@ -29,7 +29,7 @@
             <input type="hidden" name="_token" value="{{ csrf_token('api') }}">
             <input type="hidden" name="s" value="{{ source }}">
             <div class="card-header d-flex align-items-center gap-2 flex-wrap">
-                <strong>Stats de base</strong>
+                <strong>{{ source starts with 'race:' ? 'Stats et capacités de la race' : 'Stats de base' }}</strong>
                 <small class="text-secondary me-auto">
                     additionnées à celles de la race, de la classe et de la spé, puis aux gains des niveaux{{ source starts with 'spec:' ? ', comptées à partir du niveau ' ~ constant('App\\DataClass\\Rules::SPEC_LEVEL') }}
                 </small>
@@ -44,6 +44,14 @@
                         </div>
                     {% endfor %}
                 </div>
+                {% if source starts with 'race:' %}
+                    <div>
+                        <select class="form-select" name="grant[]" multiple size="{{ min(6, max(2, catalog|length)) }}" aria-label="Capacités de la race">
+                            {{ _self.abilityOptions(catalog, rules.abilityKeys, grant) }}
+                        </select>
+                        <div class="form-text">Capacités de la race, données dès la création. Ctrl / Cmd + clic pour en choisir plusieurs.</div>
+                    </div>
+                {% endif %}
             </div>
         </form>
 
@@ -103,7 +111,11 @@
                 </div>
             </form>
         {% else %}
-            <p class="text-secondary">Aucun niveau pour l'instant.</p>
+            {% if source starts with 'race:' %}
+                <p class="text-secondary">Une race n'a pas de niveaux : seulement ses stats et ses capacités de base.</p>
+            {% else %}
+                <p class="text-secondary">Aucun niveau pour l'instant.</p>
+            {% endif %}
         {% endfor %}
 
         {% if next %}

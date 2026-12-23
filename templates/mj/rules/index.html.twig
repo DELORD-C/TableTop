@@ -7,7 +7,8 @@
     {% set levels = rules.levels ?? [] %}
     <a class="rules-source" href="{{ path('app_mj_rules_source', {s: s}) }}">
         {{ name }}
-        <span class="badge {{ levels or rules.stats ?? false ? 'text-bg-warning' : 'text-bg-secondary' }}">{{ (rules.stats ?? false ? ['base'] : [])|merge(levels|keys)|join(', ') ?: 'vide' }}</span>
+        {% set base = (rules.stats ?? false) or (rules.grant ?? false) %}
+        <span class="badge {{ levels or base ? 'text-bg-warning' : 'text-bg-secondary' }}">{{ (base ? ['base'] : [])|merge(levels|keys)|join(', ') ?: 'vide' }}</span>
     </a>
 {% endmacro %}
 

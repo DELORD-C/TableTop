@@ -50,6 +50,7 @@ class RulesController extends AbstractController
             'label' => strtr(explode(':', $source, 2)[1], ['/' => ' · ']),
             'levels' => $levels,
             'stats' => $rules->source($source)['stats'] ?? [],
+            'grant' => $rules->source($source)['grant'] ?? [],
             'next' => $next <= $to ? $next : null,
         ]);
     }
@@ -60,6 +61,11 @@ class RulesController extends AbstractController
     {
         $source = $request->request->getString('s');
         $level = $request->request->getInt('level');
+        [$from, $to] = Rules::levelRange($source);
+        if ($level < $from || $level > $to) {
+            $this->addFlash('danger', 'Niveau ' . $level . ' impossible ici' . ($to ? ' (de ' . $from . ' à ' . $to . ')' : ' : les races n\'ont pas de niveaux') . '.');
+            return $this->redirectToRoute('app_mj_rules_source', ['s' => $source]);
+        }
         $levels = $this->game()->getRules()->source($source)['levels'] ?? [];
         $data = $request->request->all();
         $levels[$level] = isset($data['choices']) || isset($data['add']) ? $this->readLevel($data) : [[]]; // a new level starts with one empty choice
@@ -67,7 +73,7 @@ class RulesController extends AbstractController
         return $this->save(fn (Rules $rules) => $rules->withLevels($source, $levels), 'Niveau ' . $level . ' enregistré.', $source, $level);
     }
 
-    /** Base stats of the race / class / spec, added to the others and to the levels */
+    /** Base stats of the race / class / spec, added to the others and to the levels; base abilities of a race */
     #[Route('/stats', name: 'app_mj_rules_stats', methods: ['POST'])]
     #[IsCsrfTokenValid('api')]
     public function stats(Request $request): RedirectResponse
@@ -79,7 +85,13 @@ class RulesController extends AbstractController
             ($value = (int) ($request->request->all('stats')[$stat] ?? 0)) && $stats[$stat] = $value;
         }
 
-        return $this->save(fn (Rules $rules) => $rules->withStats($source, $stats), 'Stats de base enregistrées.', $source);
+        $grant = array_values(array_filter($request->request->all('grant')));
+
+        return $this->save(
+            fn (Rules $rules) => str_starts_with($source, 'race:') ? $rules->withStats($source, $stats)->withGrant($source, $grant) : $rules->withStats($source, $stats),
+            'Base enregistrée.',
+            $source,
+        );
     }
 
     #[Route('/level/delete', name: 'app_mj_rules_level_delete', methods: ['POST'])]
