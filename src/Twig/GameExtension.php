@@ -13,7 +13,7 @@ use Twig\TwigFunction;
 
 /**
  * Game data shown in the layout on every page:
- * pending_requests() for the MJ menu badge, latest_rolls() for the dice history panel,
+ * pending_requests() for the MJ menu badge, player_requests(player) for the changes a player waits for, latest_rolls() for the dice history panel,
  * pending_draws() for the loots waiting for a player's choice,
  * creation_shares(player) for the base share of Force / Intelligence / Social the MJ can change,
  * chat_contacts() for the chat panel: everyone of the game but me, MJ first.
@@ -38,6 +38,7 @@ class GameExtension extends AbstractExtension
                 ...$this->security->getUser()->getGame()->getPendingEffects(),
                 ...$this->security->getUser()->getGame()->getPlayers()->filter(fn ($p) => null !== $p->getPendingCreation()),
             ]),
+            new TwigFunction('player_requests', $this->requests->findForPlayer(...)),
             new TwigFunction('pending_draws', fn () => $this->draws->findPending($this->security->getUser()->getGame())),
             new TwigFunction('chat_contacts', function () {
                 $me = $this->security->getUser();

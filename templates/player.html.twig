@@ -54,8 +54,24 @@
                     {% endfor %}
                 {% endfor %}
                 {% include 'includes/_loot.html.twig' %}
-                {# Level / creation choices left on the sheet (Player::getWaitingChoices) #}
+                {# What is left to pick on the sheet: race and class of a new character, the job (unless one waits for the MJ), level / creation choices (Player::getWaitingChoices) #}
                 <div data-live="choices-banner">
+                    {% if not app.user.race or not app.user.class %}
+                        <a class="choices-banner" href="{{ path('app_player_character') }}">
+                            <i class="bi bi-stars"></i>
+                            <strong>{{ app.user.race ? 'Classe à choisir' : (app.user.class ? 'Race à choisir' : 'Race et classe à choisir') }}</strong>
+                            <span>Choisis-{{ app.user.race or app.user.class ? 'la' : 'les' }} en haut de ta fiche, tu ne pourras plus en changer ensuite</span>
+                            <i class="bi bi-chevron-right ms-auto"></i>
+                        </a>
+                    {% endif %}
+                    {% if not app.user.job and player_requests(app.user).jobId is not defined %}
+                        <a class="choices-banner" href="{{ path('app_player_character') }}">
+                            <i class="bi bi-stars"></i>
+                            <strong>Métier à choisir</strong>
+                            <span>Choisis ton métier en haut de ta fiche, le MJ le validera</span>
+                            <i class="bi bi-chevron-right ms-auto"></i>
+                        </a>
+                    {% endif %}
                     {% set waiting = app.user.waitingChoices %}
                     {% if waiting %}
                         <a class="choices-banner" href="{{ path('app_player_character') }}#level-slots">
