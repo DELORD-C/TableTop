@@ -68,7 +68,7 @@
                 {% set jobPending = pending.jobId ?? null %}
                 <label class="wow-chip job-input {{ jobPending ? 'is-pending' }}" title="{{ jobPending ? 'Le MJ doit valider ce changement · actuel ' ~ jobPending.show(jobPending.current) : 'Métier' }}">
                     {% if p.jobIcon %}<img class="icon-preview" src="{{ p.jobIcon }}" alt="">{% endif %}
-                    {{ form_widget(form.jobId, {attr: {'aria-label': 'Métier'}}) }}
+                    {{ form_widget(form.jobId, {attr: {'data-no-sync': '', 'aria-label': 'Métier'}}) }}
                     {% if jobPending %}<i class="bi bi-hourglass-split"></i>{% endif %}
                 </label>
             </div>
