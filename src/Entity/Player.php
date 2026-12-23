@@ -414,9 +414,10 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     }
 
     /** The sheet's select and the MJ's requests (ChangeRequest::FIELDS) work on this number, WowIcons::jobId */
-    public function getJobId(): int
+    /** null without a job: 0 matches no option of the select, the live refresh blanked it (assets/js/ajax.js) */
+    public function getJobId(): ?int
     {
-        return WowIcons::jobId($this->job);
+        return WowIcons::jobId($this->job) ?: null;
     }
 
     public function setJobId(?int $id): static

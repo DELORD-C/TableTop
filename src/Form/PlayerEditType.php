@@ -53,7 +53,7 @@ class PlayerEditType extends AbstractType
                 'choices' => array_combine(array_keys($rules->specsByClass()), array_keys($rules->specsByClass())),
                 'required' => false,
                 'placeholder' => '—',
-                'attr' => ['data-wow' => 'class', 'data-options' => json_encode($rules->classesByRace())],
+                'attr' => ['data-wow' => 'class', 'data-options' => json_encode($rules->classesByRace()), 'data-race' => $options['data']?->getRace()],
                 'row_attr' => ['class' => 'form-floating'],
             ])
             ->add('spec', ChoiceType::class, [
@@ -214,10 +214,10 @@ class PlayerEditType extends AbstractType
         foreach (array_keys(Rules::STATS) as $field) {
             $builder->get($field)->setDisabled(true);
         }
-        // race, class and spec are the MJ's choice
+        // race, class and spec are the MJ's choice; a new character picks its race and class once (the spec in the level choices)
         if (!$options['mj']) {
             foreach (['race', 'class', 'spec'] as $field) {
-                $builder->get($field)->setDisabled(true);
+                $builder->get($field)->setDisabled('spec' === $field || null !== $options['data']?->{'get' . ucfirst($field)}());
             }
         }
 

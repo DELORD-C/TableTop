@@ -51,8 +51,8 @@
                     {icon: p.classIcon, name: p.class, what: 'Classe', field: form.class},
                     {icon: p.specIcon, name: p.spec, what: 'Spécialisation', field: form.spec}
                 ] %}
-                    {# the MJ picks race, class and spec right in the chips; the player only sees them (the spec is picked once in the level choices) #}
-                    {% if mj and chip.field and not chip.field.vars.disabled %}
+                    {# the MJ picks race, class and spec right in the chips; the player picks race and class once, while empty (PlayerEditType), the spec in the level choices #}
+                    {% if chip.field and not chip.field.vars.disabled %}
                         <label class="wow-chip job-input" title="{{ chip.what }}">
                             {% if chip.icon %}<img src="{{ chip.icon }}" alt="">{% endif %}
                             {{ form_widget(chip.field, {placeholder: '+ ' ~ chip.what, attr: {'aria-label': chip.what}}) }}
