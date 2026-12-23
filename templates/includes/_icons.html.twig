@@ -39,3 +39,11 @@
         {% endif %}
     </svg>
 {% endmacro %}
+
+{# A player's picture: spec, else class, else race icon, ringed with the class color, the race in a corner (App\DataClass\WowIcons) #}
+{% macro portrait(p, size = '') %}
+    <span class="portrait {{ size }}" style="--class: {{ p.classColor }}" title="{{ [p.race, p.class, p.spec]|filter(v => v)|join(' · ') }}">
+        <img src="{{ p.portrait }}" alt="" loading="lazy">
+        {% if p.raceIcon and p.raceIcon != p.portrait %}<img class="portrait-race" src="{{ p.raceIcon }}" alt="">{% endif %}
+    </span>
+{% endmacro %}

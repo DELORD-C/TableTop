@@ -36,7 +36,7 @@
                     <ol class="combatants" data-live="fight-order">
                         {% for c in encounter.combatants|filter(c => not c.hidden) %}
                             <li class="combatant{{ c is same as(encounter.current) ? ' current' }}{{ c.defeated ? ' defeated' }}{{ c.player is same as(app.user) ? ' mine' }}">
-                                <img class="token" alt="" src="{{ asset('uploads/' ~ c.tokenImage) }}" onerror="this.onerror=null;this.src='/uploads/default.png'">
+                                <img class="token" alt="" src="{{ c.picture }}" onerror="this.onerror=null;this.src='/uploads/default.png'">
                                 <div class="who">
                                     <div class="name">{{ c.name }}</div>
                                     <div class="conditions">

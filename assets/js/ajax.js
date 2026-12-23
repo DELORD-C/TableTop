@@ -121,10 +121,7 @@ function updateFormInputs(form, data) {
         if (element !== document.activeElement && !element.hasAttribute('data-no-sync') && element.id) {
             let ids = element.getAttribute('id').split('_');
             let attribute = ids[ids.length - 1]
-            if (attribute === 'token') {
-                element.value = data.token?.id ?? ''
-            }
-            else if (attribute in data) {
+            if (attribute in data) {
                 element.value = data[attribute] ?? '';
             }
         }

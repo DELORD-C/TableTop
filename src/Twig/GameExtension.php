@@ -44,7 +44,7 @@ class GameExtension extends AbstractExtension
                     'id' => $p->getId(),
                     'name' => $isMj($p) ? 'MJ' : $p->getUsername(),
                     'mj' => $isMj($p),
-                    'avatar' => $p->getToken()?->getImage(),
+                    'avatar' => $p->getPortrait(),
                 ], $players);
             }),
             new TwigFunction('latest_rolls', fn () => $this->rolls->findLatest($this->security->getUser()->getGame(), $this->security->isGranted('ROLE_MJ'))),

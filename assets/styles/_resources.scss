@@ -107,8 +107,9 @@
       display: flex;
       align-items: baseline;
       justify-content: center;
-      gap: .35rem;
-      padding: .15rem .75rem;
+      min-width: 0;
+      gap: .25rem;
+      padding: .15rem .4rem;
       border: 1px solid tint(20%, $line);
       border-radius: $border-radius;
       background: rgba($ink-deep, .6);

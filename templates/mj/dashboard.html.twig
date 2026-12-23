@@ -15,7 +15,7 @@
                 <article class="player-card card">
                     <div class="card-body">
                         <header>
-                            <img class="token" alt="" src="{{ asset('uploads/' ~ (p.token.image ?? 'default.png')) }}" onerror="this.onerror=null;this.src='/uploads/default.png'">
+                            {{ icons.portrait(p) }}
                             <div class="flex-grow-1">
                                 <h2>{{ p.username }} <small>{{ p.name }}</small></h2>
                                 <div class="small text-secondary">{{ [p.race, p.class, p.spec]|filter(v => v)|join(' · ') }} · niv. {{ app.user.game.level }}</div>

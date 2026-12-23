@@ -31,17 +31,41 @@
 {% import 'includes/_icons.html.twig' as icons %}
 {{ form_start(form) }}
 
-<section class="sheet-head card">
+{# Head: the portrait (race / class / spec icons) with the group level, the name as a title you type in.
+   Race, class and spec are the MJ's: selects for them, icons for the player. #}
+<section class="sheet-head card" data-live="sheet-head" style="--class: {{ p.classColor }}">
     <div class="card-body">
-        <img class="token" alt="" src="{{ asset('uploads/' ~ (p.token.image ?? 'default.png')) }}" onerror="this.onerror=null;this.src='/uploads/default.png'">
-        <div class="identity">
-            {% for f in [form.username, form.name, form.race, form.class, form.spec, form.job] %}{{ form_row(f) }}{% endfor %}
+        <div class="hero">
+            {{ icons.portrait(p, 'xl') }}
+            <span class="level-badge" title="Niveau, le même pour tout le groupe, le MJ le monte">{{ p.game.level }}</span>
         </div>
-        <div class="level">
-            <div class="small text-secondary">Niveau</div>
-            <div class="fs-4 fw-bold" data-live="level" title="Le même pour tout le groupe, le MJ le monte">{{ p.game.level }}</div>
-            <label for="{{ form.token.vars.id }}" class="small text-secondary mt-2">Token</label>
-            {{ form_widget(form.token, {attr: {class: 'form-select form-select-sm'}}) }}
+        <div class="identity">
+            <div class="names">
+                {{ form_widget(form.username, {attr: {class: 'title-input', 'aria-label': 'Prénom', placeholder: 'Prénom'}}) }}
+                {{ form_widget(form.name, {attr: {class: 'title-input', 'aria-label': 'Nom', placeholder: 'Nom'}}) }}
+            </div>
+            <div class="wow-chips">
+                {% for chip in [
+                    {icon: p.raceIcon, name: p.race, what: 'Race'},
+                    {icon: p.classIcon, name: p.class, what: 'Classe'},
+                    {icon: p.specIcon, name: p.spec, what: 'Spécialisation'}
+                ] %}
+                    {% if chip.name %}
+                        <span class="wow-chip" title="{{ chip.what }}">{% if chip.icon %}<img src="{{ chip.icon }}" alt="">{% endif %}{{ chip.name }}</span>
+                    {% endif %}
+                {% endfor %}
+                {% if not p.spec and p.class and p.game.level < constant('App\\DataClass\\Rules::SPEC_LEVEL') %}
+                    <span class="wow-chip is-locked">Spé au niveau {{ constant('App\\DataClass\\Rules::SPEC_LEVEL') }}</span>
+                {% endif %}
+                {{ form_widget(form.job, {attr: {class: 'job-input', 'aria-label': 'Métier', placeholder: '+ Métier'}}) }}
+            </div>
+            {% if mj %}
+                <div class="wow-selects">
+                    {% for f in [form.race, form.class, form.spec] %}{{ form_row(f) }}{% endfor %}
+                </div>
+            {% else %}
+                {% do form.race.setRendered %}{% do form.class.setRendered %}{% do form.spec.setRendered %}
+            {% endif %}
         </div>
     </div>
 </section>

@@ -4,6 +4,7 @@ namespace App\Entity;
 
 use App\DataClass\PlayerClass;
 use App\DataClass\Rules;
+use App\DataClass\WowIcons;
 use App\Repository\PlayerRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -349,6 +350,32 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
         $this->PD = $PD;
 
         return $this;
+    }
+
+    /** The character's picture everywhere (sheet, map, fight, chat): spec, else class, else race icon (WowIcons) */
+    public function getPortrait(): string
+    {
+        return WowIcons::path(WowIcons::main($this->race, $this->class, $this->spec));
+    }
+
+    public function getRaceIcon(): ?string
+    {
+        return ($icon = WowIcons::race($this->race)) ? WowIcons::path($icon) : null;
+    }
+
+    public function getClassIcon(): ?string
+    {
+        return ($icon = WowIcons::class($this->class)) ? WowIcons::path($icon) : null;
+    }
+
+    public function getSpecIcon(): ?string
+    {
+        return ($icon = WowIcons::spec($this->class, $this->spec)) ? WowIcons::path($icon) : null;
+    }
+
+    public function getClassColor(): string
+    {
+        return WowIcons::COLORS[$this->class ?? ''] ?? '#d4a24c';
     }
 
     /** Point de destin: one per character, spent to escape death (ApiController::destiny), given back by the MJ */

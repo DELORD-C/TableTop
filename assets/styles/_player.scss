@@ -18,27 +18,120 @@
   }
 }
 
-.sheet-head .card-body {
-  display: grid;
-  grid-template-columns: 80px 1fr 140px;
-  gap: 1rem;
-  align-items: start;
+.sheet-head {
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--class) 30%, $line);
+  background: radial-gradient(90% 140% at 0 0, color-mix(in srgb, var(--class) 16%, transparent), transparent 60%), $surface;
 
-  .token {
-    width: 80px;
-    height: 80px;
-    object-fit: contain;
+  .card-body {
+    display: flex;
+    gap: 1.25rem;
+    align-items: center;
   }
-}
 
-.identity {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: .5rem;
+  .hero {
+    position: relative;
+    flex: none;
+  }
 
-  @media (min-width: 768px) {
-    grid-template-columns: repeat(4, 1fr);
-    > :nth-child(-n+2) { grid-column: span 2; }
+  .level-badge {
+    position: absolute;
+    left: 50%;
+    bottom: -10px;
+    transform: translateX(-50%);
+    min-width: 34px;
+    height: 26px;
+    padding: 0 .5rem;
+    display: grid;
+    place-items: center;
+    border-radius: 99px;
+    background: linear-gradient(180deg, lighten($brass, 8%), darken($brass, 12%));
+    color: $ink-deep;
+    font-family: $headings-font-family;
+    font-weight: 700;
+    box-shadow: 0 0 0 3px $surface, 0 4px 12px rgba(0, 0, 0, .5);
+  }
+
+  .identity {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: .6rem;
+  }
+
+  .names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 .5rem;
+  }
+
+  // The name reads as a title and is typed in place (autosave)
+  .title-input {
+    flex: 0 1 auto;
+    min-width: 4ch;
+    max-width: 100%;
+    width: auto;
+    field-sizing: content;
+    padding: 0 .15rem;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: $parchment;
+    font-family: $headings-font-family;
+    font-size: clamp(1.6rem, 4vw, 2.3rem);
+    font-weight: 700;
+    line-height: 1.15;
+    outline: 0;
+    transition: border-color .2s;
+
+    & + .title-input { color: $muted; font-weight: 400; }
+    &:hover { border-bottom-color: $line; }
+    &:focus { border-bottom-color: var(--class); }
+    &::placeholder { color: rgba($muted, .5); }
+  }
+
+  .wow-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem;
+  }
+
+  .wow-chip, .job-input {
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: 0 .7rem 0 3px;
+    border: 1px solid $line;
+    border-radius: 99px;
+    background: rgba($ink-deep, .55);
+    font-size: .9rem;
+    font-weight: 600;
+
+    img { width: 22px; height: 22px; border-radius: 50%; }
+    &.is-locked { padding-left: .7rem; color: $muted; font-weight: 400; border-style: dashed; }
+  }
+
+  .job-input {
+    width: auto;
+    field-sizing: content;
+    min-width: 9ch;
+    padding: 0 .7rem;
+    color: $parchment;
+    font-family: inherit;
+    outline: 0;
+
+    &::placeholder { color: $muted; font-weight: 400; }
+    &:placeholder-shown { border-style: dashed; }
+    &:focus { border-color: var(--class); }
+  }
+
+  .wow-selects {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: .5rem;
   }
 }
 
@@ -378,22 +471,17 @@
   }
 
   .sheet-head .card-body {
-    grid-template-columns: 64px 1fr;
+    flex-direction: column;
+    text-align: center;
 
-    .token { width: 64px; height: 64px; }
-    .level { grid-column: 1 / -1; }
+    .names, .wow-chips { justify-content: center; }
+    .title-input { text-align: center; }
   }
 
   .sheet-resources,
   .sheet-texts {
     grid-template-columns: 1fr;
   }
-}
-
-.requests .token {
-  width: 48px;
-  height: 48px;
-  object-fit: contain;
 }
 
 // d100 tests on the player's fight panel (templates/player/_me.html.twig)

@@ -28,7 +28,7 @@
         {% for c in chat_contacts() %}
             <li><button type="button" data-channel="{{ c.id }}">
                 <span class="chat-avatar{{ c.mj ? ' mj' }}">
-                    {% if c.mj %}<i class="bi bi-eye-fill"></i>{% elseif c.avatar %}<img src="{{ asset('uploads/' ~ c.avatar) }}" alt="" onerror="this.remove()">{% else %}{{ c.name|first|upper }}{% endif %}
+                    {% if c.mj %}<i class="bi bi-eye-fill"></i>{% elseif c.avatar %}<img src="{{ c.avatar }}" alt="" onerror="this.remove()">{% else %}{{ c.name|first|upper }}{% endif %}
                     <span class="chat-dot"></span>
                 </span>
                 <span class="chat-meta"><strong>{{ c.name }}</strong><span class="chat-preview">{{ c.mj ? 'Maître du jeu' : 'Message privé' }}</span></span>

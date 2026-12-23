@@ -34,8 +34,9 @@ class ProgressionTest extends TableTestCase
         $crawler = $this->client->request('GET', '/character');
         self::assertSame('disabled', $crawler->filter('[name="player_edit[PVM]"]')->attr('disabled'));
 
-        // race, class and spec are the MJ's: sent anyway, they don't move
-        self::assertSame('disabled', $crawler->filter('[name="player_edit[class]"]')->attr('disabled'));
+        // race, class and spec are the MJ's: shown as icons, sent anyway they don't move
+        self::assertCount(0, $crawler->filter('[name="player_edit[class]"]'));
+        self::assertCount(1, $crawler->filter('.wow-chip img[src="/wow/classicon_warrior.jpg"]'));
         $values = $crawler->filter('form.character-form')->form()->getPhpValues();
         $values['player_edit']['class'] = '';
         $values['player_edit']['race'] = '';

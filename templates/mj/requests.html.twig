@@ -1,5 +1,6 @@
 {% extends 'mj.html.twig' %}
 
+{% import 'includes/_icons.html.twig' as icons %}
 {% block main %}
     <div class="container-fluid px-4">
         <div class="d-flex align-items-center gap-3 flex-wrap mb-2">
@@ -13,7 +14,7 @@
             {% for request in requests %}
                 <div class="request card mb-2">
                     <div class="card-body d-flex align-items-center gap-3 flex-wrap">
-                        <img class="token" alt="" src="{{ asset('uploads/' ~ (request.player.token.image ?? 'default.png')) }}" onerror="this.onerror=null;this.src='/uploads/default.png'">
+                        {{ icons.portrait(request.player) }}
                         <div class="flex-grow-1">
                             <strong>{{ request.player.username }}</strong> demande
                             <strong>{{ request.label }}</strong> : {{ request.item and request.item.pending ? 'ajout' : request.current ?? 0 }} → <strong class="text-warning">{{ request.value }}</strong>
@@ -27,7 +28,7 @@
             {% for ability in abilities %}
                 <div class="request card mb-2">
                     <div class="card-body d-flex align-items-start gap-3 flex-wrap">
-                        <img class="token" alt="" src="{{ asset('uploads/' ~ (ability.player.token.image ?? 'default.png')) }}" onerror="this.onerror=null;this.src='/uploads/default.png'">
+                        {{ icons.portrait(ability.player) }}
                         <div class="flex-grow-1">
                             <strong>{{ ability.player.username }}</strong>
                             {{ {add: 'ajoute', edit: 'modifie', remove: 'retire'}[ability.pending] }} une ligne de <strong>{{ ability.typeLabel|lower }}</strong>
@@ -51,7 +52,7 @@
                 {% set c = p.pendingCreation %}
                 <div class="request card mb-2">
                     <div class="card-body d-flex align-items-center gap-3 flex-wrap">
-                        <img class="token" alt="" src="{{ asset('uploads/' ~ (p.token.image ?? 'default.png')) }}" onerror="this.onerror=null;this.src='/uploads/default.png'">
+                        {{ icons.portrait(p) }}
                         <div class="flex-grow-1">
                             <strong>{{ p.username }}</strong> répartit ses <strong class="text-warning">{{ c.total }}</strong> points de création :
                             Force <strong>{{ c.strength ?? 0 }}</strong>, Intelligence <strong>{{ c.intel ?? 0 }}</strong>, Social <strong>{{ c.social ?? 0 }}</strong>

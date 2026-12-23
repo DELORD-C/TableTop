@@ -93,9 +93,10 @@ class Combatant implements GameAwareInterface
     public function setHidden(bool $hidden): void { $this->hidden = $hidden; }
     public function getConditions(): array { return $this->conditions; }
 
-    public function getTokenImage(): string
+    /** URL of the picture: a player's race / class / spec icon, a PNJ's token */
+    public function getPicture(): string
     {
-        return ($this->player ?? $this->pnj)?->getToken()?->getImage() ?? 'default.png';
+        return $this->player?->getPortrait() ?? '/uploads/' . ($this->pnj?->getToken()?->getImage() ?? 'default.png');
     }
 
     public function getHp(): int

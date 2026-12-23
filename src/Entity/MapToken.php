@@ -77,8 +77,9 @@ class MapToken implements GameAwareInterface
         $this->y = max(0, min(100, $y));
     }
 
-    public function getImage(): ?string
+    /** URL of the picture: a player's race / class / spec icon, a PNJ's token */
+    public function getPicture(): string
     {
-        return ($this->player ?? $this->pnj)?->getToken()?->getImage();
+        return $this->player?->getPortrait() ?? '/uploads/' . ($this->pnj?->getToken()?->getImage() ?? 'default.png');
     }
 }

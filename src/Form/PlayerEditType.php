@@ -4,8 +4,6 @@ namespace App\Form;
 
 use App\DataClass\Rules;
 use App\Entity\Player;
-use App\Entity\Token;
-use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
@@ -201,12 +199,6 @@ class PlayerEditType extends AbstractType
                 'row_attr' => [
                     'class' => 'form-floating',
                 ]
-            ])
-            ->add('token', EntityType::class, [
-                'class' => Token::class,
-                'choice_label' => 'name',
-                'label' => 'Token',
-                'attr' => ['placeholder' => 'Token']
             ])
             ;
 

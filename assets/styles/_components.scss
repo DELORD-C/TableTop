@@ -64,7 +64,6 @@
     align-items: center;
     margin-bottom: .75rem;
 
-    .token { width: 48px; height: 48px; object-fit: contain; }
     h2 { font-size: 1.1rem; margin: 0; small { color: rgba(255, 255, 255, .5); font-size: .85rem; } }
   }
 
@@ -247,4 +246,38 @@
   border-radius: .5rem;
   background: $ink-deep;
   legend { font-size: .95rem; color: $brass; white-space: nowrap; }
+}
+
+// A player's picture (templates/includes/_icons.html.twig): spec / class icon in the class color, race in the corner
+.portrait {
+  --size: 48px;
+  position: relative;
+  flex: none;
+  display: inline-block;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 24%;
+  box-shadow: 0 0 0 2px var(--class), 0 0 calc(var(--size) / 3) calc(var(--size) / -12) var(--class);
+
+  > img:first-child {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+  }
+
+  .portrait-race {
+    position: absolute;
+    right: -10%;
+    bottom: -10%;
+    width: 44%;
+    height: 44%;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px $surface, 0 0 0 3px var(--class);
+  }
+
+  &.xl {
+    --size: 112px;
+    .portrait-race { right: -8%; bottom: auto; top: -8%; width: 38%; height: 38%; }
+  }
 }
