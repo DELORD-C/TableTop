@@ -119,6 +119,7 @@
     &:not(:has(img)) { padding-left: .7rem; }
     &:has(option[value=""]:checked) { border-style: dashed; select { color: $muted; font-weight: 400; } }
     &:focus-within { border-color: var(--class); }
+    &.is-pending { border-color: $brass; border-style: dashed; i { color: $brass; } }
 
     select.form-select {
       field-sizing: content;

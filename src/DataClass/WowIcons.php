@@ -194,6 +194,17 @@ final class WowIcons
         return self::JOBS[$job ?? ''] ?? null;
     }
 
+    /** Professions travel as numbers (ChangeRequest values are ints): 0 none, then 1-based in JOBS */
+    public static function jobName(int $id): ?string
+    {
+        return array_keys(self::JOBS)[$id - 1] ?? null;
+    }
+
+    public static function jobId(?string $job): int
+    {
+        return ($i = array_search($job, array_keys(self::JOBS), true)) === false ? 0 : $i + 1;
+    }
+
     /** One file for a single picture of the character (map, fight, chat): spec, else class, else race */
     public static function main(?string $race, ?string $class, ?string $spec): string
     {

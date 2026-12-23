@@ -32,3 +32,4 @@ function preview(select) {
 }
 document.addEventListener('change', (e) => e.target.matches('[data-icon-preview]') && preview(e.target));
 document.addEventListener('turbo:load', () => document.querySelectorAll('[data-icon-preview]').forEach(preview));
+document.addEventListener('live:replaced', () => document.querySelectorAll('[data-icon-preview]').forEach(preview));

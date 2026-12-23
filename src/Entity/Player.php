@@ -366,6 +366,18 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
         return ($icon = WowIcons::class($this->class)) ? WowIcons::path($icon) : null;
     }
 
+    /** The sheet's select and the MJ's requests (ChangeRequest::FIELDS) work on this number, WowIcons::jobId */
+    public function getJobId(): int
+    {
+        return WowIcons::jobId($this->job);
+    }
+
+    public function setJobId(?int $id): static
+    {
+        $this->job = WowIcons::jobName((int) $id);
+        return $this;
+    }
+
     public function getJobIcon(): ?string
     {
         return ($icon = WowIcons::job($this->job)) ? WowIcons::path($icon) : null;

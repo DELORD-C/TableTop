@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Repository\ChangeRequestRepository;
+use App\DataClass\WowIcons;
 use App\Entity\Inventory\Item;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -22,7 +23,7 @@ class ChangeRequest implements GameAwareInterface
         'PVM' => 'PV max', 'PCM' => 'PC max', 'PMM' => 'PM max',
         'strength' => 'Force', 'intel' => 'Intelligence', 'social' => 'Social', 'perception' => 'Perception', 'speed' => 'Initiative',
         'strengthMod' => 'Bonus Force', 'intelMod' => 'Bonus Intelligence', 'socialMod' => 'Bonus Social', 'perceptionMod' => 'Bonus Perception',
-        'gold' => 'Or',
+        'gold' => 'Or', 'jobId' => 'Métier',
     ];
     public const GROUP_GOLD = 'groupGold';
 
@@ -89,6 +90,12 @@ class ChangeRequest implements GameAwareInterface
         return null !== $this->item || \in_array($this->field, ['gold', self::GROUP_GOLD], true) ? '/inventory' : '/character';
     }
     public function getValue(): int { return $this->value; }
+
+    /** A value as the MJ reads it: the profession's name, else the number */
+    public function show(?int $value): string
+    {
+        return 'jobId' === $this->field ? (WowIcons::jobName((int) $value) ?? 'aucun') : (string) ($value ?? 0);
+    }
     public function getCreatedAt(): \DateTimeImmutable { return $this->createdAt; }
 
     public function getCurrent(): ?int

@@ -65,12 +65,13 @@ class PlayerEditType extends AbstractType
                 'help' => $level < Rules::SPEC_LEVEL ? 'À partir du niveau ' . Rules::SPEC_LEVEL : null,
                 'row_attr' => ['class' => 'form-floating'],
             ])
-            ->add('job', ChoiceType::class, [
+            // a player's choice waits for the MJ (ChangeRequest::FIELDS)
+            ->add('jobId', ChoiceType::class, [
                 'label' => 'Métier',
-                'choices' => array_combine(array_keys(WowIcons::JOBS), array_keys(WowIcons::JOBS)),
+                'choices' => array_combine(array_keys(WowIcons::JOBS), range(1, \count(WowIcons::JOBS))),
                 'required' => false,
                 'placeholder' => '+ Métier',
-                'choice_attr' => fn ($job) => ['data-icon' => WowIcons::job($job)],
+                'choice_attr' => fn ($id) => ['data-icon' => WowIcons::job(WowIcons::jobName((int) $id))],
                 'attr' => ['data-icon-preview' => ''],
             ])
             ->add('PVM', IntegerType::class, [

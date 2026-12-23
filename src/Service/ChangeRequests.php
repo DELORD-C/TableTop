@@ -66,7 +66,7 @@ final class ChangeRequests
 
     private function notifyMj(ChangeRequest $request): void
     {
-        $this->notify($request->getGame(), sprintf('%s %d → %d', $request->getLabel(), $request->getCurrent() ?? 0, $request->getValue()));
+        $this->notify($request->getGame(), sprintf('%s %s → %s', $request->getLabel(), $request->show($request->getCurrent()), $request->show($request->getValue())));
     }
 
     /** Push to the MJ of the game: "Demande de <player>" */

@@ -60,6 +60,23 @@ class TableFlowTest extends TableTestCase
         self::assertSame(5, $this->reload($this->alice)->getStrengthMod());
     }
 
+    /** The profession travels as its number in WowIcons::JOBS and waits for the MJ like a bonus */
+    public function testProfessionWaitsForTheMj(): void
+    {
+        $this->as($this->alice);
+        $values = $this->client->request('GET', '/character')->filter('form.character-form')->form()->getPhpValues();
+        $values['player_edit']['jobId'] = 8; // Forge
+        $this->client->request('POST', '/character', $values);
+        self::assertResponseIsSuccessful();
+
+        self::assertNull($this->reload($this->alice)->getJob());
+        $request = $this->em->getRepository(ChangeRequest::class)->findOneBy(['field' => 'jobId']);
+        self::assertSame(['aucun', 'Forge'], [$request->show($request->getCurrent()), $request->show($request->getValue())]);
+
+        $this->post('/mj/requests/' . $request->getId() . '/approve', [], $this->as($this->mj));
+        self::assertSame('Forge', $this->reload($this->alice)->getJob());
+    }
+
     public function testHiddenRollsStayWithTheMj(): void
     {
         $mjToken = $this->as($this->mj);
