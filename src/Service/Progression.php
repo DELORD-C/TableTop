@@ -83,7 +83,7 @@ final class Progression
 
             case 'spec':
                 $spec = (string) ($data['spec'] ?? '');
-                \in_array($spec, $open['value'], true) || throw new BadRequestHttpException('Unknown spec');
+                isset($open['value'][$spec]) || throw new BadRequestHttpException('Unknown spec');
                 $player->setSpec($spec);
                 $this->apply($player, $before);
                 return 'Spécialisation : ' . $spec;

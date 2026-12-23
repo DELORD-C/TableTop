@@ -46,8 +46,8 @@
                 {% if choice.kind == 'spec' %}
                     <div class="card-header">Niveau {{ choice.level }} : choisis ta spécialisation</div>
                     <div class="d-flex flex-wrap gap-2 p-2">
-                        {% for spec in choice.value %}
-                            <button class="btn btn-sm btn-warning" name="spec" value="{{ spec }}" data-confirm="Prendre la spécialisation {{ spec }} ? Seul le MJ pourra la changer ensuite.">{{ spec }}</button>
+                        {% for spec, icon in choice.value %}
+                            <button class="btn btn-sm btn-warning spec-choice" name="spec" value="{{ spec }}" data-confirm="Prendre la spécialisation {{ spec }} ? Seul le MJ pourra la changer ensuite.">{% if icon %}<img src="{{ icon }}" alt="">{% endif %}{{ spec }}</button>
                         {% endfor %}
                     </div>
                 {% elseif choice.kind == 'choose' %}

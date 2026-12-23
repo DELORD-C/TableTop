@@ -254,7 +254,7 @@ final class Rules
     /**
      * Choices the player still has to make, for the sheet. choose: the choices described (title, lines);
      * points: how many; create: how many abilities left to write (one waiting for the MJ counts, refused it opens again);
-     * spec: the class's specs, from SPEC_LEVEL while the character has none (the player picks it once, then it's the MJ's).
+     * spec: the class's specs (name => icon path), from SPEC_LEVEL while the character has none (the player picks it once, then it's the MJ's).
      * @return array<string, array{level: int, kind: string, value: mixed}>
      */
     public function openSlots(Player $player): array
@@ -262,7 +262,8 @@ final class Rules
         $open = [];
         $specs = $this->specsByClass()[$player->getClass()] ?? [];
         if ($specs && !$player->getSpec() && ($player->getGame()?->getLevel() ?? 1) >= self::SPEC_LEVEL) {
-            $open['spec'] = ['level' => self::SPEC_LEVEL, 'kind' => 'spec', 'value' => $specs];
+            $icons = array_map(fn (string $spec) => ($icon = WowIcons::spec($player->getClass(), $spec)) ? WowIcons::path($icon) : null, $specs);
+            $open['spec'] = ['level' => self::SPEC_LEVEL, 'kind' => 'spec', 'value' => array_combine($specs, $icons)];
         }
         foreach ($this->givesTo($player)['slots'] as $id => $slot) {
             if ('create' === $slot['kind']) {
