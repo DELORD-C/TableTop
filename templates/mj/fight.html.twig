@@ -1,5 +1,7 @@
 {% extends 'mj.html.twig' %}
 
+{% import 'includes/_icons.html.twig' as icons %}
+
 {#
   Actions use data-action / data-action-form / data-action-change (assets/js/fight.js),
   the page then re-renders the [data-live] regions from the server (assets/js/live.js).
@@ -21,8 +23,8 @@
             <div class="fight-header" data-live="fight-header">
                 <div>
                     <h2>{{ encounter.name }}</h2>
-                    <span class="badge text-bg-secondary">{{ encounter.round ? 'Round ' ~ encounter.round : 'Préparation' }}</span>
-                    {% if encounter.current %}<span class="ms-2">Au tour de <strong>{{ encounter.current.name }}</strong></span>{% endif %}
+                    <span class="round-chip">{{ encounter.round ? 'Round ' ~ encounter.round : 'Préparation' }}</span>
+                    {% if encounter.current %}<span class="turn-of">Au tour de <strong>{{ encounter.current.name }}</strong></span>{% endif %}
                 </div>
                 <div class="d-flex gap-2 flex-wrap">
                     <button class="btn btn-outline-light" data-action="/api/encounter/{{ encounter.id }}/sort" title="Trier par initiative"><i class="bi bi-sort-numeric-down-alt"></i></button>
@@ -40,9 +42,9 @@
                         {% for c in encounter.combatants %}
                             <li class="combatant{{ c is same as(encounter.current) ? ' current' }}{{ c.defeated ? ' defeated' }}{{ c.hidden ? ' is-hidden' }}" data-id="{{ c.id }}">
                                 <span class="handle bi bi-grip-vertical" title="Glisser pour réordonner"></span>
-                                <input type="number" class="form-control initiative" name="value" value="{{ c.initiative }}" data-action-change="/api/combatant/{{ c.id }}/initiative" title="Initiative" aria-label="Initiative de {{ c.name }}">
+                                <label class="init is-edit" title="Initiative">{{ icons.resource('speed') }}<input type="number" class="initiative" name="value" value="{{ c.initiative }}" data-action-change="/api/combatant/{{ c.id }}/initiative" title="Initiative" aria-label="Initiative de {{ c.name }}"></label>
                                 {% set sheet = c.player ? path('app_mj_player_edit', {player: c.player.id}) : (c.pnj ? path('app_mj_pnj_edit', {pnj: c.pnj.id}) : null) %}
-                                {% if sheet %}<a href="{{ sheet }}" target="_blank" title="Voir et modifier la fiche">{% endif %}<img class="token" alt="" src="{{ c.picture }}">{% if sheet %}</a>{% endif %}
+                                {% if sheet %}<a href="{{ sheet }}" target="_blank" title="Voir et modifier la fiche">{% endif %}{{ icons.fighter(c) }}{% if sheet %}</a>{% endif %}
                                 <div class="who">
                                     <div class="name">
                                         {% if sheet %}<a href="{{ sheet }}" target="_blank" title="Voir et modifier la fiche">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}
@@ -68,23 +70,26 @@
                                     {% if c.pnj %}
                                         <div class="pnj-tests" role="group" aria-label="Tests de {{ c.name }}">
                                             {% for key, test in c.pnj.tests %}
-                                                <button class="btn btn-sm btn-outline-secondary" data-action="/api/combatant/{{ c.id }}/test" data-params="{{ {stat: key}|json_encode }}" title="Test de {{ test.label }} : d100 sous {{ test.target }}">{{ test.label|slice(0, 3) }} <strong>{{ test.target }}</strong></button>
+                                                <button class="pnj-test stat-{{ key }}" data-action="/api/combatant/{{ c.id }}/test" data-params="{{ {stat: key}|json_encode }}" title="Test de {{ test.label }} : d100 sous {{ test.target }}">{{ icons.resource(key) }}<strong>{{ test.target }}</strong></button>
                                             {% endfor %}
                                         </div>
                                     {% endif %}
-                                    {% if c.player %}
-                                        <div class="small text-secondary">PC {{ c.player.PC }}/{{ c.player.PCM }} · PM {{ c.player.PM }}/{{ c.player.PMM }}</div>
-                                    {% endif %}
                                 </div>
                                 <div class="hp">
-                                    {% set ratio = c.hpMax > 0 ? (c.hp / c.hpMax * 100)|round : 0 %}
-                                    <div class="hp-bar" title="{{ c.hp }}/{{ c.hpMax }} PV"><div style="width: {{ min(ratio, 100) }}%" class="{{ ratio > 50 ? 'ok' : (ratio > 0 ? 'low' : 'out') }}"></div></div>
+                                    {% if c.player %}
+                                        {{ icons.gauges(c.player, c.hp, c.hpMax) }}
+                                    {% else %}
+                                        <div class="gauge hp" title="PV {{ c.hp }}/{{ c.hpMax }}">
+                                            {{ icons.resource('PV') }}
+                                            <div class="bar"><div style="width: {{ c.hpMax > 0 ? min(100, c.hp * 100 / c.hpMax) : 0 }}%"></div></div>
+                                            <strong>{{ c.hp }}/{{ c.hpMax }}</strong>
+                                        </div>
+                                    {% endif %}
                                     <form data-action-form action="/api/combatant/{{ c.id }}/hp" class="hp-form">
-                                        <button class="btn btn-sm btn-outline-danger" name="sign" value="-1" title="Dégâts">−</button>
-                                        <input name="amount" type="number" min="0" value="1" class="form-control form-control-sm" aria-label="Montant">
-                                        <button class="btn btn-sm btn-outline-success" name="sign" value="1" title="Soin">+</button>
+                                        <button class="hit" name="sign" value="-1" title="Dégâts">−</button>
+                                        <input name="amount" type="number" min="0" value="1" aria-label="Montant">
+                                        <button class="heal" name="sign" value="1" title="Soin">+</button>
                                     </form>
-                                    <span class="hp-value">{{ c.hp }}/{{ c.hpMax }}</span>
                                 </div>
                                 <div class="actions">
                                     {% if c.pnj %}
@@ -123,7 +128,7 @@
                             <ul class="bestiary">
                                 {% for pnj in pnjs %}
                                     <li class="pnj-card">
-                                        <img class="token" alt="" src="{{ pnj.picture }}">
+                                        <span class="portrait is-pnj sm"><img src="{{ pnj.picture }}" alt="" loading="lazy"></span>
                                         <h6>{{ pnj.name }}</h6>
                                         <small class="text-secondary text-nowrap">{{ pnj.scaledPVM(encounter.game.level) }} PV</small>
                                         <form data-action-form action="/api/encounter/{{ encounter.id }}/pnj/{{ pnj.id }}" class="d-flex gap-1">

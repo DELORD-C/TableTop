@@ -9,6 +9,9 @@
 .hp { --res: #{$hp}; --res-hi: #{lighten($hp, 12%)}; }
 .pc { --res: #{$pc}; --res-hi: #{lighten($pc, 12%)}; }
 .pm { --res: #{$pm}; --res-hi: #{lighten($pm, 12%)}; }
+@each $stat, $color in $stat-colors {
+  .stat-#{$stat} { --res: #{$color}; --res-hi: #{lighten($color, 10%)}; }
+}
 
 @function tint($amount, $base: transparent) {
   @return color-mix(in srgb, var(--res) $amount, $base);
@@ -249,7 +252,41 @@
       font-weight: 800;
       font-variant-numeric: tabular-nums;
     }
+
+    small {
+      position: relative;
+      color: $muted;
+      font-size: .7rem;
+      line-height: 1;
+    }
   }
+}
+
+// The player's fight panel: big ring on top, − and + under it
+.my-rings .stat-controls {
+  width: 100%;
+  max-width: 124px;
+  justify-self: center;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  justify-items: center;
+  gap: .45rem .25rem;
+
+  p {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    width: min(80px, 100%);
+    height: auto;
+    aspect-ratio: 1;
+    align-content: center;
+    grid-auto-rows: min-content;
+    gap: 2px;
+
+    .res-icon { top: 13px; left: calc(50% - 8px); width: 16px; height: 16px; }
+    span { margin-top: 14px; font-size: 1.4rem; line-height: 1; }
+  }
+
+  > button { width: 32px; height: 32px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

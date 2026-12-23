@@ -1,42 +1,60 @@
-{# The player's own panel on the fight page: resources (−/+ batched by assets/js/ajax.js) and d100 stat tests.
-   A test button rolls on the server against stat + bonus / malus (RollController, data-stat in assets/js/dice.js). #}
+{# The player's own panel on the fight page: portrait, PV / PC / PM rings (−/+ batched by assets/js/ajax.js),
+   d100 tests and damage as tiles to tap (RollController, data-stat / data-dice in assets/js/dice.js), the point de destin. #}
 {% import 'includes/_icons.html.twig' as icons %}
 {% set me = app.user %}
-<div class="card my-stats" data-live="fight-me">
-    <div class="card-header">{{ me.username }}</div>
-    <div class="card-body my-stats-list">
-        {% for stat in [
-            {key: 'PV', label: 'PV', color: 'hp'},
-            {key: 'PC', label: 'PC', color: 'pc'},
-            {key: 'PM', label: 'PM', color: 'pm'}
-        ] %}
+<div class="card my-stats" data-live="fight-me" style="--class: {{ me.classColor }}">
+    <div class="my-head">
+        {{ icons.portrait(me) }}
+        <div>
+            <strong>{{ me.username }}</strong>
+            <small>{{ [me.race, me.class, me.spec]|filter(v => v)|join(' · ') }} · niv. {{ me.game.level }}</small>
+        </div>
+    </div>
+
+    <div class="my-rings">
+        {% for stat in [{key: 'PV', color: 'hp'}, {key: 'PC', color: 'pc'}, {key: 'PM', color: 'pm'}] %}
             {% set value = attribute(me, stat.key) ?? 0 %}
             {% set max = attribute(me, stat.key ~ 'M') ?? 0 %}
-            <div class="stat-row"><span>{{ stat.label }} <small class="text-secondary">max {{ max }}</small></span>
-                <div class="stat-controls {{ stat.color }}" stat="{{ stat.key }}" type="player" max="{{ max }}" id="{{ me.id }}" title="{{ stat.label }} max {{ max }}">
-                    <button class="btn btn-dark" aria-label="{{ stat.label }} -1">-</button>
-                    <p style="--pct: {{ max > 0 ? min(100, value * 100 / max) : 0 }}">
-                        {{ icons.resource(stat.key) }}
-                        <span>{{ value }}</span>
-                    </p>
-                    <button class="btn btn-dark" aria-label="{{ stat.label }} +1">+</button>
-                </div>
+            <div class="stat-controls {{ stat.color }}" stat="{{ stat.key }}" type="player" max="{{ max }}" id="{{ me.id }}" title="{{ stat.key }} {{ value }}/{{ max }}">
+                <button class="btn btn-dark" aria-label="{{ stat.key }} -1">-</button>
+                <p style="--pct: {{ max > 0 ? min(100, value * 100 / max) : 0 }}">
+                    {{ icons.resource(stat.key) }}
+                    <span>{{ value }}</span>
+                    <small>/{{ max }}</small>
+                </p>
+                <button class="btn btn-dark" aria-label="{{ stat.key }} +1">+</button>
             </div>
         {% endfor %}
     </div>
 
-    <div class="card-body tests">
-        <div class="tests-title">Tests <small class="text-secondary">d100 sous la valeur</small></div>
+    <div class="sheet-stats my-tests">
         {% for key, test in me.tests %}
-            <div class="test">
-                <button type="button" class="test-roll" data-stat="{{ key }}" aria-label="Tester {{ test.label }} : {{ test.target }}">
-                    <span class="test-label">{{ test.label }}</span>
-                    <span class="test-target">{{ test.target }}</span>
-                    {% if test.mod %}
-                        <span class="test-detail">{{ test.value }} <span class="{{ test.mod > 0 ? 'bonus' : 'malus' }}">{{ test.mod > 0 ? '+' }}{{ test.mod }}</span></span>
-                    {% endif %}
+            <div class="stat-tile card stat-{{ key }}" style="--pct: {{ max(0, min(100, test.target)) }}">
+                <button type="button" class="stat-main" data-stat="{{ key }}" title="Tester {{ test.label }} : d100 sous {{ test.target }}">
+                    <span class="stat-label">{{ icons.resource(key) }}{{ test.label }} <i class="bi bi-dice-5"></i></span>
+                    <span class="stat-score">{{ test.target }}{% if test.mod %}<small class="{{ test.mod > 0 ? 'bonus' : 'malus' }}">{{ test.mod > 0 ? '+' }}{{ test.mod }}</small>{% endif %}</span>
+                    <span class="stat-odds"><span></span></span>
                 </button>
             </div>
         {% endfor %}
+        <div class="stat-tile card stat-damage">
+            <button type="button" class="stat-main" data-dice="{{ (me.dmgDice ?: 1) ~ 'd6+' ~ (me.dmgFixed ?? 0) }}" data-label="Dégâts" title="Lancer les dégâts">
+                <span class="stat-label">{{ icons.resource('damage') }}Dégâts <i class="bi bi-dice-5"></i></span>
+                <span class="stat-score">{{ me.dmgDice ?: 1 }}d6<small>+{{ me.dmgFixed ?? 0 }}</small></span>
+            </button>
+        </div>
+        <div class="stat-tile card is-static stat-speed">
+            <div class="stat-main">
+                <span class="stat-label">{{ icons.resource('speed') }}Initiative</span>
+                <span class="stat-score">{{ me.speed ?? 0 }}</span>
+            </div>
+        </div>
+        {% if me.hasDestiny %}
+            <div class="stat-tile card stat-destiny destiny is-ready">
+                <div class="stat-main"><span class="stat-label">{{ icons.resource('destiny') }}Point de destin</span></div>
+                <button type="button" class="destiny-use" data-destiny="/api/player/{{ me.id }}/destiny/use"
+                        data-confirm="Utiliser ton point de destin pour échapper à la mort ? Il n'y en a qu'un.">Échapper à la mort</button>
+            </div>
+        {% endif %}
     </div>
 </div>

@@ -47,3 +47,25 @@
         {% if p.raceIcon and p.raceIcon != p.portrait %}<img class="portrait-race" src="{{ p.raceIcon }}" alt="">{% endif %}
     </span>
 {% endmacro %}
+
+{# A fighter's picture: a player's portrait, or a PNJ's icon ringed in red #}
+{% macro fighter(c, size = '') %}
+    {% if c.player %}
+        {{ _self.portrait(c.player, size) }}
+    {% else %}
+        <span class="portrait is-pnj {{ size }}"><img src="{{ c.picture }}" alt="" loading="lazy"></span>
+    {% endif %}
+{% endmacro %}
+
+{# PV / PC / PM gauges of a player in a fight: icon, bar, value #}
+{% macro gauges(p, hp = null, hpMax = null) %}
+    {% for r in [{k: 'PV', v: hp ?? p.PV, m: hpMax ?? p.PVM, c: 'hp'}, {k: 'PC', v: p.PC, m: p.PCM, c: 'pc'}, {k: 'PM', v: p.PM, m: p.PMM, c: 'pm'}] %}
+        {% if r.k == 'PV' or r.m %}
+            <div class="gauge {{ r.c }}" title="{{ r.k }} {{ r.v ?? 0 }}/{{ r.m ?? 0 }}">
+                {{ _self.resource(r.k) }}
+                <div class="bar"><div style="width: {{ r.m > 0 ? min(100, (r.v ?? 0) * 100 / r.m) : 0 }}%"></div></div>
+                <strong>{{ r.v ?? 0 }}/{{ r.m ?? 0 }}</strong>
+            </div>
+        {% endif %}
+    {% endfor %}
+{% endmacro %}

@@ -145,7 +145,7 @@
         </div>
     </div>
     {# Point de destin: one, spent to escape death once confirmed (assets/js/levelup.js), the MJ gives it back #}
-    <div class="stat-tile card destiny {{ p.hasDestiny ? 'is-ready' : 'is-spent' }}" data-live="destiny">
+    <div class="stat-tile card stat-destiny destiny {{ p.hasDestiny ? 'is-ready' : 'is-spent' }}" data-live="destiny">
         <div class="stat-main">
             <span class="stat-label">{{ icons.resource('destiny') }}Point de destin</span>
             <span class="destiny-state">{{ p.hasDestiny ? 'Disponible' : 'Utilisé' }}</span>

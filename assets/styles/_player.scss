@@ -203,10 +203,6 @@
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: .75rem;
 
-  @each $stat, $color in $stat-colors {
-    .stat-#{$stat} { --res: #{$color}; --res-hi: #{lighten($color, 10%)}; }
-  }
-
   .stat-tile {
     --res: #{$brass};
     padding: .4rem;
@@ -491,44 +487,6 @@
   .sheet-texts {
     grid-template-columns: 1fr;
   }
-}
-
-// d100 tests on the player's fight panel (templates/player/_me.html.twig)
-.my-stats .tests {
-  border-top: 1px solid $line;
-
-  .tests-title { font-weight: 700; margin-bottom: .5rem; small { font-weight: 400; } }
-
-  .test {
-    display: flex;
-    align-items: stretch;
-    gap: .4rem;
-    margin-bottom: .4rem;
-  }
-
-  .test-roll {
-    flex: 1;
-    display: grid;
-    grid-template-columns: 1fr auto;
-    grid-template-rows: auto auto;
-    align-items: center;
-    text-align: left;
-    padding: .45rem .75rem;
-    border: 1px solid $line;
-    border-radius: $border-radius;
-    background: $raised;
-    color: $parchment;
-    cursor: pointer;
-
-    &:hover { border-color: $brass; }
-    &:active { transform: translateY(1px); }
-  }
-
-  .test-label { font-weight: 700; }
-  .test-target { grid-row: span 2; font-size: 1.5rem; font-weight: 700; color: $brass; }
-  .test-detail { font-size: .8rem; color: $muted; }
-  .bonus { color: $success; }
-  .malus { color: $hp; }
 }
 
 // Ability repeater (templates/includes/_abilities.html.twig)

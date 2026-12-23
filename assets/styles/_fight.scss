@@ -21,79 +21,114 @@
   margin-bottom: 1rem;
 }
 
+.round-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 .75rem;
+  border-radius: 99px;
+  background: rgba($brass, .14);
+  box-shadow: inset 0 0 0 1px rgba($brass, .4);
+  color: $brass;
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.turn-of {
+  margin-left: .6rem;
+  color: $muted;
+
+  strong { color: $parchment; }
+}
+
 .combatants {
   list-style: none;
   padding: 0;
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
+// One fighter: initiative, picture, name and states, gauges (MJ: handle, damage / heal, actions)
 .combatant {
+  position: relative;
   display: grid;
-  grid-template-columns: auto auto 44px minmax(0, 1fr) minmax(170px, 220px) 7.5rem;
+  grid-template-columns: auto auto auto minmax(0, 1fr) minmax(200px, 260px) auto;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  background: $dark3;
-  border: 1px solid $dark1;
-  border-left: 4px solid transparent;
-  border-radius: 6px;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid $line;
+  border-radius: $border-radius-lg;
+  background: linear-gradient(90deg, rgba(255, 255, 255, .03), transparent 40%), $surface;
+  transition: transform .25s, box-shadow .25s, border-color .25s, opacity .25s;
+
+  .portrait { --size: 44px; }
 
   // The one loud thing of the app: whose turn it is
   &.current {
-    border-color: rgba($accent, .7);
-    border-left: 6px solid $accent;
-    background: mix($accent, $surface, 12%);
-    box-shadow: 0 0 0 1px rgba($accent, .25), 0 6px 24px -8px rgba($accent, .55);
+    z-index: 1;
+    border-color: rgba($brass, .8);
+    background: radial-gradient(120% 160% at 0 50%, rgba($brass, .2), transparent 55%), $surface;
+    box-shadow: 0 0 0 1px rgba($brass, .35), 0 12px 32px -14px rgba($brass, .8);
+    transform: scale(1.01);
 
-    .name { color: lighten($accent, 18%); }
+    &::before {
+      content: '';
+      position: absolute;
+      left: -1px;
+      top: 15%;
+      bottom: 15%;
+      width: 4px;
+      border-radius: 0 4px 4px 0;
+      background: $brass;
+      box-shadow: 0 0 12px $brass;
+    }
+
+    .name { color: lighten($brass, 18%); }
+    .portrait { animation: turn-glow 1.8s ease-in-out infinite; }
   }
 
-  &.mine {
-    background: $dark2;
-  }
+  &.mine { background: linear-gradient(90deg, rgba($pm, .08), transparent 50%), $raised; }
 
   &.defeated {
     opacity: .45;
+    filter: grayscale(.9);
 
-    .name {
-      text-decoration: line-through;
-    }
+    .name { text-decoration: line-through; }
   }
 
-  &.is-hidden {
-    border-style: dashed;
-  }
+  &.is-hidden { border-style: dashed; }
 
   .handle {
     cursor: grab;
-    color: rgba(255, 255, 255, .4);
+    color: rgba(255, 255, 255, .35);
     font-size: 1.2rem;
   }
 
-  .initiative {
-    width: 64px;
-    text-align: center;
-    padding: 2px 4px;
-  }
-
-  .token {
-    width: 44px;
-    height: 44px;
-    object-fit: contain;
-  }
+  .who { min-width: 0; }
 
   .name {
-    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: $headings-font-family;
+    font-size: 1.05rem;
+    font-weight: 700;
 
     a { color: inherit; text-decoration: none; }
     a:hover { text-decoration: underline; }
 
     small {
-      font-weight: normal;
       margin-left: 4px;
+      font-family: $font-family-sans-serif;
+      font-size: .75rem;
+      font-weight: 400;
+      text-transform: uppercase;
+      letter-spacing: .06em;
     }
   }
 
@@ -102,13 +137,17 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 4px;
-    margin-top: 2px;
+    margin-top: 4px;
 
     .badge {
-      font-weight: normal;
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      border-radius: 99px;
+      font-weight: 600;
+      background: rgba($pc, .14) !important;
+      border-color: rgba($pc, .45) !important;
+      color: lighten($pc, 15%);
     }
 
     .btn-close {
@@ -123,6 +162,9 @@
       cursor: pointer;
       list-style: none;
       opacity: .6;
+      background: transparent !important;
+      border-color: $line !important;
+      color: $muted !important;
     }
 
     form {
@@ -130,37 +172,16 @@
       gap: 4px;
       margin-top: 4px;
 
-      input[name=rounds] {
-        width: 70px;
-      }
+      input[name=rounds] { width: 70px; }
     }
   }
 
   .hp {
     display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 4px 8px;
-    align-items: center;
+    gap: 4px;
   }
 
-  .hp-bar {
-    grid-column: 1 / -1;
-  }
-
-  .hp-form {
-    display: flex;
-    gap: 2px;
-
-    input {
-      width: 56px;
-      text-align: center;
-    }
-  }
-
-  .hp-value {
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
+  .gauge { font-size: .8rem; }
 
   .actions {
     display: flex;
@@ -169,19 +190,84 @@
   }
 }
 
-.hp-bar {
-  height: 8px;
-  background: $dark5;
-  border-radius: 4px;
+@keyframes turn-glow {
+  50% { box-shadow: 0 0 0 2px $brass, 0 0 22px 2px rgba($brass, .8); }
+}
+
+// Initiative pill (an input on the MJ's side)
+.init {
+  --res: #{map-get($stat-colors, speed)};
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  height: 28px;
+  min-width: 3.4rem;
+  margin: 0;
+  padding: 0 .55rem;
+  border: 1px solid $line;
+  border-radius: 99px;
+  background: rgba($ink-deep, .6);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+
+  .res-icon { width: 14px; height: 14px; }
+
+  &.is-edit {
+    cursor: text;
+    &:focus-within { border-color: $brass; }
+  }
+
+  input {
+    width: 3ch;
+    field-sizing: content;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    -moz-appearance: textfield;
+
+    &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  }
+}
+
+.portrait.is-pnj { --class: #{$hp}; }
+.portrait.sm { --size: 32px; }
+
+// MJ: damage (−) or heal (+) by the amount
+.hp-form {
+  justify-self: end;
+  display: inline-flex;
+  height: 28px;
+  border: 1px solid $line;
+  border-radius: 99px;
+  background: $ink-deep;
   overflow: hidden;
 
-  > div {
-    height: 100%;
-    transition: width .3s;
+  button {
+    width: 30px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: $muted;
+    font-weight: 700;
+  }
 
-    &.ok { background: $success; }
-    &.low { background: $pc; }
-    &.out { background: $hp; }
+  .hit:hover { background: rgba($hp, .25); color: $hp; }
+  .heal:hover { background: rgba($success, .25); color: $success; }
+
+  input {
+    width: 4ch;
+    field-sizing: content;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: $parchment;
+    text-align: center;
+    -moz-appearance: textfield;
+
+    &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   }
 }
 
@@ -201,11 +287,7 @@
 
 // Player list: no edit columns
 .fight .combatants:not([data-encounter]) .combatant {
-  grid-template-columns: 44px minmax(0, 1fr) auto;
-
-  .hp {
-    min-width: 110px;
-  }
+  grid-template-columns: auto auto minmax(0, 1fr) minmax(140px, 220px);
 }
 
 .bestiary {
@@ -217,7 +299,7 @@
 
   li {
     display: grid;
-    grid-template-columns: 32px 1fr auto auto;
+    grid-template-columns: auto 1fr auto auto;
     align-items: center;
     gap: 8px;
     padding: 4px 0;
@@ -231,12 +313,6 @@
   h6 {
     margin: 0;
     font-size: .9rem;
-  }
-
-  .token {
-    width: 32px;
-    height: 32px;
-    object-fit: contain;
   }
 
   input {
@@ -285,16 +361,38 @@
   50% { box-shadow: 0 0 18px 4px rgba($accent, .55); }
 }
 
-.my-stats-list {
-  display: flex;
-  flex-direction: column;
-  gap: .6rem;
+// The player's own panel (templates/player/_me.html.twig), tinted with the class color
+.my-stats {
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--class) 30%, $line);
+  background: radial-gradient(110% 50% at 0 0, color-mix(in srgb, var(--class) 15%, transparent), transparent 65%), $surface;
 
-  .stat-row {
+  .my-head {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    font-weight: 700;
+    gap: .8rem;
+    padding: 1rem 1rem 0;
+
+    strong { display: block; font-family: $headings-font-family; font-size: 1.35rem; line-height: 1.1; }
+    small { color: $muted; }
+  }
+
+  .my-rings {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: .5rem;
+    padding: 1.1rem 1rem;
+  }
+
+  .my-tests {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: .5rem;
+    padding: 0 1rem 1rem;
+
+    .stat-label { min-width: 0; overflow: hidden; letter-spacing: .03em; }
+    .stat-score { font-size: 2rem; }
+    .stat-score .bonus { color: $success; }
+    .stat-score .malus { color: $hp; }
   }
 }
 
@@ -323,28 +421,43 @@
 }
 
 @media (max-width: 768px) {
-  .combatant {
-    grid-template-columns: auto 44px minmax(0, 1fr) auto;
+  .combatant, .fight .combatants:not([data-encounter]) .combatant {
+    grid-template-columns: auto auto minmax(0, 1fr);
 
-    .initiative { grid-row: 1; grid-column: 1; }
     .handle { display: none; }
     .hp, .actions { grid-column: 1 / -1; }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .turn-banner { animation: none; }
+  .turn-banner, .combatant.current .portrait { animation: none; }
 }
 
-// MJ: PNJ stat tests under the name (templates/mj/fight.html.twig)
+// MJ: PNJ stat tests under the name (templates/mj/fight.html.twig), colored like the sheet's stats
 .pnj-tests {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 5px;
   margin-top: 6px;
+}
 
-  .btn { padding: .15rem .55rem; font-size: .85rem; }
-  strong { color: $brass; }
+.pnj-test {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  height: 26px;
+  padding: 0 .6rem 0 .45rem;
+  border: 1px solid color-mix(in srgb, var(--res) 35%, $line);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--res) 10%, transparent);
+  color: $parchment;
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+  transition: background .2s;
+
+  .res-icon { width: 14px; height: 14px; }
+  &:hover { background: color-mix(in srgb, var(--res) 24%, transparent); }
+  &:active { transform: scale(.95); }
 }
 
 details > summary.card-header {
