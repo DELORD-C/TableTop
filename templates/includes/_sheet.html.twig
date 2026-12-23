@@ -45,8 +45,16 @@
                 {{ form_widget(form.name, {attr: {class: 'title-input', 'aria-label': 'Nom', placeholder: 'Nom'}}) }}
             </div>
             <div class="wow-chips">
+                {% if p.raceIcon %}
+                    <label class="wow-chip job-input" title="Race · choisis la variation de l'icône">
+                        <img class="icon-preview" src="{{ p.raceIcon }}" alt="">{{ p.race }}
+                        {{ form_widget(form.raceVariant, {attr: {'aria-label': 'Variation de la race'}}) }}
+                    </label>
+                {% else %}
+                    {% do form.raceVariant.setRendered %}
+                {% endif %}
                 {% for chip in [
-                    {icon: p.raceIcon, name: p.race, what: 'Race'},
+                    {icon: null, name: p.raceIcon ? null : p.race, what: 'Race'},
                     {icon: p.classIcon, name: p.class, what: 'Classe'},
                     {icon: p.specIcon, name: p.spec, what: 'Spécialisation'}
                 ] %}

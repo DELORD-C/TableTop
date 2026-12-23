@@ -305,9 +305,12 @@ final class WowIcons
         'Évocateur' => '#33937f',
     ];
 
-    public static function race(?string $race): ?string
+    /** $variant 2: the other look of the race (the _female file next to each _male one in public/wow/) */
+    public static function race(?string $race, int $variant = 1): ?string
     {
-        return self::RACES[$race ?? ''] ?? null;
+        $icon = self::RACES[$race ?? ''] ?? null;
+
+        return $icon && 2 === $variant ? str_replace('_male', '_female', $icon) : $icon;
     }
 
     public static function class(?string $class): ?string
@@ -337,9 +340,9 @@ final class WowIcons
     }
 
     /** One file for a single picture of the character (map, fight, chat): spec, else class, else race */
-    public static function main(?string $race, ?string $class, ?string $spec): string
+    public static function main(?string $race, ?string $class, ?string $spec, int $variant = 1): string
     {
-        return self::spec($class, $spec) ?? self::class($class) ?? self::race($race) ?? self::UNKNOWN;
+        return self::spec($class, $spec) ?? self::class($class) ?? self::race($race, $variant) ?? self::UNKNOWN;
     }
 
     public static function path(string $icon): string

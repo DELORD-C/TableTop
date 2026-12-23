@@ -44,6 +44,10 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $race = null;
 
+    /** Which of the two race icons (WowIcons::race), picked by the player or the MJ */
+    #[ORM\Column(type: 'smallint', options: ['default' => 1])]
+    private int $raceVariant = 1;
+
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $class = null;
 
@@ -353,12 +357,24 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     /** The character's picture everywhere (sheet, map, fight, chat): spec, else class, else race icon (WowIcons) */
     public function getPortrait(): string
     {
-        return WowIcons::path(WowIcons::main($this->race, $this->class, $this->spec));
+        return WowIcons::path(WowIcons::main($this->race, $this->class, $this->spec, $this->raceVariant));
     }
 
     public function getRaceIcon(): ?string
     {
-        return ($icon = WowIcons::race($this->race)) ? WowIcons::path($icon) : null;
+        return ($icon = WowIcons::race($this->race, $this->raceVariant)) ? WowIcons::path($icon) : null;
+    }
+
+    public function getRaceVariant(): int
+    {
+        return $this->raceVariant;
+    }
+
+    public function setRaceVariant(?int $raceVariant): self
+    {
+        $this->raceVariant = 2 === $raceVariant ? 2 : 1;
+
+        return $this;
     }
 
     public function getClassIcon(): ?string

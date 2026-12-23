@@ -65,6 +65,13 @@ class PlayerEditType extends AbstractType
                 'help' => $level < Rules::SPEC_LEVEL ? 'À partir du niveau ' . Rules::SPEC_LEVEL : null,
                 'row_attr' => ['class' => 'form-floating'],
             ])
+            // the race icon, free for the player too; each option names its file for the preview (assets/js/wow.js)
+            ->add('raceVariant', ChoiceType::class, [
+                'label' => 'Variation',
+                'choices' => ['Variation 1' => 1, 'Variation 2' => 2],
+                'choice_attr' => fn ($v) => ['data-icon' => WowIcons::race($options['data']?->getRace(), (int) $v)],
+                'attr' => ['data-icon-preview' => ''],
+            ])
             // a player's choice waits for the MJ (ChangeRequest::FIELDS)
             ->add('jobId', ChoiceType::class, [
                 'label' => 'Métier',
