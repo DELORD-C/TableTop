@@ -8,7 +8,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * A buff or a curse on a character, until someone removes it: what a level could give (stats of Rules::STATS, negative too,
+ * A buff or a curse on a character, until someone removes it or its rests run out ($rests, counted down by MJ\TableController::rest): what a level could give (stats of Rules::STATS, negative too,
  * abilities of the catalog), applied by App\Service\Progression like the levels. A player's add / remove waits for the MJ ($pending);
  * an effect counts once added and until its removal is approved.
  */
@@ -44,14 +44,19 @@ class ActiveEffect implements GameAwareInterface
     #[ORM\Column(name: 'granted', type: Types::JSON)]
     private array $grant = [];
 
+    /** Long rests left before it ends, null: until removed */
+    #[ORM\Column(nullable: true)]
+    private ?int $rests;
+
     #[ORM\Column(length: 10, nullable: true)]
     private ?string $pending = null;
 
     #[ORM\Column]
     private \DateTimeImmutable $pendingAt;
 
-    public function __construct(Player $player, string $title, string $description = '', ?string $icon = null, array $stats = [], array $grant = [])
+    public function __construct(Player $player, string $title, string $description = '', ?string $icon = null, array $stats = [], array $grant = [], ?int $rests = null)
     {
+        $this->rests = $rests > 0 ? min($rests, 99) : null;
         $this->player = $player;
         $this->title = mb_substr(trim($title), 0, 120);
         $this->description = trim($description);
@@ -72,6 +77,13 @@ class ActiveEffect implements GameAwareInterface
     public function getIcon(): ?string { return $this->icon; }
     public function getPending(): ?string { return $this->pending; }
     public function getPendingAt(): \DateTimeImmutable { return $this->pendingAt; }
+    public function getRests(): ?int { return $this->rests; }
+
+    /** One long rest goes by: true when it was the last one */
+    public function rest(): bool
+    {
+        return $this->isActive() && null !== $this->rests && --$this->rests <= 0;
+    }
 
     /** Counts on the sheet: accepted, or its removal still waits */
     public function isActive(): bool { return self::ADD !== $this->pending; }

@@ -49,4 +49,22 @@ class EffectTest extends TableTestCase
         $this->post("/api/player/$id/effect", ['title' => 'Rage', 'stats' => ['speed' => 5]], $this->as($this->mj));
         self::assertSame($speed + 5, $alice()->getSpeed());
     }
+
+    /** An effect with a number of rests ends on the last one, the others stay */
+    public function testEffectsRunOutAfterTheirRests(): void
+    {
+        $this->alice->setStrength(30);
+        $this->em->flush();
+        $mj = $this->as($this->mj);
+        $id = $this->alice->getId();
+        $this->post("/api/player/$id/effect", ['title' => 'Poison', 'stats' => ['strength' => -10], 'rests' => 2], $mj);
+        $this->post("/api/player/$id/effect", ['title' => 'Malédiction', 'stats' => ['strength' => -5]], $mj);
+        self::assertSame(15, $this->reload($this->alice)->getStrength());
+
+        $this->post('/mj/rest', [], $mj);
+        self::assertSame(1, $this->em->getRepository(ActiveEffect::class)->findOneBy(['title' => 'Poison'])->getRests());
+        $this->post('/mj/rest', [], $mj);
+        self::assertSame(25, $this->reload($this->alice)->getStrength());
+        self::assertSame(['Malédiction'], array_map(fn (ActiveEffect $e) => $e->getTitle(), $this->em->getRepository(ActiveEffect::class)->findAll()));
+    }
 }

@@ -14,6 +14,7 @@
                     {% if e.icon %}<img class="ability-icon" src="/wow/{{ e.icon }}.jpg" alt="">{% endif %}
                     <span class="ability-name">{{ e.title }}</span>
                     {% for line in d.lines %}<small class="text-warning">{{ line }}</small>{% endfor %}
+                    {% if e.rests %}<small class="text-secondary"><i class="bi bi-moon-stars"></i> {{ e.rests }} repos</small>{% endif %}
                 </div>
                 {% if e.description %}<p class="ability-desc">{{ e.description|nl2br }}</p>{% endif %}
                 {% if d.abilities %}<p class="ability-desc small">Donne : {{ d.abilities|map(a => a.title)|join(', ') }}</p>{% endif %}
@@ -35,7 +36,11 @@
         <summary class="btn btn-sm btn-outline-light"><i class="bi bi-plus-lg"></i> Ajouter un effet</summary>
         <form data-action-form action="/api/player/{{ p.id }}/effect">
             <div class="d-flex gap-2">{% include 'includes/_icon-field.html.twig' with {icon: null} only %}<input class="form-control" name="title" placeholder="Nom (Bénédiction, Poison…)" maxlength="120" required aria-label="Nom"></div>
-            <textarea class="form-control" name="description" rows="2" placeholder="Description, durée" aria-label="Description"></textarea>
+            <textarea class="form-control" name="description" rows="2" placeholder="Description" aria-label="Description"></textarea>
+            <div class="form-floating">
+                <input class="form-control" type="number" name="rests" id="{{ p.id }}fx-rests" min="1" max="99" placeholder="Repos">
+                <label for="{{ p.id }}fx-rests">Repos avant la fin (vide : jusqu'au retrait)</label>
+            </div>
             <div class="ability-fields">
                 {% for stat, label in STATS %}
                     <div class="form-floating">

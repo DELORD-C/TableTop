@@ -116,13 +116,21 @@ class TableController extends AbstractController
         return $this->json($game->getLevel());
     }
 
-    /** Long rest: every character back to full PV, PC and PM, players get a push, open pages play the animation (assets/js/levelup.js) */
+    /** Long rest: effects that last a number of rests count down (and end), then every character back to full PV, PC and PM, players get a push, open pages play the animation (assets/js/levelup.js) */
     #[Route('/rest', name: 'app_mj_rest', methods: ['POST'])]
     #[IsCsrfTokenValid('api', tokenKey: 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
-    public function rest(EntityManagerInterface $em, PushNotifier $push): JsonResponse
+    public function rest(EntityManagerInterface $em, PushNotifier $push, Progression $progression): JsonResponse
     {
         $game = $this->game()->rest();
         foreach ($game->getPlayers() as $player) {
+            $progression->withEffects($player, function () use ($player, $em) {
+                foreach ($player->getEffects() as $effect) {
+                    if ($effect->rest()) {
+                        $player->removeEffect($effect);
+                        $em->remove($effect);
+                    }
+                }
+            });
             $player->setPV($player->getPVM() ?? 0)->setPC($player->getPCM())->setPM($player->getPMM());
         }
         $em->flush();

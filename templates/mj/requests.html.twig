@@ -72,6 +72,7 @@
                             <div class="ability-diff"><div class="{{ e.pending == 'add' ? 'new' : 'old' }}">
                                 {% if e.icon %}<img class="ability-icon" src="/wow/{{ e.icon }}.jpg" alt=""> {% endif %}<strong>{{ e.title }}</strong>
                                 {% for line in d.lines %}<div class="small text-warning">{{ line }}</div>{% endfor %}
+                                {% if e.rests %}<div class="small text-secondary"><i class="bi bi-moon-stars"></i> Dure {{ e.rests }} repos</div>{% endif %}
                                 {% if d.abilities %}<div class="small">Donne : {{ d.abilities|map(a => a.title)|join(', ') }}</div>{% endif %}
                                 {% if e.description %}<p>{{ e.description|nl2br }}</p>{% endif %}
                             </div></div>

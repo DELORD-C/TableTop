@@ -27,7 +27,7 @@ class EffectController extends AbstractController
 {
     public function __construct(private readonly EntityManagerInterface $em, private readonly ChangeRequests $changes, private readonly Progression $progression) {}
 
-    /** "title", "description", "icon", "stats" (stat => gain, Rules::STATS), "grant" (catalog keys) */
+    /** "title", "description", "icon", "stats" (stat => gain, Rules::STATS), "grant" (catalog keys), "rests" (long rests before it ends, optional) */
     #[Route('/player/{player}/effect', methods: ['POST'])]
     #[IsGranted(GameVoter::EDIT, 'player')]
     public function create(Player $player, Request $request): JsonResponse
@@ -37,7 +37,8 @@ class EffectController extends AbstractController
             throw new BadRequestHttpException('Title required');
         }
         $effect = new ActiveEffect($player, $payload->getString('title'), $payload->getString('description'), $payload->getString('icon'),
-            $payload->has('stats') ? $payload->all('stats') : [], $payload->has('grant') ? $payload->all('grant') : []);
+            $payload->has('stats') ? $payload->all('stats') : [], $payload->has('grant') ? $payload->all('grant') : [],
+            $payload->getInt('rests') ?: null);
         $this->em->persist($effect);
         if ($this->mj()) {
             $this->progression->withEffects($player, fn () => $player->addEffect($effect));
