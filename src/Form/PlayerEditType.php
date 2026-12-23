@@ -221,12 +221,20 @@ class PlayerEditType extends AbstractType
         foreach (array_keys(Rules::STATS) as $field) {
             $builder->get($field)->setDisabled(true);
         }
+        // race, class and spec are the MJ's choice
+        if (!$options['mj']) {
+            foreach (['race', 'class', 'spec'] as $field) {
+                $builder->get($field)->setDisabled(true);
+            }
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
             'data_class' => Player::class,
+            'mj' => false,
         ]);
+        $resolver->setAllowedTypes('mj', 'bool');
     }
 }

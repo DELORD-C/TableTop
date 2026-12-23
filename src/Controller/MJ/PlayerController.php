@@ -71,7 +71,7 @@ class PlayerController extends AbstractController
     #[IsGranted(GameVoter::EDIT, 'player')]
     function edit (Player $player, EntityManagerInterface $em, Request $request, Progression $progression): Response
     {
-        $form = $this->createForm(PlayerEditType::class, $player, ['attr' => [
+        $form = $this->createForm(PlayerEditType::class, $player, ['mj' => true, 'attr' => [
             'class' => 'api-form character-form',
             'update' => 'player/' . $player->getId()
         ]]);

@@ -64,7 +64,7 @@ class PlayerController extends AbstractController
                 $player->{'set' . ucfirst($field)}($previous); // waits for the MJ
                 $changes->change($player, $field, (int) $value);
             }
-            $progression->apply($player, $snapshot); // race, class, spec: the rules' maxima and abilities, no request
+            $progression->apply($player, $snapshot); // level choices made meanwhile; race, class and spec are the MJ's
             $em->flush();
             return $this->json(true);
         }

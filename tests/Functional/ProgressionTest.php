@@ -40,6 +40,15 @@ class ProgressionTest extends TableTestCase
         $crawler = $this->client->request('GET', '/character');
         self::assertSame('disabled', $crawler->filter('[name="player_edit[PVM]"]')->attr('disabled'));
 
+        // race, class and spec are the MJ's: sent anyway, they don't move
+        self::assertSame('disabled', $crawler->filter('[name="player_edit[class]"]')->attr('disabled'));
+        $values = $crawler->filter('form.character-form')->form()->getPhpValues();
+        $values['player_edit']['class'] = '';
+        $values['player_edit']['race'] = '';
+        $this->client->request('POST', '/character', $values);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Orc', 'Guerrier'], [$this->reload($this->alice)->getRace(), $this->reload($this->alice)->getClass()]);
+
         // levels 2 and 3: a choice between two bundles, points to share
         $mjToken = $this->as($this->mj);
         $this->post('/mj/level-up', [], $mjToken);
