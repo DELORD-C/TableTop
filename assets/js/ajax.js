@@ -150,21 +150,12 @@ document.addEventListener('click', function (e) {
     input.dispatchEvent(new Event('input', { bubbles: true }));
 });
 
-// Character sheet: bars, scores (MJ side, applied at once) and damage follow their inputs (typed, −/+ or polling).
+// Character sheet: bars, damage follow their inputs (typed, −/+ or polling).
 function syncSheet () {
     const number = input => parseInt(input.value, 10) || 0;
     for (let card of document.querySelectorAll('[data-resource]')) {
         const [current, max] = [...card.querySelectorAll('input')].map(number);
         card.querySelector('.hp-bar > div').style.width = (max > 0 ? Math.min(100, current * 100 / max) : 0) + '%';
-    }
-    for (let input of document.querySelectorAll('.sheet-stats [data-live^="pending-"] .stat-mod input')) {
-        input.classList.toggle('is-bonus', number(input) > 0);
-        input.classList.toggle('is-malus', number(input) < 0);
-    }
-    for (let tile of document.querySelectorAll('.sheet-stats [data-base]')) {
-        const target = parseInt(tile.dataset.base, 10) + number(tile.querySelector('.stat-mod input'));
-        tile.querySelector('.stat-score').textContent = target;
-        tile.style.setProperty('--pct', Math.max(0, Math.min(100, target)));
     }
     const damage = document.querySelector('.sheet-stats .is-damage');
     if (damage) {

@@ -9,7 +9,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * A change a player can't make alone, waiting for the MJ (App\Service\ChangeRequests):
- * - a guarded field of a sheet (FIELDS: maxima, stats, bonus / malus, gold of the player's bag);
+ * - a guarded field of a sheet (FIELDS: maxima, stats, gold of the player's bag);
  * - "groupGold": more gold in the group bag;
  * - "item:<id>": more of an item, or a new item (Item::pending).
  * One pending request per player and field, a newer edit replaces the value.
@@ -22,7 +22,6 @@ class ChangeRequest implements GameAwareInterface
     public const FIELDS = [
         'PVM' => 'PV max', 'PCM' => 'PC max', 'PMM' => 'PM max',
         'strength' => 'Force', 'intel' => 'Intelligence', 'social' => 'Social', 'perception' => 'Perception', 'speed' => 'Initiative',
-        'strengthMod' => 'Bonus Force', 'intelMod' => 'Bonus Intelligence', 'socialMod' => 'Bonus Social', 'perceptionMod' => 'Bonus Perception',
         'gold' => 'Or', 'jobId' => 'Métier',
     ];
     public const GROUP_GOLD = 'groupGold';

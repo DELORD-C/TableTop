@@ -2,7 +2,6 @@
   Character sheet body, autosaved (form.api-form, assets/js/ajax.js). Shared by the player's /character and the MJ's /mj/player/edit.
   Vars: p (Player), form (PlayerEditType), pending (ChangeRequests by field), mj (bool).
   Maxima and stats follow level, race, class and spec (App\Service\Progression): shown as values, refreshed by polling.
-  For a player, bonus / malus create a change request the MJ validates: they show the asked value and a hint.
   The MJ edits them directly (pending is empty).
 #}
 {% macro locked(field, class = '') %}
@@ -20,12 +19,6 @@
         {% endif %}
         <button type="button" class="step" data-step="1" aria-label="{{ label }} +1">+</button>
     </div>
-{% endmacro %}
-
-{% macro hint(field, pending, what = '') %}
-    {% if pending[field.vars.name] is defined %}
-        <small class="pending-hint" title="Le MJ doit valider ce changement"><i class="bi bi-hourglass-split"></i> {{ what }} en attente · actuel {{ pending[field.vars.name].current ?? 0 }}</small>
-    {% endif %}
 {% endmacro %}
 
 {% import 'includes/_icons.html.twig' as icons %}
@@ -109,27 +102,21 @@
 </section>
 
 <section class="sheet-stats">
-    {# d100 tests: the tile is the button (player side), the score is stat + bonus / malus, the bar the odds #}
+    {# d100 tests: the tile is the button (player side), the score is the stat (active effects included), the bar the odds #}
     {% for s in [
-        {field: form.strength, mod: form.strengthMod, key: 'strength', label: 'Force'},
-        {field: form.intel, mod: form.intelMod, key: 'intel', label: 'Intelligence'},
-        {field: form.social, mod: form.socialMod, key: 'social', label: 'Social'},
-        {field: form.perception, mod: form.perceptionMod, key: 'perception', label: 'Perception'}
+        {field: form.strength, key: 'strength', label: 'Force'},
+        {field: form.intel, key: 'intel', label: 'Intelligence'},
+        {field: form.social, key: 'social', label: 'Social'},
+        {field: form.perception, key: 'perception', label: 'Perception'}
     ] %}
-        {% set base = s.field.vars.value ?: 0 %}
-        {% set target = base + attribute(p, s.key ~ 'Mod') %}{# a player's asked bonus counts once the MJ validates it #}
+        {% set target = s.field.vars.value ?: 0 %}
         {% do s.field.setRendered %}
-        <div class="stat-tile card stat-{{ s.key }}" data-live="pending-{{ s.key }}" {% if mj %}data-base="{{ base }}"{% endif %} style="--pct: {{ max(0, min(100, target)) }}">
+        <div class="stat-tile card stat-{{ s.key }}" data-live="stat-{{ s.key }}" style="--pct: {{ max(0, min(100, target)) }}">
             {% if mj %}<div class="stat-main">{% else %}<button type="button" class="stat-main" data-stat="{{ s.key }}" title="Tester {{ s.label }} : d100 sous {{ target }}">{% endif %}
                 <span class="stat-label">{{ icons.resource(s.key) }}{{ s.label }}{% if not mj %} <i class="bi bi-dice-5"></i>{% endif %}</span>
                 <span class="stat-score">{{ target }}</span>
                 <span class="stat-odds"><span></span></span>
             {% if mj %}</div>{% else %}</button>{% endif %}
-            <div class="stat-mod">
-                <label for="{{ s.mod.vars.id }}" title="Base {{ base }}">Bonus</label>
-                {{ _self.stepper(s.mod, pending, 'Bonus / malus de ' ~ s.label) }}
-            </div>
-            {{ _self.hint(s.mod, pending, 'bonus') }}
         </div>
     {% endfor %}
     {% do form.speed.setRendered %}

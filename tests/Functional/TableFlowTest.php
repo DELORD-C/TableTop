@@ -33,8 +33,8 @@ class TableFlowTest extends TableTestCase
         self::assertFalse($this->post('/api/encounter/' . $encounter->getId() . '/end-turn', ['expected' => $current->getId()], $aliceToken));
     }
 
-    /** Maxima and stats follow the rules (App\Service\Progression): the player can't touch them, a bonus / malus still waits for the MJ */
-    public function testStatsAreTheMjsAndBonusesWaitForTheMj(): void
+    /** Maxima and stats follow the rules (App\Service\Progression): the player can't touch them */
+    public function testStatsAreTheMjs(): void
     {
         $this->as($this->alice);
         $crawler = $this->client->request('GET', '/character');
@@ -43,24 +43,15 @@ class TableFlowTest extends TableTestCase
         $values = $form->getPhpValues();
         $values['player_edit']['PVM'] = 20; // sent anyway
         $values['player_edit']['PV'] = 7;
-        $values['player_edit']['strengthMod'] = 5;
         $this->client->request('POST', '/character', $values);
         self::assertResponseIsSuccessful();
 
         $alice = $this->reload($this->alice);
-        self::assertSame([10, 7, 0], [$alice->getPVM(), $alice->getPV(), $alice->getStrengthMod()]);
-        $requests = $this->em->getRepository(ChangeRequest::class)->findAll();
-        self::assertSame([['strengthMod', 5]], array_map(fn (ChangeRequest $r) => [$r->getField(), $r->getValue()], $requests));
-
-        $this->client->request('POST', '/mj/requests/' . $requests[0]->getId() . '/approve');
-        self::assertResponseStatusCodeSame(403); // players can't approve
-
-        $mjToken = $this->as($this->mj);
-        $this->post('/mj/requests/' . $requests[0]->getId() . '/approve', [], $mjToken);
-        self::assertSame(5, $this->reload($this->alice)->getStrengthMod());
+        self::assertSame([10, 7], [$alice->getPVM(), $alice->getPV()]);
+        self::assertCount(0, $this->em->getRepository(ChangeRequest::class)->findAll());
     }
 
-    /** The profession travels as its number in WowIcons::JOBS and waits for the MJ like a bonus */
+    /** The profession travels as its number in WowIcons::JOBS and waits for the MJ */
     public function testProfessionWaitsForTheMj(): void
     {
         $this->as($this->alice);
@@ -72,6 +63,9 @@ class TableFlowTest extends TableTestCase
         self::assertNull($this->reload($this->alice)->getJob());
         $request = $this->em->getRepository(ChangeRequest::class)->findOneBy(['field' => 'jobId']);
         self::assertSame(['aucun', 'Forge'], [$request->show($request->getCurrent()), $request->show($request->getValue())]);
+
+        $this->client->request('POST', '/mj/requests/' . $request->getId() . '/approve');
+        self::assertResponseStatusCodeSame(403); // players can't approve
 
         $this->post('/mj/requests/' . $request->getId() . '/approve', [], $this->as($this->mj));
         self::assertSame('Forge', $this->reload($this->alice)->getJob());
@@ -89,14 +83,14 @@ class TableFlowTest extends TableTestCase
         self::assertFalse($this->post('/api/roll', ['formula' => '1d20', 'hidden' => 1], $aliceToken)['hidden']);
     }
 
-    public function testStatTestUsesTheSheetAndItsModifier(): void
+    public function testStatTestUsesTheSheet(): void
     {
-        $this->alice->setPerception(40)->setPerceptionMod(15);
+        $this->alice->setPerception(40);
         $this->em->flush();
         $token = $this->as($this->alice);
         $roll = $this->post('/api/roll', ['formula' => '1d100', 'stat' => 'perception', 'target' => 99], $token);
-        self::assertSame(55, $roll['target']); // the client's target is ignored
-        self::assertSame('Perception +15', $roll['label']);
+        self::assertSame(40, $roll['target']); // the client's target is ignored
+        self::assertSame('Perception', $roll['label']);
         self::assertNotNull($roll['outcome'] ?? ($roll['total'] > 5 && $roll['total'] < 96 ? 'x' : null));
 
         $this->post('/api/roll', ['formula' => '1d100', 'stat' => 'speed'], $token);

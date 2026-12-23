@@ -32,7 +32,7 @@
             <div class="stat-tile card stat-{{ key }}" style="--pct: {{ max(0, min(100, test.target)) }}">
                 <button type="button" class="stat-main" data-stat="{{ key }}" title="Tester {{ test.label }} : d100 sous {{ test.target }}">
                     <span class="stat-label">{{ icons.resource(key) }}{{ test.label }} <i class="bi bi-dice-5"></i></span>
-                    <span class="stat-score">{{ test.target }}{% if test.mod %}<small class="{{ test.mod > 0 ? 'bonus' : 'malus' }}">{{ test.mod > 0 ? '+' }}{{ test.mod }}</small>{% endif %}</span>
+                    <span class="stat-score">{{ test.target }}</span>
                     <span class="stat-odds"><span></span></span>
                 </button>
             </div>

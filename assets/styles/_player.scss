@@ -298,7 +298,7 @@
     label { margin: 0; }
   }
 
-  // −/+ pill around a number (bonus / malus, damage, PD)
+  // −/+ pill around a number (damage, PD)
   .stepper {
     display: inline-flex;
     align-items: center;
@@ -340,8 +340,6 @@
       -moz-appearance: textfield;
 
       &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-      &.is-bonus { color: $success; }
-      &.is-malus { color: $hp; }
       &.is-pending { color: $brass; font-style: italic; }
     }
 

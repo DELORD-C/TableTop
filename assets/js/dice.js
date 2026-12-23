@@ -27,7 +27,7 @@ async function getBox() {
 }
 
 // <button data-dice="1d20">; data-check / data-check-input="#field" + data-label: d100 test under a value
-// <button data-stat="strength">: test of a character stat, the server takes stat + bonus / malus from the sheet
+// <button data-stat="strength">: test of a character stat, the server takes the stat from the sheet
 document.addEventListener('click', (e) => {
     const button = e.target.closest('[data-stat]');
     if (!button) return;

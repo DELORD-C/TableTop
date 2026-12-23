@@ -32,7 +32,7 @@ class RollController extends AbstractController
 
         $target = $request->request->get('target');
         $label = $request->request->get('label') ?: null;
-        // test of one of the character's stats: the threshold comes from the sheet (stat + bonus / malus), not from the client
+        // test of one of the character's stats: the threshold comes from the sheet (stats already include active effects), not from the client
         $stat = $request->request->get('stat');
         if (null !== $stat) {
             $test = $player->getTests()[$stat] ?? null;
@@ -41,7 +41,7 @@ class RollController extends AbstractController
             }
             $result = $roller->roll('1d100');
             $target = $test['target'];
-            $label = $test['label'] . ($test['mod'] ? sprintf(' %+d', $test['mod']) : '');
+            $label = $test['label'];
         }
         $roll = new Roll(
             $player,
