@@ -299,7 +299,7 @@ function voiceUi() {
     }
 }
 
-// macOS "Rocko" when there, otherwise the OS French voice, both at their natural pitch and speed.
+// French voice of the OS, at its natural pitch and speed.
 // aloud: a remark of Ptitar to the table (MJ's PC), the music is lowered meanwhile (sound.js) and leaving the channel doesn't cut it
 let remark = false;
 let utterance; // Chrome garbage-collects an utterance nobody references and cuts it mid-sentence (GC runs often while the page works)
@@ -307,9 +307,8 @@ function speak(text, aloud = false) {
     if (!voiceOn || !synth) return;
     const u = utterance = new SpeechSynthesisUtterance(text.replace(/https?:\/\/\S+/g, '').replace(/[*_#`>]/g, ''));
     u.lang = 'fr-FR';
-    const voices = synth.getVoices().filter((v) => v.lang.startsWith('fr'));
-    const rocko = voices.find((v) => v.name.startsWith('Rocko') && v.lang === 'fr-FR') ?? voices.find((v) => v.name.startsWith('Rocko'));
-    u.voice = rocko ?? voices.find((v) => v.lang === 'fr-FR') ?? voices[0] ?? null;
+    const voices = synth.getVoices();
+    u.voice = voices.find((v) => v.lang === 'fr-FR') ?? voices.find((v) => v.lang.startsWith('fr')) ?? null;
     const duck = (on) => {
         if (on === remark) return;
         remark = on;
