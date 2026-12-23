@@ -154,6 +154,14 @@ class Game
         return $this->players;
     }
 
+    /** @return ActiveEffect[] effects added or removed by players, waiting for the MJ */
+    #[\Symfony\Component\Serializer\Attribute\Ignore]
+    public function getPendingEffects(): array
+    {
+        $effects = array_merge(...array_map(fn (Player $p) => $p->getEffects(), $this->players->toArray()));
+        return array_values(array_filter($effects, fn (ActiveEffect $e) => null !== $e->getPending()));
+    }
+
     public function addPlayer(Player $player): self
     {
         if (!$this->players->contains($player)) {

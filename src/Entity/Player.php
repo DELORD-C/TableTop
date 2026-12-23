@@ -118,6 +118,29 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     #[Ignore]
     private Collection $abilities;
 
+    /** @var Collection<int, ActiveEffect> */
+    #[ORM\OneToMany(targetEntity: ActiveEffect::class, mappedBy: 'player')]
+    #[ORM\OrderBy(['id' => \SortDirection::Ascending])]
+    #[Ignore]
+    private Collection $effects;
+
+    /** @return ActiveEffect[] buffs and curses, the pending ones too */
+    #[Ignore]
+    public function getEffects(): array
+    {
+        return $this->effects->toArray();
+    }
+
+    public function addEffect(ActiveEffect $effect): void
+    {
+        $this->effects->add($effect);
+    }
+
+    public function removeEffect(ActiveEffect $effect): void
+    {
+        $this->effects->removeElement($effect);
+    }
+
     /** @return Ability[] lines of one type (Ability::TYPES) */
     public function getAbilities(string $type): array
     {
@@ -139,6 +162,13 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     public function removeAbility(Ability $ability): void
     {
         $this->abilities->removeElement($ability);
+    }
+
+    /** The rules of the character's game (Rules::of) */
+    #[Ignore]
+    public function getRules(): Rules
+    {
+        return Rules::of($this->game);
     }
 
     /** Level choices left (data/rules/, made on the sheet through App\Service\Progression::pick) */
@@ -216,6 +246,7 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
 
     public function __construct() {
         $this->abilities = new ArrayCollection();
+        $this->effects = new ArrayCollection();
         $this->picks = ['creation' => null]; // creation points to share (App\DataClass\Rules::gives)
         PlayerClass::setDefaultStats($this);
     }

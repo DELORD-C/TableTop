@@ -3,6 +3,7 @@
 namespace App\Security;
 
 use App\Entity\Ability;
+use App\Entity\ActiveEffect;
 use App\Entity\Game;
 use App\Entity\GameAwareInterface;
 use App\Entity\Inventory\Category;
@@ -40,7 +41,7 @@ class GameVoter extends Voter
         }
 
         return $subject === $user
-            || ($subject instanceof Ability && $subject->getPlayer() === $user)
+            || (($subject instanceof Ability || $subject instanceof ActiveEffect) && $subject->getPlayer() === $user)
             || $subject instanceof Category
             || ($subject instanceof Item && \in_array($subject->getOwner(), [null, $user], true))
             || ($subject instanceof Pin && !$subject->isHidden());

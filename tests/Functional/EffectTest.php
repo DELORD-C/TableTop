@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Tests\Functional;
+
+use App\DataClass\Rules;
+use App\Entity\Ability;
+use App\Entity\ActiveEffect;
+use App\Tests\Service\RulesTest;
+
+class EffectTest extends TableTestCase
+{
+    public function testEffectsWaitForTheMjThenGiveStatsAndAbilities(): void
+    {
+        $this->game->setRules(new Rules(...RulesTest::sample()));
+        $this->alice->setPVM(10)->setPV(4)->setStrength(30);
+        $this->em->flush();
+        $id = $this->alice->getId();
+        $alice = fn () => $this->reload($this->alice);
+        $refs = fn () => array_map(fn (Ability $a) => $a->getRef(), $alice()->getAllAbilities());
+
+        // a player's effect waits, nothing moves
+        $token = $this->as($this->alice);
+        $this->post("/api/player/$id/effect", ['title' => 'Bénédiction', 'stats' => ['PVM' => 5, 'strength' => -10, 'mana' => 3], 'grant' => ['charge', 'nope']], $token);
+        self::assertResponseIsSuccessful();
+        $effect = $this->em->getRepository(ActiveEffect::class)->findOneBy([]);
+        self::assertSame([ActiveEffect::ADD, ['stats' => ['PVM' => 5, 'strength' => -10], 'grant' => ['charge']]], [$effect->getPending(), $effect->getGains()]);
+        self::assertSame([10, 30], [$alice()->getPVM(), $alice()->getStrength()]);
+        $crawler = $this->client->request('GET', '/character');
+        self::assertStringContainsString('+5 PV max, -10 Force', $crawler->filter('.sheet-effects')->text());
+
+        // accepted: stats and the ability come
+        $this->post('/mj/requests/effect/' . $effect->getId() . '/approve', [], $this->as($this->mj));
+        self::assertSame([15, 9, 20], [$alice()->getPVM(), $alice()->getPV(), $alice()->getStrength()]);
+        self::assertSame(['charge'], $refs());
+
+        // the removal waits too, refused it stays, accepted everything goes back
+        $token = $this->as($this->alice);
+        $this->post('/api/effect/' . $effect->getId() . '/delete', [], $token);
+        $this->post('/mj/requests/effect/' . $effect->getId() . '/reject', [], $this->as($this->mj));
+        self::assertNull($this->reload($effect)->getPending());
+        $this->post('/api/effect/' . $effect->getId() . '/delete', [], $this->as($this->alice));
+        $this->post('/mj/requests/effect/' . $effect->getId() . '/approve', [], $this->as($this->mj));
+        self::assertSame([10, 9, 30], [$alice()->getPVM(), $alice()->getPV(), $alice()->getStrength()]);
+        self::assertSame([], $refs());
+        self::assertCount(0, $this->em->getRepository(ActiveEffect::class)->findAll());
+
+        // the MJ's apply at once
+        $speed = $alice()->getSpeed();
+        $this->post("/api/player/$id/effect", ['title' => 'Rage', 'stats' => ['speed' => 5]], $this->as($this->mj));
+        self::assertSame($speed + 5, $alice()->getSpeed());
+    }
+}

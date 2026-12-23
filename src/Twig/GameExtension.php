@@ -32,6 +32,7 @@ class GameExtension extends AbstractExtension
             new TwigFunction('pending_requests', fn () => [
                 ...$this->requests->findForGame($this->security->getUser()->getGame()),
                 ...$this->abilities->findPending($this->security->getUser()->getGame()),
+                ...$this->security->getUser()->getGame()->getPendingEffects(),
                 ...$this->security->getUser()->getGame()->getPlayers()->filter(fn ($p) => null !== $p->getPendingCreation()),
             ]),
             new TwigFunction('pending_draws', fn () => $this->draws->findPending($this->security->getUser()->getGame())),

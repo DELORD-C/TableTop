@@ -4,6 +4,7 @@ namespace App\Service;
 
 use App\DataClass\Rules;
 use App\Entity\Ability;
+use App\Entity\ActiveEffect;
 use App\Entity\Player;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -17,10 +18,19 @@ final class Progression
 {
     public function __construct(private readonly EntityManagerInterface $em) {}
 
-    /** @return array{?string, ?string, ?string, int, array} what the rules read: race, class, spec, level, picks */
+    /** @return array{?string, ?string, ?string, int, array, list<array>} what the rules read: race, class, spec, level, picks, gains of the active effects */
     public function snapshot(Player $player): array
     {
-        return [$player->getRace(), $player->getClass(), $player->getSpec(), $player->getGame()?->getLevel() ?? 1, $player->getPicks()];
+        $effects = array_map(fn (ActiveEffect $e) => $e->getGains(), array_filter($player->getEffects(), fn (ActiveEffect $e) => $e->isActive()));
+        return [$player->getRace(), $player->getClass(), $player->getSpec(), $player->getGame()?->getLevel() ?? 1, $player->getPicks(), array_values($effects)];
+    }
+
+    /** Runs $change (adds, removes, accepts an active effect) and applies what it gives or takes away */
+    public function withEffects(Player $player, callable $change): void
+    {
+        $before = $this->snapshot($player);
+        $change();
+        $this->apply($player, $before);
     }
 
     /** @param Rules|null $was the rules before the MJ edited them, null: unchanged */
@@ -31,8 +41,8 @@ final class Progression
             return;
         }
         $rules = Rules::of($player->getGame());
-        $old = ($was ?? $rules)->gives(...$before);
-        $new = $rules->gives(...$now);
+        $old = $this->gives($was ?? $rules, $before);
+        $new = $this->gives($rules, $now);
 
         foreach ($new['stats'] as $stat => $value) {
             $this->gain($player, $stat, $value - $old['stats'][$stat]);
@@ -153,6 +163,19 @@ final class Progression
         foreach ($game->getPlayers() as $player) {
             $this->refreshTexts($player);
         }
+    }
+
+    /** Rules::gives plus the active effects of the snapshot, stacked like levels */
+    private function gives(Rules $rules, array $snapshot): array
+    {
+        $gives = $rules->gives(...\array_slice($snapshot, 0, 5));
+        foreach ($snapshot[5] as $effect) {
+            foreach ($effect['stats'] as $stat => $gain) {
+                $gives['stats'][$stat] += $gain;
+            }
+            $gives['grant'] = array_values(array_unique([...$gives['grant'], ...$effect['grant']]));
+        }
+        return $gives;
     }
 
     /** A gain on a maximum raises the current value as much, a loss never leaves more than the new maximum */

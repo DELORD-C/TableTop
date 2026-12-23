@@ -3,6 +3,7 @@
 namespace App\Controller\MJ;
 
 use App\Entity\Ability;
+use App\Entity\ActiveEffect;
 use App\Entity\ChangeRequest;
 use App\Entity\Player;
 use App\Repository\AbilityRepository;
@@ -31,6 +32,7 @@ class RequestController extends AbstractController
             'requests' => $requests->findForGame($this->getUser()->getGame()),
             'abilities' => $abilities->findPending($this->getUser()->getGame()),
             'creations' => $this->creations(),
+            'effects' => $this->getUser()->getGame()->getPendingEffects(),
         ]);
     }
 
@@ -50,6 +52,9 @@ class RequestController extends AbstractController
             }
             foreach ($this->creations() as $player) {
                 $progression->resolveCreation($player, true);
+            }
+            foreach ($game->getPendingEffects() as $effect) {
+                $this->resolveEffect($effect, true, $em, $progression);
             }
         }
         $em->flush();
@@ -90,6 +95,33 @@ class RequestController extends AbstractController
         $em->flush();
         $notifier->notify($ability->getPlayer(), $what . ('approve' === $outcome ? ' accepté' : ' refusé'), '« ' . $title . ' »', '/character');
         return $this->json(true);
+    }
+
+    /** Active effect added or removed by a player (App\Controller\EffectController) */
+    #[Route('/effect/{effect}/{outcome}', requirements: ['outcome' => 'approve|reject'], methods: ['POST'])]
+    #[IsGranted(GameVoter::EDIT, 'effect')]
+    public function effect(ActiveEffect $effect, string $outcome, EntityManagerInterface $em, PushNotifier $notifier, Progression $progression): JsonResponse
+    {
+        $what = [ActiveEffect::ADD => 'Effet', ActiveEffect::REMOVE => 'Fin de l\'effet'][$effect->getPending()] ?? null;
+        if (null === $what) {
+            return $this->json(true); // already resolved
+        }
+        $this->resolveEffect($effect, 'approve' === $outcome, $em, $progression);
+        $em->flush();
+        $notifier->notify($effect->getPlayer(), $what . ('approve' === $outcome ? ' accepté' : ' refusé'), '« ' . $effect->getTitle() . ' »', '/character');
+        return $this->json(true);
+    }
+
+    /** An accepted add or a refused removal keeps the effect (active), the others delete it; stats and abilities follow */
+    private function resolveEffect(ActiveEffect $effect, bool $accept, EntityManagerInterface $em, Progression $progression): void
+    {
+        $player = $effect->getPlayer();
+        if ($accept === (ActiveEffect::ADD === $effect->getPending())) {
+            $progression->withEffects($player, fn () => $effect->setPending(null));
+        } else {
+            $progression->withEffects($player, fn () => $player->removeEffect($effect));
+            $em->remove($effect);
+        }
     }
 
     #[Route('/{changeRequest}/approve', methods: ['POST'])]

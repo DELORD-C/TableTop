@@ -62,10 +62,30 @@
                     </div>
                 </div>
             {% endfor %}
-            {% if not requests and not abilities and not creations %}
+            {% for e in effects %}
+                {% set d = e.describe %}
+                <div class="request card mb-2">
+                    <div class="card-body d-flex align-items-start gap-3 flex-wrap">
+                        {{ icons.portrait(e.player) }}
+                        <div class="flex-grow-1">
+                            <strong>{{ e.player.username }}</strong> {{ e.pending == 'add' ? 'ajoute' : 'retire' }} un <strong>effet actif</strong>
+                            <div class="ability-diff"><div class="{{ e.pending == 'add' ? 'new' : 'old' }}">
+                                {% if e.icon %}<img class="ability-icon" src="/wow/{{ e.icon }}.jpg" alt=""> {% endif %}<strong>{{ e.title }}</strong>
+                                {% for line in d.lines %}<div class="small text-warning">{{ line }}</div>{% endfor %}
+                                {% if d.abilities %}<div class="small">Donne : {{ d.abilities|map(a => a.title)|join(', ') }}</div>{% endif %}
+                                {% if e.description %}<p>{{ e.description|nl2br }}</p>{% endif %}
+                            </div></div>
+                            <div class="small text-secondary">{{ e.pendingAt|date('d/m H:i') }}</div>
+                        </div>
+                        <button class="btn btn-success" data-action="/mj/requests/effect/{{ e.id }}/approve"><i class="bi bi-check-lg me-1"></i>Accepter</button>
+                        <button class="btn btn-outline-danger" data-action="/mj/requests/effect/{{ e.id }}/reject"><i class="bi bi-x-lg me-1"></i>Refuser</button>
+                    </div>
+                </div>
+            {% endfor %}
+            {% if not requests and not abilities and not creations and not effects %}
                 <p class="text-secondary">Aucune demande en attente.</p>
             {% endif %}
         </div>
-        <p class="small text-secondary mt-3">Passent par ici : PV/PC/PM max, niveau, stats, initiative, bonus/malus, les capacités actives et passives, et ce que les joueurs gagnent en objets et en or. Refuser un nouvel objet le supprime.</p>
+        <p class="small text-secondary mt-3">Passent par ici : PV/PC/PM max, niveau, stats, initiative, bonus/malus, les capacités actives et passives, les effets actifs, et ce que les joueurs gagnent en objets et en or. Refuser un nouvel objet le supprime.</p>
     </div>
 {% endblock %}
