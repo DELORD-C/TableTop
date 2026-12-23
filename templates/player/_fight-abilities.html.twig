@@ -1,0 +1,24 @@
+{# The player's abilities on the fight page, read only (edited on the sheet, includes/_abilities.html.twig): tap one for its description. #}
+<div class="fight-abilities" data-live="fight-abilities">
+    {% for type, label in constant('App\\Entity\\Ability::TYPES') %}
+        <div class="card abilities">
+            <div class="card-header">{{ label }}</div>
+            <ul class="ability-list">
+                {% for a in app.user.abilities(type)|filter(a => a.pending != 'add') %}
+                    <li class="ability">
+                        <details>
+                            <summary class="ability-head">
+                                {% if a.icon %}<img class="ability-icon" src="/wow/{{ a.icon }}.jpg" alt="">{% endif %}
+                                <span class="ability-name">{{ a.title }}</span>
+                                {% include 'includes/_ability-effects.html.twig' with {fx: a.effects} only %}
+                            </summary>
+                            {% if a.description %}<p class="ability-desc">{{ a.description|nl2br }}</p>{% endif %}
+                        </details>
+                    </li>
+                {% else %}
+                    <li class="text-secondary small">Aucune.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endfor %}
+</div>

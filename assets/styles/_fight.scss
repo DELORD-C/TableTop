@@ -442,3 +442,35 @@
 details > summary.card-header {
   cursor: pointer;
 }
+
+// The player's abilities beside their panel (templates/player/_fight-abilities.html.twig): tap one for its description
+.fight-abilities {
+  display: grid;
+  gap: 1rem;
+
+  .ability-list {
+    list-style: none;
+    margin: 0;
+    padding: .5rem;
+    display: grid;
+    gap: .4rem;
+  }
+
+  .ability {
+    border: 1px solid $line;
+    border-radius: $border-radius;
+    background: $raised;
+  }
+
+  summary {
+    list-style: none;
+    padding: .5rem .6rem;
+    cursor: pointer;
+
+    &::-webkit-details-marker { display: none; }
+    &::after { content: '\F282'; margin-left: auto; font-family: bootstrap-icons; color: $muted; transition: transform .2s; }
+  }
+
+  details[open] summary::after { transform: rotate(180deg); }
+  .ability-desc { padding: 0 .6rem .6rem; }
+}
