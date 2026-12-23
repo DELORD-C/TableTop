@@ -34,7 +34,7 @@ class PlayerController extends AbstractController
 
     /**
      * The player's own sheet, autosaved field by field (assets/js/ajax.js).
-     * Guarded fields (ChangeRequest::FIELDS: maxima, level, stats, bonus / malus) are not applied: they become requests the MJ validates.
+     * Guarded fields (ChangeRequest::FIELDS: maxima, stats, bonus / malus) are not applied: they become requests the MJ validates.
      */
     #[Route('/character')]
     #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]

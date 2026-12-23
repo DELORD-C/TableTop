@@ -4,6 +4,8 @@
     <div class="container-fluid px-4 dashboard">
         <div class="d-flex align-items-center gap-3 flex-wrap">
             <h1 class="me-auto">Table</h1>
+            <span data-live="level">Niveau <strong>{{ app.user.game.level }}</strong></span>
+            <button type="button" class="btn btn-sm btn-warning" data-level-up data-confirm="Faire gagner un niveau à tout le groupe ?"><i class="bi bi-arrow-up-circle-fill"></i> Level up</button>
             <a data-turbo="false" class="btn btn-sm btn-outline-light" href="{{ path('app_mj_export') }}"><i class="bi bi-download"></i> Exporter la partie</a>
         </div>
         <div class="dashboard-grid" data-live="dashboard">
@@ -14,7 +16,7 @@
                             <img class="token" alt="" src="{{ asset('uploads/' ~ (p.token.image ?? 'default.png')) }}" onerror="this.onerror=null;this.src='/uploads/default.png'">
                             <div class="flex-grow-1">
                                 <h2>{{ p.username }} <small>{{ p.name }}</small></h2>
-                                <div class="small text-secondary">{{ [p.race, p.class, p.spec]|filter(v => v)|join(' · ') }} · niv. {{ p.lvl }}</div>
+                                <div class="small text-secondary">{{ [p.race, p.class, p.spec]|filter(v => v)|join(' · ') }} · niv. {{ app.user.game.level }}</div>
                             </div>
                             <span class="presence {{ p.online ? 'online' }}" title="{{ p.lastSeenAt ? 'Vu à ' ~ p.lastSeenAt|date('H:i') : 'Jamais connecté' }}">
                                 {{ p.online ? 'en ligne' : 'hors ligne' }}

@@ -24,6 +24,8 @@ require('./js/pwa');
 require('./js/live');
 require('./js/push');
 require('./js/chat');
+require('./js/wow');
+require('./js/levelup');
 
 // Start the Stimulus application
 import './bootstrap';

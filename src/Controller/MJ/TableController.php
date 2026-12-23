@@ -9,6 +9,7 @@ use App\Repository\ChangeRequestRepository;
 use App\Repository\EncounterRepository;
 use App\Repository\PNJRepository;
 use App\Repository\TokenRepository;
+use App\Service\PushNotifier;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -94,6 +95,22 @@ class TableController extends AbstractController
         return $this->redirectToRoute('app_mj_pnj_list');
     }
 
+    /** The whole group gains a level: players get a push, open pages play the animation (assets/js/levelup.js) */
+    #[Route('/level-up', name: 'app_mj_level_up', methods: ['POST'])]
+    #[IsCsrfTokenValid('api', tokenKey: 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
+    public function levelUp(EntityManagerInterface $em, PushNotifier $push): JsonResponse
+    {
+        $game = $this->game()->levelUp();
+        $em->flush();
+        foreach ($game->getPlayers() as $player) {
+            if (!\in_array('ROLE_MJ', $player->getRoles(), true)) {
+                $push->notify($player, 'Niveau ' . $game->getLevel() . ' !', 'Le groupe gagne un niveau.', '/character', 'tabletop-level');
+            }
+        }
+
+        return $this->json($game->getLevel());
+    }
+
     /** Everything of the game except passwords, as one JSON file (backup / archive). */
     #[Route('/export', name: 'app_mj_export')]
     public function exportGame(PNJRepository $pnjs): JsonResponse
@@ -103,11 +120,11 @@ class TableController extends AbstractController
 
         return $this->download([
             'exportedAt' => (new \DateTimeImmutable())->format(DATE_ATOM),
-            'game' => ['name' => $game->getName(), 'notes' => $game->getNotes(), 'mjNotes' => $game->getMjNotes(), 'gold' => $inventory?->getMoney()],
+            'game' => ['name' => $game->getName(), 'level' => $game->getLevel(), 'notes' => $game->getNotes(), 'mjNotes' => $game->getMjNotes(), 'gold' => $inventory?->getMoney()],
             'players' => array_map(fn (Player $p) => [
                 'username' => $p->getUsername(),
                 'mj' => \in_array('ROLE_MJ', $p->getRoles(), true),
-                'name' => $p->getName(), 'race' => $p->getRace(), 'class' => $p->getClass(), 'spec' => $p->getSpec(), 'job' => $p->getJob(), 'lvl' => $p->getLvl(),
+                'name' => $p->getName(), 'race' => $p->getRace(), 'class' => $p->getClass(), 'spec' => $p->getSpec(), 'job' => $p->getJob(),
                 'PV' => $p->getPV(), 'PVM' => $p->getPVM(), 'PC' => $p->getPC(), 'PCM' => $p->getPCM(), 'PM' => $p->getPM(), 'PMM' => $p->getPMM(), 'PD' => $p->getPD(),
                 'strength' => $p->getStrength(), 'intel' => $p->getIntel(), 'social' => $p->getSocial(), 'perception' => $p->getPerception(), 'speed' => $p->getSpeed(),
                 'dmgDice' => $p->getDmgDice(), 'dmgFixed' => $p->getDmgFixed(), 'gold' => $p->getGold(),

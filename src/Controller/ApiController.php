@@ -28,7 +28,7 @@ class ApiController extends AbstractController
 {
     private const STATS = ['PV', 'PC', 'PM'];
 
-    /** Polled by assets/js/live.js: a different number means something changed in the game. */
+    /** Polled by assets/js/live.js: a different version means something changed in the game. */
     #[Route('/version', methods: ['GET'])]
     public function version(EntityManagerInterface $em): JsonResponse
     {
@@ -37,7 +37,8 @@ class ApiController extends AbstractController
             'UPDATE player SET last_seen_at = NOW() WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < NOW() - INTERVAL 20 SECOND)',
             [$this->getUser()->getId()],
         );
-        return $this->json($this->game()->getVersion());
+        // level: a higher one than seen before plays the level up (assets/js/levelup.js)
+        return $this->json(['version' => $this->game()->getVersion(), 'level' => $this->game()->getLevel()]);
     }
 
     #[Route('/player/{player}', methods: ['GET'])]

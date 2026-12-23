@@ -3,12 +3,15 @@
 namespace App\Entity;
 
 use App\DataClass\PlayerClass;
+use App\DataClass\Wow;
 use App\Repository\PlayerRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Attribute\Ignore;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -63,9 +66,6 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
 
     #[ORM\Column(nullable: true)]
     private ?int $PD = null;
-
-    #[ORM\Column(nullable: true)]
-    private ?int $lvl = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $lore = null;
@@ -160,6 +160,15 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
         return $this->id;
     }
 
+    /** The class must be playable by the race, the spec must be one of the class (App\DataClass\Wow) */
+    #[Assert\Callback]
+    public function validateWow(ExecutionContextInterface $context): void
+    {
+        if (!Wow::isValid($this->race, $this->class, $this->spec)) {
+            $context->buildViolation('Combinaison race / classe / spécialisation impossible.')->atPath('class')->addViolation();
+        }
+    }
+
     public function getName(): ?string
     {
         return $this->name;
@@ -177,7 +186,7 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
         return $this->race;
     }
 
-    public function setRace(string $race): self
+    public function setRace(?string $race): self
     {
         $this->race = $race;
 
@@ -330,18 +339,6 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     public function setGold(int $gold): self
     {
         $this->gold = max(0, $gold);
-        return $this;
-    }
-
-    public function getLvl(): ?int
-    {
-        return $this->lvl;
-    }
-
-    public function setLvl(int $lvl): self
-    {
-        $this->lvl = $lvl;
-
         return $this;
     }
 

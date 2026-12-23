@@ -68,6 +68,9 @@ class SoundController extends AbstractController
     #[IsGranted(GameVoter::EDIT, 'sound')]
     function delete (Sound $sound, EntityManagerInterface $em, FileUploader $uploader): RedirectResponse
     {
+        if ($sound->getCode()) {
+            throw $this->createAccessDeniedException('Default sound');
+        }
         $uploader->remove($sound->getFile(), 'sound');
         $em->remove($sound);
         $em->flush();

@@ -14,7 +14,6 @@ class PlayerClass
     const PMM = 0;
     const PM = 0;
     const PD = 1;
-    const lvl = 1;
     const dmg_dice = 1;
     const dmg_fixed = 0;
     const strength = 10;
@@ -31,7 +30,6 @@ class PlayerClass
         $entity->setPMM(self::PMM);
         $entity->setPM(self::PM);
         $entity->setPD(self::PD);
-        $entity->setLvl(self::lvl);
         $entity->setDmgDice(self::dmg_dice);
         $entity->setDmgFixed(self::dmg_fixed);
         $entity->setStrength(self::strength);

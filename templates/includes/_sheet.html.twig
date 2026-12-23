@@ -1,7 +1,7 @@
 {#
   Character sheet body, autosaved (form.api-form, assets/js/ajax.js). Shared by the player's /character and the MJ's /mj/player/edit.
   Vars: p (Player), form (PlayerEditType), pending (ChangeRequests by field), mj (bool).
-  For a player, guarded fields (maxima, level) create a change request the MJ validates: they show the asked value
+  For a player, guarded fields (maxima, stats) create a change request the MJ validates: they show the asked value
   ([data-no-sync] so polling doesn't reset it) and a hint. The MJ edits them directly (pending is empty).
 #}
 {% macro guarded(field, label, pending) %}
@@ -32,7 +32,8 @@
             {% for f in [form.username, form.name, form.race, form.class, form.spec, form.job] %}{{ form_row(f) }}{% endfor %}
         </div>
         <div class="level">
-            {{ _self.guarded(form.lvl, 'Niveau', pending) }}
+            <div class="small text-secondary">Niveau</div>
+            <div class="fs-4 fw-bold" data-live="level" title="Le même pour tout le groupe, le MJ le monte">{{ p.game.level }}</div>
             <label for="{{ form.token.vars.id }}" class="small text-secondary mt-2">Token</label>
             {{ form_widget(form.token, {attr: {class: 'form-select form-select-sm'}}) }}
         </div>

@@ -186,7 +186,7 @@ class Ptitar
             if (\in_array('ROLE_MJ', $p->getRoles(), true)) {
                 continue;
             }
-            $sheet = implode(', ', array_filter([$p->getRace(), $p->getClass(), $p->getLvl() ? 'niveau ' . $p->getLvl() : null]));
+            $sheet = implode(', ', array_filter([$p->getRace(), $p->getClass(), $p->getSpec(), 'niveau ' . $game->getLevel()]));
             $characters[] = \sprintf("- %s (joué par %s)%s%s", $p->getName() ?: $p->getUsername(), $p->getUsername(), $sheet ? ' : ' . $sheet : '', $p->getLore() ? "\n  " . str_replace("\n", "\n  ", trim($p->getLore())) : '');
         }
 

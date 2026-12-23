@@ -2,9 +2,11 @@
 
 namespace App\Form;
 
+use App\DataClass\Wow;
 use App\Entity\Player;
 use App\Entity\Token;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
@@ -17,6 +19,7 @@ class PlayerEditType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        $specs = array_unique(array_merge(...array_values(Wow::SPECS)));
         $builder
             ->add('username', TextType::class, [
                 'label' => 'Prénom',
@@ -33,26 +36,30 @@ class PlayerEditType extends AbstractType
                     'class' => 'form-floating',
                 ]
             ])
-            ->add('race', TextType::class, [
+            // Selects filtered by race then class in the browser (assets/js/wow.js), checked on save (Player::validateWow)
+            ->add('race', ChoiceType::class, [
                 'label' => 'Race',
-                'attr' => ['placeholder' => 'Race'],
-                'row_attr' => [
-                    'class' => 'form-floating',
-                ]
+                'choices' => Wow::raceChoices(),
+                'required' => false,
+                'placeholder' => '—',
+                'attr' => ['data-wow' => 'race'],
+                'row_attr' => ['class' => 'form-floating'],
             ])
-            ->add('class', TextType::class, [
+            ->add('class', ChoiceType::class, [
                 'label' => 'Classe',
-                'attr' => ['placeholder' => 'Classe'],
-                'row_attr' => [
-                    'class' => 'form-floating',
-                ]
+                'choices' => array_combine(array_keys(Wow::SPECS), array_keys(Wow::SPECS)),
+                'required' => false,
+                'placeholder' => '—',
+                'attr' => ['data-wow' => 'class', 'data-options' => json_encode(Wow::classesByRace())],
+                'row_attr' => ['class' => 'form-floating'],
             ])
-            ->add('spec', TextType::class, [
+            ->add('spec', ChoiceType::class, [
                 'label' => 'Spécialisation',
-                'attr' => ['placeholder' => 'Spécialisation'],
-                'row_attr' => [
-                    'class' => 'form-floating',
-                ]
+                'choices' => array_combine($specs, $specs),
+                'required' => false,
+                'placeholder' => '—',
+                'attr' => ['data-wow' => 'spec', 'data-options' => json_encode(Wow::SPECS)],
+                'row_attr' => ['class' => 'form-floating'],
             ])
             ->add('job', TextType::class, [
                 'label' => 'Métier',
@@ -106,13 +113,6 @@ class PlayerEditType extends AbstractType
             ->add('PD', IntegerType::class, [
                 'label' => 'PD',
                 'attr' => ['placeholder' => 'PD'],
-                'row_attr' => [
-                    'class' => 'form-floating',
-                ]
-            ])
-            ->add('lvl', IntegerType::class, [
-                'label' => 'Niveau',
-                'attr' => ['placeholder' => 'Niveau'],
                 'row_attr' => [
                     'class' => 'form-floating',
                 ]

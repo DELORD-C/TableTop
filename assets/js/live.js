@@ -7,6 +7,7 @@ const INTERVAL = 2000;
 let version = null;
 let busy = false;
 let again = false;
+let level = null; // kept across pages: a level up seen once plays once (assets/js/levelup.js)
 let stale = false; // a region was skipped (being edited): refresh it on the next tick even if nothing else changed
 
 async function poll() {
@@ -19,7 +20,9 @@ async function poll() {
     try {
         const response = await fetch('/api/version', { headers: { Accept: 'application/json' } });
         if (!response.ok) return;
-        const current = await response.json();
+        const { version: current, level: now } = await response.json();
+        if (level !== null && now > level) document.dispatchEvent(new CustomEvent('game:level', { detail: now }));
+        level = now;
         if ((version !== null && current !== version) || stale) {
             await refreshRegions();
             document.dispatchEvent(new CustomEvent('game:changed'));

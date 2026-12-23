@@ -115,3 +115,63 @@
   &.pc { --gauge: #{$pc}; }
   &.pm { --gauge: #{$pm}; }
 }
+
+// Level up of the group (assets/js/levelup.js): golden burst over the page, gone after 4.5s or on click
+.level-up-burst {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, rgba($brass, .35), rgba($ink-deep, .85) 60%);
+  animation: levelup-fade 4.5s ease forwards;
+  overflow: hidden;
+  cursor: pointer;
+
+  .rays {
+    position: absolute;
+    width: 160vmax;
+    height: 160vmax;
+    background: repeating-conic-gradient(rgba($brass, .22) 0 6deg, transparent 6deg 18deg);
+    mask: radial-gradient(circle, #000 0, transparent 55%);
+    animation: levelup-spin 9s linear infinite;
+  }
+
+  .text {
+    position: relative;
+    text-align: center;
+    color: $parchment;
+    font-family: 'Alegreya', serif;
+    animation: levelup-pop .9s cubic-bezier(.2, 1.6, .4, 1) both;
+
+    small { display: block; font-size: 1.4rem; color: $muted; letter-spacing: .1em; text-transform: uppercase; }
+    strong {
+      display: block;
+      font-size: clamp(3.5rem, 13vw, 9rem);
+      line-height: 1;
+      color: $brass;
+      text-shadow: 0 0 30px rgba($brass, .8), 0 4px 0 darken($brass, 25%);
+    }
+  }
+
+  // sparks flying out from the center
+  i {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: lighten($brass, 15%);
+    box-shadow: 0 0 12px $brass;
+    transform: rotate(var(--a)) translateY(0);
+    animation: levelup-spark 1.4s var(--d) ease-out forwards;
+  }
+}
+
+@keyframes levelup-fade { 0% { opacity: 0; } 8%, 80% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+@keyframes levelup-spin { to { transform: rotate(360deg); } }
+@keyframes levelup-pop { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes levelup-spark { from { transform: rotate(var(--a)) translateY(0); opacity: 1; } to { transform: rotate(var(--a)) translateY(-45vmin); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .level-up-burst .rays, .level-up-burst i { animation: none; display: none; }
+}

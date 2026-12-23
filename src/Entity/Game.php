@@ -60,6 +60,10 @@ class Game
     #[ORM\Column(length: 255)]
     private ?string $ambiance = null;
 
+    /** Level of every character of the game: they always level up together (MJ's level up, TableController::levelUp) */
+    #[ORM\Column(options: ['default' => 1])]
+    private int $level = 1;
+
     /** Bumped by GameVersionListener on every change, polled by assets/js/live.js. */
     #[ORM\Column(options: ['default' => 0])]
     private int $version = 0;
@@ -261,6 +265,24 @@ class Game
     public function getVersion(): int
     {
         return $this->version;
+    }
+
+    public function getLevel(): int
+    {
+        return $this->level;
+    }
+
+    public function levelUp(): static
+    {
+        $this->level++;
+
+        return $this;
+    }
+
+    /** One of Sound::DEFAULTS, e.g. to play it after an action (assets/js/sound.js playSfx) */
+    public function getSound(string $code): ?Sound
+    {
+        return $this->sounds->findFirst(fn ($i, Sound $sound) => $sound->getCode() === $code);
     }
 
     public function getAmbiance(): ?string
