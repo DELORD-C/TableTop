@@ -136,6 +136,15 @@ class ProgressionTest extends TableTestCase
     }
 
     /** The sheet form as the autosave sends it */
+    public function testSheetResourcesStayBetweenZeroAndTheMax(): void
+    {
+        $this->as($this->mj);
+        $this->client->request('POST', '/mj/player/edit/' . $this->alice->getId(), ['player_edit' => $this->sheet(['PV' => 99, 'PC' => -4])]);
+        self::assertResponseIsSuccessful();
+        $alice = $this->reload($this->alice);
+        self::assertSame([10, 0], [$alice->getPV(), $alice->getPC()]);
+    }
+
     private function sheet(array $values, ?Player $player = null): array
     {
         $player ??= $this->alice;

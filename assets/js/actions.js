@@ -1,4 +1,4 @@
-import { post } from './api';
+import { batch, post } from './api';
 
 // Declarative actions for server-rendered pages: every action is a POST, then live.js re-renders the [data-live] regions.
 //   <button data-action="/api/..." data-params='{"k":1}' data-confirm="...">
@@ -56,6 +56,10 @@ document.addEventListener('submit', (e) => {
     const form = e.target.closest('form[data-action-form]');
     if (!form) return;
     e.preventDefault();
+    if (form.matches('.hp-form') && e.submitter?.name === 'delta') {
+        hpStep(form, parseInt(e.submitter.value, 10));
+        return;
+    }
     if (e.submitter?.dataset.confirm && !confirm(e.submitter.dataset.confirm)) return;
     document.activeElement?.blur(); // live.js leaves regions alone while an input has focus
     run(form.getAttribute('action'), new FormData(form, e.submitter));
@@ -69,6 +73,28 @@ document.addEventListener('change', (e) => {
     input.blur();
     run(input.dataset.actionChange, { ...JSON.parse(input.dataset.params || '{}'), [input.name]: input.value });
 });
+
+// Combatant −/+ PV: drawn at once, batched (assets/js/api.js) so spamming doesn't race or bounce back.
+function hpStep(form, step) {
+    const gauge = form.closest('.hp').querySelector('.gauge.hp');
+    const strong = gauge.querySelector('strong');
+    const [actual, max] = strong.textContent.split('/').map(n => parseInt(n, 10) || 0);
+    const value = Math.max(0, Math.min(max, actual + step));
+    const show = (v) => {
+        strong.textContent = v + '/' + max;
+        gauge.querySelector('.bar > div').style.width = (max > 0 ? Math.min(100, v * 100 / max) : 0) + '%';
+    };
+    if (value === actual) return;
+    show(value);
+    batch(form, value - actual, async (delta) => {
+        const response = await post(form.getAttribute('action'), { delta });
+        if (!response.ok) {
+            toast("L'action a échoué (" + response.status + ')', true);
+            throw response;
+        }
+        return response.json();
+    }, show);
+}
 
 // Deletes with a 5 s "Annuler" instead of a blocking confirm().
 // Leaving the page (reload, navigation) sends the pending deletes right away instead of dropping them.

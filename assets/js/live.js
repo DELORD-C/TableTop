@@ -9,6 +9,7 @@ let busy = false;
 let again = false;
 let level = null; // kept across pages: a level up seen once plays once (assets/js/levelup.js)
 let rests = null; // same for the group's rests
+let writes = 0; // bumped by our own writes: a render fetched before one of them is outdated
 let stale = false; // a region was skipped (being edited): refresh it on the next tick even if nothing else changed
 
 async function poll() {
@@ -47,8 +48,13 @@ async function refreshRegions() {
     const regions = document.querySelectorAll('[data-live]');
     if (!regions.length) return;
 
+    const seen = writes;
     const html = await fetch(location.href, { headers: { 'X-Live-Refresh': '1' } }).then(r => r.ok ? r.text() : null);
     if (!html) return;
+    if (seen !== writes) {
+        stale = true;
+        return;
+    }
     const fresh = new DOMParser().parseFromString(html, 'text/html');
 
     const names = (root) => [...root.querySelectorAll('[data-live]')].map(el => el.dataset.live).join();
@@ -72,7 +78,7 @@ async function refreshRegions() {
 
 setInterval(poll, INTERVAL);
 // After an action of ours: refresh right away instead of waiting for the next tick.
-document.addEventListener('live:refresh', poll);
+document.addEventListener('live:refresh', () => { writes++; poll(); });
 document.addEventListener('visibilitychange', poll);
 // A page navigation must not compare against the version seen on the previous page.
 document.addEventListener('turbo:load', () => { version = null; poll(); });

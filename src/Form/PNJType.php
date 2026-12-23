@@ -11,6 +11,8 @@ use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 class PNJType extends AbstractType
@@ -97,6 +99,16 @@ class PNJType extends AbstractType
                 'row_attr' => ['class' => 'form-floating mb-3'],
             ])
             ;
+
+        // −/+ on the sheet or a typed value: the current points stay between 0 and their max
+        $builder->addEventListener(FormEvents::POST_SUBMIT, function (FormEvent $event): void {
+            $entity = $event->getData();
+            foreach (['PV'] as $stat) {
+                if (null !== $value = $entity->{'get' . $stat}()) {
+                    $entity->{'set' . $stat}(max(0, min($value, $entity->{'get' . $stat . 'M'}() ?? $value)));
+                }
+            }
+        });
     }
 
     public function configureOptions(OptionsResolver $resolver): void

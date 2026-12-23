@@ -1,4 +1,4 @@
-import { post } from './api';
+import { batch, post } from './api';
 
 let timeout;
 
@@ -12,10 +12,14 @@ for (const type of ['input', 'change']) {
     document.addEventListener(type, function (e) {
         const input = e.target.closest('.api-form input, .api-form select, .api-form textarea');
         if (!input || input.closest('[data-action-form]')) return;
+        input.form.edits = (input.form.edits || 0) + 1;
+        input.form.dataset.pending = ''; // until saved: neither live.js nor game:changed may put the old values back
         clearTimeout(timeout);
         timeout = setTimeout(function () {
             if (input.value.length > 0) {
                 sendForm(input.form);
+            } else {
+                delete input.form.dataset.pending;
             }
         }, 300);
     });
@@ -33,7 +37,7 @@ document.addEventListener('game:changed', function () {
     for (let form of document.querySelectorAll('form.api-form[update]')) {
         fetch('/api/' + form.getAttribute('update'))
             .then(response => response.ok ? response.json() : null)
-            .then(data => data && updateFormInputs(form, data))
+            .then(data => data && !form.hasAttribute('data-pending') && updateFormInputs(form, data))
             .then(syncSheet);
     }
 
@@ -41,39 +45,34 @@ document.addEventListener('game:changed', function () {
 });
 
 // Resource +/- buttons (PV/PC/PM). Delegated so cards replaced by live refresh keep working.
-// Clicks are batched per stat and sent as one delta; [data-pending] keeps live.js from replacing the card meanwhile.
 document.addEventListener('click', function (e) {
     const btn = e.target.closest('.stat-controls > button');
     if (!btn) return;
 
     const container = btn.parentElement,
-        op = btn.textContent.trim() === '+' ? 1 : -1,
         max = parseInt(container.getAttribute('max')),
         span = container.querySelector('span'),
-        actual = parseInt(span.textContent);
+        actual = parseInt(span.textContent),
+        value = Math.max(0, Math.min(max, actual + (btn.textContent.trim() === '+' ? 1 : -1)));
+    const show = (v) => {
+        span.textContent = v;
+        container.querySelector('p').style.setProperty('--pct', max > 0 ? Math.min(100, v * 100 / max) : 0);
+    };
 
-    if (!((op === 1 && actual < max) || (op === -1 && actual > 0))) return;
-
-    clearTimeout(container.updateTimeout);
-    container.delta = (container.delta || 0) + op;
-    container.dataset.pending = '';
-    container.querySelector('p').style.setProperty('--pct', max > 0 ? Math.min(100, (actual + op) * 100 / max) : 0);
-    span.textContent = actual + op;
-
-    container.updateTimeout = setTimeout(function () {
-        const delta = container.delta;
-        container.delta = 0;
-        post('/api/stat/' + container.getAttribute('type').toLowerCase() + '/' + container.getAttribute('id') + '/' + container.getAttribute('stat') + '/' + delta)
+    if (value === actual) return;
+    show(value);
+    batch(container, value - actual,
+        delta => post('/api/stat/' + container.getAttribute('type').toLowerCase() + '/' + container.getAttribute('id') + '/' + container.getAttribute('stat') + '/' + delta)
             .then(response => response.ok ? response.json() : Promise.reject(response))
-            .then(value => { span.textContent = value; })
-            .catch(fail)
-            .finally(() => { if (!container.delta) delete container.dataset.pending; });
-    }, 300);
+            .catch(error => { fail(); throw error; }),
+        show);
 });
 
 
 function sendForm (form) {
+    const edits = form.edits;
     post(form.action, new FormData(form))
+        .finally(() => form.edits === edits && delete form.dataset.pending)
         .then(function (response) {
             if (response.status !== 200) {
                 console.log(response);
@@ -145,8 +144,9 @@ function filterPnjs () {
 document.addEventListener('click', function (e) {
     const button = e.target.closest('button.step[data-step]');
     if (!button) return;
-    const input = button.parentElement.querySelector('input');
-    input.value = (parseInt(input.value, 10) || 0) + parseInt(button.dataset.step, 10);
+    const [input, max] = button.closest('[data-resource]')?.querySelectorAll('input') ?? [button.parentElement.querySelector('input')];
+    const value = (parseInt(input.value, 10) || 0) + parseInt(button.dataset.step, 10);
+    input.value = Math.max(0, max ? Math.min(parseInt(max.value, 10) || 0, value) : value);
     input.dispatchEvent(new Event('input', { bubbles: true }));
 });
 
