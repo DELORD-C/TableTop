@@ -23,6 +23,7 @@
     {% endif %}
 {% endmacro %}
 
+{% import 'includes/_icons.html.twig' as icons %}
 {{ form_start(form) }}
 
 <section class="sheet-head card">
@@ -42,21 +43,21 @@
 
 <section class="sheet-resources">
     {% for r in [
-        {key: 'PV', max: 'PVM', label: 'Points de vie', icon: 'heart-fill', color: 'hp'},
-        {key: 'PC', max: 'PCM', label: 'Points de compétence', icon: 'gear-fill', color: 'pc'},
-        {key: 'PM', max: 'PMM', label: 'Points de magie', icon: 'droplet-fill', color: 'pm'}
+        {key: 'PV', max: 'PVM', label: 'Points de vie', color: 'hp'},
+        {key: 'PC', max: 'PCM', label: 'Points de compétence', color: 'pc'},
+        {key: 'PM', max: 'PMM', label: 'Points de magie', color: 'pm'}
     ] %}
         {% set value = attribute(p, r.key) ?? 0 %}
         {% set max = attribute(p, r.max) ?? 0 %}
-        <div class="resource card {{ r.color }}">
+        <div class="resource card {{ r.color }}" data-resource>
             <div class="card-body">
-                <div class="resource-title"><i class="bi bi-{{ r.icon }}"></i> {{ r.label }}</div>
+                <div class="resource-title">{{ icons.resource(r.key) }} {{ r.label }}</div>
                 <div class="resource-value">
                     <button type="button" class="btn btn-outline-light step" data-step="-1" aria-label="{{ r.key }} -1">−</button>
                     {{ form_widget(attribute(form, r.key), {attr: {class: 'form-control current', 'aria-label': r.label}}) }}
                     <button type="button" class="btn btn-outline-light step" data-step="1" aria-label="{{ r.key }} +1">+</button>
                 </div>
-                <div class="hp-bar"><div class="ok" style="width: {{ max > 0 ? min(100, value * 100 / max) : 0 }}%"></div></div>
+                <div class="hp-bar"><div style="width: {{ max > 0 ? min(100, value * 100 / max) : 0 }}%"></div></div>
                 {{ _self.guarded(attribute(form, r.max), 'Max', pending) }}
             </div>
         </div>

@@ -94,28 +94,6 @@
   }
 }
 
-.gauge {
-  display: grid;
-  grid-template-columns: 28px 1fr 56px;
-  gap: .5rem;
-  align-items: center;
-  font-size: .85rem;
-
-  .bar {
-    height: 8px;
-    border-radius: 4px;
-    background: rgba(255, 255, 255, .1);
-    overflow: hidden;
-
-    > div { height: 100%; background: var(--gauge); }
-  }
-
-  strong { text-align: right; }
-  &.hp { --gauge: #{$hp}; }
-  &.pc { --gauge: #{$pc}; }
-  &.pm { --gauge: #{$pm}; }
-}
-
 // Level up of the group (assets/js/levelup.js): golden burst over the page, gone after 4.5s or on click
 .level-up-burst {
   position: fixed;

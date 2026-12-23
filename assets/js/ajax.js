@@ -33,7 +33,8 @@ document.addEventListener('game:changed', function () {
     for (let form of document.querySelectorAll('form.api-form[update]')) {
         fetch('/api/' + form.getAttribute('update'))
             .then(response => response.ok ? response.json() : null)
-            .then(data => data && updateFormInputs(form, data));
+            .then(data => data && updateFormInputs(form, data))
+            .then(syncResourceBars);
     }
 
     filterPnjs();
@@ -56,7 +57,7 @@ document.addEventListener('click', function (e) {
     clearTimeout(container.updateTimeout);
     container.delta = (container.delta || 0) + op;
     container.dataset.pending = '';
-    container.querySelector('.mask').style.height = Math.min(100, 100 - Math.round((actual + op) * 100 / max)) + '%';
+    container.querySelector('p').style.setProperty('--pct', max > 0 ? Math.min(100, (actual + op) * 100 / max) : 0);
     span.textContent = actual + op;
 
     container.updateTimeout = setTimeout(function () {
@@ -151,3 +152,12 @@ document.addEventListener('click', function (e) {
     input.value = (parseInt(input.value, 10) || 0) + parseInt(button.dataset.step, 10);
     input.dispatchEvent(new Event('input', { bubbles: true }));
 });
+
+// Character sheet resource bars follow their inputs (typed, −/+ or refreshed by polling).
+function syncResourceBars () {
+    for (let card of document.querySelectorAll('[data-resource]')) {
+        const [current, max] = [...card.querySelectorAll('input')].map(input => parseInt(input.value, 10) || 0);
+        card.querySelector('.hp-bar > div').style.width = (max > 0 ? Math.min(100, current * 100 / max) : 0) + '%';
+    }
+}
+document.addEventListener('input', e => e.target.closest('[data-resource]') && syncResourceBars());

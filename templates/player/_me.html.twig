@@ -1,22 +1,22 @@
 {# The player's own panel on the fight page: resources (−/+ batched by assets/js/ajax.js) and d100 stat tests.
    A test button rolls on the server against stat + bonus / malus (RollController, data-stat in assets/js/dice.js). #}
+{% import 'includes/_icons.html.twig' as icons %}
 {% set me = app.user %}
 <div class="card my-stats" data-live="fight-me">
     <div class="card-header">{{ me.username }}</div>
     <div class="card-body my-stats-list">
         {% for stat in [
-            {key: 'PV', label: 'PV', icon: 'heart-fill', color: '#e05561'},
-            {key: 'PC', label: 'PC', icon: 'gear-fill', color: '#e88a3c'},
-            {key: 'PM', label: 'PM', icon: 'droplet-fill', color: '#5591e8'}
+            {key: 'PV', label: 'PV', color: 'hp'},
+            {key: 'PC', label: 'PC', color: 'pc'},
+            {key: 'PM', label: 'PM', color: 'pm'}
         ] %}
             {% set value = attribute(me, stat.key) ?? 0 %}
             {% set max = attribute(me, stat.key ~ 'M') ?? 0 %}
             <div class="stat-row"><span>{{ stat.label }} <small class="text-secondary">max {{ max }}</small></span>
-                <div class="stat-controls" stat="{{ stat.key }}" type="player" max="{{ max }}" id="{{ me.id }}" title="{{ stat.label }} max {{ max }}">
+                <div class="stat-controls {{ stat.color }}" stat="{{ stat.key }}" type="player" max="{{ max }}" id="{{ me.id }}" title="{{ stat.label }} max {{ max }}">
                     <button class="btn btn-dark" aria-label="{{ stat.label }} -1">-</button>
-                    <p>
-                        <i class="bi bi-{{ stat.icon }}" style="color: {{ stat.color }}"></i>
-                        <i class="mask" style="height: {{ max > 0 ? 100 - (value * 100 / max) : 0 }}%"></i>
+                    <p style="--pct: {{ max > 0 ? min(100, value * 100 / max) : 0 }}">
+                        {{ icons.resource(stat.key) }}
                         <span>{{ value }}</span>
                     </p>
                     <button class="btn btn-dark" aria-label="{{ stat.label }} +1">+</button>
