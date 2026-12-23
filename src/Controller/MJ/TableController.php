@@ -86,7 +86,7 @@ class TableController extends AbstractController
                 ->setIntel((int) ($row['intel'] ?? 50))
                 ->setSocial((int) ($row['social'] ?? 50))
                 ->setPerception((int) ($row['perception'] ?? 50))
-                ->setIcon(\in_array($row['icon'] ?? null, array_merge(...array_values(WowIcons::PNJS)), true) ? $row['icon'] : null)
+                ->setIcon(\in_array($row['icon'] ?? null, array_merge(...array_values(WowIcons::PNJS)), true) ? $row['icon'] : WowIcons::guessPnj($name))
                 ->setGame($this->game());
             $em->persist($pnj);
             ++$imported;

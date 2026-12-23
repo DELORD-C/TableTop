@@ -78,7 +78,7 @@ final class WowIcons
             'Tauren' => 'inv_misc_head_tauren_01', 'Gobelin' => 'race_goblin_male', 'Kobold' => 'inv_misc_head_kobold_01',
             'Murloc' => 'inv_misc_head_murloc_01', 'Gnoll' => 'inv_misc_head_gnoll_01', 'Centaure' => 'inv_misc_head_centaur_01',
             'Nérubien' => 'inv_misc_head_nerubian_01', 'Bandit' => 'ability_rogue_disguise', 'Soldat' => 'ability_warrior_battleshout',
-            'Prêtre' => 'spell_holy_prayerofhealing',
+            'Prêtre' => 'spell_holy_prayerofhealing', 'Dracthyr' => 'race_dracthyr_male',
         ],
         'Bêtes' => [
             'Loup' => 'ability_hunter_pet_wolf', 'Ours' => 'ability_hunter_pet_bear', 'Araignée' => 'ability_hunter_pet_spider',
@@ -112,6 +112,59 @@ final class WowIcons
         ],
     ];
     public const PNJ_DEFAULT = 'inv_misc_monsterhead_01';
+
+    /** Words of a monster's name → its icon, first match wins (data/dragonflight.php, bestiary import) */
+    private const PNJ_WORDS = [
+        'esprit|écho|feu follet|hurleur|ancêtre' => 'spell_shadow_shadowfiend',
+        'funéraire|squelette' => 'inv_misc_bone_humanskull_01',
+        'proto-drake|chronodrake' => 'ability_mount_drake_proto',
+        'agent' => 'ability_rogue_disguise',
+        'infini|chronikar' => 'inv_misc_head_dragon_bronze',
+        'wyrm de mana|azur' => 'inv_misc_head_dragon_blue',
+        'dragonide|hydre' => 'inv_misc_head_dragon_black',
+        'dragonnet|wyrm|dragon' => 'inv_misc_head_dragon_01',
+        'dracthyr|évocateur' => 'race_dracthyr_male',
+        'gobelin' => 'race_goblin_male',
+        'gorloc' => 'inv_misc_head_murloc_01',
+        'gnoll|kragg' => 'inv_misc_head_gnoll_01',
+        'nokhud|centaure|balakar' => 'inv_misc_head_centaur_01',
+        'kurog|tauren' => 'inv_misc_head_tauren_01',
+        'niffen' => 'inv_misc_head_kobold_01',
+        'sargha' => 'achievement_boss_ragnaros',
+        'djaradin' => 'inv_misc_head_orc_01',
+        'loup|chien|bakar' => 'ability_hunter_pet_wolf',
+        'ours' => 'ability_hunter_pet_bear',
+        'argali|mammouth' => 'ability_hunter_pet_boar',
+        'lynx|rôdeur' => 'ability_hunter_pet_cat',
+        'ohuna' => 'ability_hunter_pet_vulture',
+        'corbeau' => 'ability_hunter_pet_owl',
+        'crabe|escargot' => 'ability_hunter_pet_crab',
+        'rampeur' => 'ability_hunter_pet_spider',
+        'scarabée' => 'ability_hunter_pet_scorpid',
+        'papillon' => 'ability_hunter_pet_wasp',
+        'étincelle|élémentaire de feu|flamme\\b|porte-flamme|pyromancien' => 'spell_fire_elemental_totem',
+        'foudre|orage|tempest|erkhart' => 'spell_nature_elementalabsorption',
+        'glace|givre|hiver|neige' => 'spell_frost_summonwaterelemental',
+        'arcan|anomalie' => 'spell_shadow_summonvoidwalker',
+        'magma|obsidienne|basalte|cendres|pierre|golem|titan|rouage|mécanisme|tourelle|écorce' => 'spell_nature_earthelemental_totem',
+        'serpent' => 'inv_misc_monsterhead_02',
+        'ver\\b|grondeterre' => 'inv_misc_monsterhead_03',
+        'ogre' => 'inv_misc_monsterhead_04',
+        'mage|mystique|oracle|chaman|initié|acolyte|lieur|invocateur|dompteur' => 'spell_holy_prayerofhealing',
+        'cabale|tire-laine|coupe-jarret|assassin|agent|vexmoor' => 'ability_rogue_disguise',
+        'exécuteur|garde|champion|lancier|archer|sentinelle|mercenaire|duelliste|brute|seigneur|chef|contremaître' => 'ability_warrior_battleshout',
+        'bagarreur|videur' => 'inv_misc_head_human_01',
+    ];
+
+    public static function guessPnj(string $name): string
+    {
+        foreach (self::PNJ_WORDS as $words => $icon) {
+            if (preg_match('/\\b(' . $words . ')/iu', $name)) {
+                return $icon;
+            }
+        }
+        return self::PNJ_DEFAULT;
+    }
 
     /** Class colors of the game, for borders and glows */
     public const COLORS = [

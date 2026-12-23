@@ -2,6 +2,7 @@
 
 namespace App\Command;
 
+use App\DataClass\WowIcons;
 use App\Entity\Game;
 use App\Entity\LibraryEntry;
 use App\Entity\PNJ;
@@ -38,11 +39,14 @@ class SeedDragonflightCommand
         $added = ['monstres' => 0, 'rencontres' => 0, 'butins' => 0];
 
         foreach ($data['monsters'] as [$name, $pv, $speed, $dice, $fixed, $hit, $strength, $intel, $social, $perception, $note]) {
-            if ($pnjs[mb_strtolower($name)] ?? null) {
+            $icon = WowIcons::guessPnj($name);
+            if ($pnj = $pnjs[mb_strtolower($name)] ?? null) {
+                // still the placeholder of the first seeds (gobelin, then the default): the icon of its name
+                \in_array($pnj->getIcon(), [WowIcons::PNJ_DEFAULT, 'race_goblin_male'], true) && $pnj->setIcon($icon);
                 continue;
             }
             $pnj = (new PNJ())->setName($name)->setPVM($pv)->setPV($pv)->setSpeed($speed)->setDmgDice((string) $dice)->setDmgFixed($fixed)
-                ->setHit($hit)->setStrength($strength)->setIntel($intel)->setSocial($social)->setPerception($perception)->setNote($note);
+                ->setHit($hit)->setStrength($strength)->setIntel($intel)->setSocial($social)->setPerception($perception)->setNote($note)->setIcon($icon);
             $game->addPNJ($pnj);
             $this->em->persist($pnj);
             $added['monstres']++;

@@ -20,7 +20,8 @@ class SeedDragonflightTest extends TableTestCase
         self::assertStringContainsString('0 monstres, 0 rencontres, 0 butins', preg_replace('/\s+/', ' ', $command->getDisplay()));
 
         $monsters = $this->em->getRepository(PNJ::class)->findBy(['game' => $this->game]);
-        self::assertSame('/wow/inv_misc_monsterhead_01.jpg', $monsters[0]->getPicture());
+        $icons = array_combine(array_map(fn (PNJ $p) => $p->getName(), $monsters), array_map(fn (PNJ $p) => $p->getIcon(), $monsters));
+        self::assertSame(['ability_hunter_pet_wolf', 'inv_misc_head_gnoll_01', 'inv_misc_head_dragon_black'], [$icons['Loup de givre'], $icons['Kragg Croc-Noir'], $icons['Hydre des Confins']]);
         $pnjs = array_map(fn (PNJ $p) => $p->getName(), $monsters);
         self::assertCount(20, $this->em->getRepository(LibraryEntry::class)->findBy(['disposition' => 'friendly']));
         foreach ($this->em->getRepository(LibraryEntry::class)->findBy(['kind' => LibraryEntry::ENCOUNTER]) as $encounter) {
