@@ -152,8 +152,9 @@
             <label for="{{ form.dmgFixed.vars.id }}">Fixe</label>{{ _self.stepper(form.dmgFixed, {}, 'Dégâts fixes', false) }}
         </div>
     </div>
-    {# Point de destin: one, spent to escape death once confirmed (assets/js/levelup.js), the MJ gives it back #}
-    <div class="stat-tile card stat-destiny destiny {{ p.hasDestiny ? 'is-ready' : 'is-spent' }}" data-live="destiny">
+    {# Point de destin: one, spent to escape death once confirmed (assets/js/levelup.js), the MJ gives it back.
+       The player only sees it once spent or at 0 PV; hidden rather than left out so live.js keeps swapping the region. #}
+    <div class="stat-tile card stat-destiny destiny {{ p.hasDestiny ? 'is-ready' : 'is-spent' }}" data-live="destiny"{{ mj or not p.hasDestiny or (p.PV ?? 0) <= 0 ? '' : ' hidden' }}>
         <div class="stat-main">
             <span class="stat-label">{{ icons.resource('destiny') }}Point de destin</span>
             <span class="destiny-state">{{ p.hasDestiny ? 'Disponible' : 'Utilisé' }}</span>

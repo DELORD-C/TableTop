@@ -370,6 +370,7 @@
     &.is-ready { box-shadow: 0 0 0 1px color-mix(in srgb, var(--res) 35%, transparent), 0 0 24px -6px color-mix(in srgb, var(--res) 60%, transparent); }
     &.is-ready .res-icon { animation: destiny-glow 2.4s ease-in-out infinite; }
     &.is-spent { filter: saturate(.2); opacity: .7; .destiny-state { color: $muted; } }
+    &[hidden] { display: none; }
   }
 
   .destiny-use {
