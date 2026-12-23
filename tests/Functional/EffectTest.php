@@ -58,7 +58,7 @@ class EffectTest extends TableTestCase
         $mj = $this->as($this->mj);
         $id = $this->alice->getId();
         $this->post("/api/player/$id/effect", ['title' => 'Poison', 'stats' => ['strength' => -10], 'rests' => 2], $mj);
-        $this->post("/api/player/$id/effect", ['title' => 'Malédiction', 'stats' => ['strength' => -5]], $mj);
+        $this->post("/api/player/$id/effect", ['title' => 'Malédiction', 'stats' => ['strength' => -5], 'rests' => ''], $mj); // the form sends the empty field
         self::assertSame(15, $this->reload($this->alice)->getStrength());
 
         $this->post('/mj/rest', [], $mj);

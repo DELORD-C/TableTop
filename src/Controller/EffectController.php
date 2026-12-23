@@ -38,7 +38,7 @@ class EffectController extends AbstractController
         }
         $effect = new ActiveEffect($player, $payload->getString('title'), $payload->getString('description'), $payload->getString('icon'),
             $payload->has('stats') ? $payload->all('stats') : [], $payload->has('grant') ? $payload->all('grant') : [],
-            $payload->getInt('rests') ?: null);
+            (int) $payload->getString('rests') ?: null); // not getInt: left empty, it is sent as "", a 400
         $this->em->persist($effect);
         if ($this->mj()) {
             $this->progression->withEffects($player, fn () => $player->addEffect($effect));
