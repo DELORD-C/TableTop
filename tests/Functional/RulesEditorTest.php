@@ -23,9 +23,9 @@ class RulesEditorTest extends TableTestCase
         self::assertSelectorNotExists('button:contains("Ajouter le niveau 4")'); // a class stops at 3
 
         // a new ability, given by level 1 of the class with +4 PV max more: Alice gets both at once
-        $this->client->request('POST', '/mj/rules/ability', ['_token' => $token, 'key' => '', 'type' => 'passive', 'title' => 'Peau de pierre', 'description' => '-1 dégât subi',
+        $this->client->request('POST', '/mj/rules/ability', ['_token' => $token, 'key' => '', 'type' => 'active', 'title' => 'Peau de pierre', 'description' => '-1 dégât subi',
             'effects' => ['PC' => 1, 'daily' => 1, 'dmgDice' => '']]);
-        self::assertSame(['passive', 'Peau de pierre', '-1 dégât subi', ['PC' => 1, 'daily' => 1]], $this->rules()->toArray()['abilities']['peau-de-pierre']);
+        self::assertSame(['active', 'Peau de pierre', '-1 dégât subi', ['PC' => 1, 'daily' => 1]], $this->rules()->toArray()['abilities']['peau-de-pierre']);
         $this->client->request('POST', '/mj/rules/level', ['_token' => $token, 's' => 'class:Guerrier', 'level' => 1,
             'choices' => [['label' => '', 'stats' => ['PVM' => 10, 'PCM' => 1, 'speed' => ''], 'grant' => ['charge', 'peau-de-pierre'], 'points' => '', 'create' => '']]]);
         self::assertSame([['stats' => ['PVM' => 10, 'PCM' => 1], 'grant' => ['charge', 'peau-de-pierre']]], $this->rules()->source('class:Guerrier')['levels'][1]);
@@ -59,7 +59,7 @@ class RulesEditorTest extends TableTestCase
         // the catalog text follows on the sheets
         $this->client->request('POST', '/mj/rules/level', ['_token' => $token, 's' => 'class:Guerrier', 'level' => 1,
             'choices' => [['stats' => ['PVM' => 10], 'grant' => ['charge', 'peau-de-pierre']]]]);
-        $this->client->request('POST', '/mj/rules/ability', ['_token' => $token, 'key' => 'peau-de-pierre', 'type' => 'passive', 'title' => 'Peau de granit', 'description' => '-2']);
+        $this->client->request('POST', '/mj/rules/ability', ['_token' => $token, 'key' => 'peau-de-pierre', 'type' => 'active', 'title' => 'Peau de granit', 'description' => '-2']);
         self::assertSame(1, $this->em->getRepository(Ability::class)->count(['title' => 'Peau de granit']));
 
         // an ability still used can't go

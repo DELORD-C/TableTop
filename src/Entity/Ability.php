@@ -72,10 +72,13 @@ class Ability implements GameAwareInterface
         $this->setText($title, $description, $effects);
     }
 
-    /** @return array<string, int> effects of a form or of the catalog, cleaned: known keys, 0 to 99, only what is set */
-    public static function cleanEffects(array $raw): array
+    /** @return array<string, int> effects of a form or of the catalog, cleaned: known keys, 0 to 99, only what is set; none for a passive */
+    public static function cleanEffects(array $raw, string $type = 'active'): array
     {
         $effects = [];
+        if ('passive' === $type) {
+            return $effects; // a passive is only a description
+        }
         foreach (array_keys(self::EFFECTS) as $key) {
             $value = 'daily' === $key ? (int) \in_array($raw[$key] ?? 0, [1, '1', true, 'on'], true) : min(99, max(0, (int) ($raw[$key] ?? 0)));
             $value && $effects[$key] = $value;
@@ -98,15 +101,15 @@ class Ability implements GameAwareInterface
     /** What the player sees: their proposal while it waits */
     public function getShownTitle(): string { return self::EDIT === $this->pending ? $this->pendingTitle : $this->title; }
     public function getShownDescription(): string { return self::EDIT === $this->pending ? $this->pendingDescription : $this->description; }
-    public function getEffects(): array { return $this->effects; }
-    public function getShownEffects(): array { return self::EDIT === $this->pending ? $this->pendingEffects ?? [] : $this->effects; }
+    public function getEffects(): array { return 'passive' === $this->type ? [] : $this->effects; }
+    public function getShownEffects(): array { return self::EDIT === $this->pending ? self::cleanEffects($this->pendingEffects ?? [], $this->type) : $this->getEffects(); }
 
     /** @param array|null $effects null keeps the current ones */
     public function setText(string $title, string $description, ?array $effects = null): self
     {
         $this->title = mb_substr(trim($title), 0, 120);
         $this->description = trim($description);
-        null === $effects || $this->effects = self::cleanEffects($effects);
+        null === $effects || $this->effects = self::cleanEffects($effects, $this->type);
         return $this;
     }
 
@@ -120,8 +123,8 @@ class Ability implements GameAwareInterface
             }
             return false; // REMOVE of an addition: the caller deletes it
         }
-        $effects = self::cleanEffects($effects ?? $this->getShownEffects());
-        if (self::EDIT === $pending && mb_substr(trim($title), 0, 120) === $this->title && trim($description) === $this->description && $effects === $this->effects) {
+        $effects = self::cleanEffects($effects ?? $this->getShownEffects(), $this->type);
+        if (self::EDIT === $pending && mb_substr(trim($title), 0, 120) === $this->title && trim($description) === $this->description && $effects === $this->getEffects()) {
             $this->clearPending(); // typed back the current text: request withdrawn
             return false;
         }

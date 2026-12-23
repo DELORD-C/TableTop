@@ -6,6 +6,16 @@ use App\Entity\Ability;
 
 class AbilityTest extends TableTestCase
 {
+    public function testPassiveIsOnlyADescription(): void
+    {
+        $token = $this->as($this->mj);
+        $this->post('/api/player/' . $this->alice->getId() . '/ability', ['type' => 'passive', 'title' => 'Peau dure', 'effects' => ['PC' => 2, 'daily' => 1]], $token);
+        $ability = $this->em->getRepository(Ability::class)->findOneBy(['title' => 'Peau dure']);
+        self::assertSame([], $ability->getEffects());
+        $this->client->request('GET', '/mj/player/edit/' . $this->alice->getId());
+        self::assertSelectorNotExists('details.edit-ability [name="effects[PC]"]');
+    }
+
     public function testPlayerChangesWaitForTheMj(): void
     {
         $token = $this->as($this->alice);
