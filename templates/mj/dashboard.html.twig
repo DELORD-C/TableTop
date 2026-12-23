@@ -34,6 +34,11 @@
                             </div>
                             {% endif %}
                         {% endfor %}
+                        <div class="stats">
+                            {% for k, label in constant('App\\Entity\\Player::TEST_STATS') %}
+                                <span class="stat-{{ k }}" title="{{ label }}">{{ icons.resource(k) }}<strong>{{ attribute(p, k) ?? 0 }}</strong></span>
+                            {% endfor %}
+                        </div>
                         <div class="meta">
                             <span><i class="bi bi-coin"></i> {{ p.gold }}</span>
                             {% for c in conditions[p.id] ?? [] %}

@@ -84,6 +84,15 @@
     &.online { color: $success; &::before { background: $success; } }
   }
 
+  .stats {
+    display: flex;
+    justify-content: space-between;
+    margin-top: .6rem;
+
+    span { display: inline-flex; gap: .3rem; align-items: center; }
+    strong { color: var(--res-hi); }
+  }
+
   .meta {
     display: flex;
     flex-wrap: wrap;
