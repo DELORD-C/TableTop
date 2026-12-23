@@ -8,10 +8,6 @@ namespace :tabletop do
         execute :tar, "xzf", "assets.tgz"
         execute :rm, "assets.tgz"
       end
-      # Default tokens go straight to the shared uploads dir: tar would replace the release's symlink.
-      upload! "tokens.tgz", "#{shared_path}/tokens.tgz"
-      execute :tar, "xzf", "#{shared_path}/tokens.tgz", "-C", "#{shared_path}/public/uploads"
-      execute :rm, "#{shared_path}/tokens.tgz"
     end
   end
 

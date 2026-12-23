@@ -68,7 +68,6 @@ jobs:
           npm ci
           npm run build
           tar czf capistrano/assets.tgz public/build public/assets public/pwa public/manifest.json public/sw.js
-          tar czf capistrano/tokens.tgz -C public/uploads .
 
       - uses: ruby/setup-ruby@v1
         with:
