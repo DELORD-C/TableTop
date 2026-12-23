@@ -38,6 +38,7 @@
 
             <div class="row g-4">
                 <div class="col-xl-8">
+                    {% set states = encounter.game.conditions %}
                     <ol class="combatants" id="timeline" data-live="fight-order" data-encounter="{{ encounter.id }}">
                         {% for c in encounter.combatants %}
                             <li class="combatant{{ c is same as(encounter.current) ? ' current' }}{{ c.defeated ? ' defeated' }}{{ c.hidden ? ' is-hidden' }}" data-id="{{ c.id }}">
@@ -53,23 +54,14 @@
                                     </div>
                                     <div class="conditions">
                                         {% for condition in c.conditions %}
-                                            <span class="badge text-bg-dark border">
-                                                {{ condition.name }}{% if condition.rounds %} · {{ condition.rounds }}{% endif %}
-                                                <button class="btn-close btn-close-white" data-action="/api/combatant/{{ c.id }}/condition/{{ loop.index0 }}/remove" aria-label="Retirer {{ condition.name }}"></button>
-                                            </span>
+                                            {{ icons.condition(condition, '/api/combatant/' ~ c.id ~ '/condition/' ~ loop.index0 ~ '/remove') }}
                                         {% endfor %}
-                                        <details class="add-condition">
-                                            <summary class="badge text-bg-dark border" title="Ajouter un état">+ état</summary>
-                                            <form data-action-form action="/api/combatant/{{ c.id }}/condition">
-                                                <input name="name" class="form-control form-control-sm" placeholder="Empoisonné…" list="condition-names" required>
-                                                <input name="rounds" type="number" min="0" class="form-control form-control-sm" placeholder="Tours" title="Durée en tours (vide = permanent)">
-                                                <button class="btn btn-sm btn-outline-light">OK</button>
-                                            </form>
-                                        </details>
+                                        {% if c.slow %}<span class="condition-slow" title="Déplacement">{{ c.slow >= 100 ? 'Immobile' : 'Déplacement -' ~ c.slow ~ ' %' }}</span>{% endif %}
+                                        {{ icons.addCondition(c, states) }}
                                     </div>
                                     {% if c.pnj %}
                                         <div class="pnj-tests" role="group" aria-label="Tests de {{ c.name }}">
-                                            {% for key, test in c.pnj.tests %}
+                                            {% for key, test in c.tests %}
                                                 <button class="pnj-test stat-{{ key }}" data-action="/api/combatant/{{ c.id }}/test" data-params="{{ {stat: key}|json_encode }}" title="Test de {{ test.label }} : d100 sous {{ test.target }}">{{ icons.resource(key) }}<strong>{{ test.target }}</strong></button>
                                             {% endfor %}
                                         </div>
@@ -106,11 +98,6 @@
                             <li class="text-secondary p-3">Personne dans ce combat, ajoute des joueurs ou des PNJ.</li>
                         {% endfor %}
                     </ol>
-                    <datalist id="condition-names">
-                        {% for name in ['À terre', 'Aveuglé', 'Brûlé', 'Charmé', 'Effrayé', 'Empoisonné', 'Entravé', 'Étourdi', 'Inconscient', 'Invisible', 'Paralysé', 'Saignement'] %}
-                            <option value="{{ name }}">
-                        {% endfor %}
-                    </datalist>
                 </div>
 
                 <div class="col-xl-4">

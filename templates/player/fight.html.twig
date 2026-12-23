@@ -14,6 +14,7 @@
                 {% if me %}
                     <div class="turn-banner">
                         <strong>C'est ton tour !</strong>
+                        {% if encounter.current.slow %}<span class="condition-slow">{{ encounter.current.slow >= 100 ? 'Tu ne peux pas te déplacer' : 'Déplacement réduit de ' ~ encounter.current.slow ~ ' %' }}</span>{% endif %}
                         <button class="btn btn-warning btn-lg" data-action="/api/encounter/{{ encounter.id }}/end-turn" data-params="{{ {expected: encounter.current.id}|json_encode }}">
                             <i class="bi bi-check2-circle me-1"></i>Fin de tour
                         </button>
@@ -40,6 +41,7 @@
 
             <div>
                 <div>
+                    {% set states = encounter.game.conditions %}
                     <ol class="combatants" data-live="fight-order">
                         {% for c in encounter.combatants|filter(c => not c.hidden) %}
                             <li class="combatant{{ c is same as(encounter.current) ? ' current' }}{{ c.defeated ? ' defeated' }}{{ c.player is same as(app.user) ? ' mine' }}">
@@ -49,8 +51,10 @@
                                     <div class="name">{{ c.name }}</div>
                                     <div class="conditions">
                                         {% for condition in c.conditions %}
-                                            <span class="badge text-bg-dark border">{{ condition.name }}{% if condition.rounds %} · {{ condition.rounds }}{% endif %}</span>
+                                            {{ icons.condition(condition) }}
                                         {% endfor %}
+                                        {% if c.slow %}<span class="condition-slow" title="Déplacement">{{ c.slow >= 100 ? 'Immobile' : 'Déplacement -' ~ c.slow ~ ' %' }}</span>{% endif %}
+                                        {% if not encounter.endedAt %}{{ icons.addCondition(c, states) }}{% endif %}
                                     </div>
                                 </div>
                                 <div class="hp gauges">

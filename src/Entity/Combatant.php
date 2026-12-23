@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\DataClass\Conditions;
 use App\DataClass\WowIcons;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -47,7 +48,7 @@ class Combatant implements GameAwareInterface
     #[ORM\Column(nullable: true)]
     private ?int $hpMax = null;
 
-    /** [{name: string, rounds: ?int}], rounds count down at the end of this combatant's turn. */
+    /** States (App\DataClass\Conditions::clean, with what they gave in "stats"), rounds count down at the end of this combatant's turn. */
     #[ORM\Column(type: Types::JSON)]
     private array $conditions = [];
 
@@ -92,7 +93,29 @@ class Combatant implements GameAwareInterface
     public function setPosition(int $position): void { $this->position = $position; }
     public function isHidden(): bool { return $this->hidden; }
     public function setHidden(bool $hidden): void { $this->hidden = $hidden; }
-    public function getConditions(): array { return $this->conditions; }
+    /** @return list<array> the states, with "lines": what each does (Conditions::describe) */
+    public function getConditions(): array
+    {
+        return array_map(fn (array $c) => $c + ['lines' => Conditions::describe($c)], $this->conditions);
+    }
+
+    /** Movement cut in % by its states, the strongest counts */
+    public function getSlow(): int
+    {
+        return max([0, ...array_map(fn (array $c) => $c['slow'] ?? 0, $this->conditions)]);
+    }
+
+    /** PNJ tests (PNJ::getTests) with what its states add or take away */
+    public function getTests(): array
+    {
+        $tests = $this->pnj?->getTests() ?? [];
+        foreach ($this->conditions as $condition) {
+            foreach ($condition['stats'] ?? [] as $stat => $gain) {
+                isset($tests[$stat]) && $tests[$stat]['target'] += $gain;
+            }
+        }
+        return $tests;
+    }
 
     /** URL of the picture: a player's race / class / spec icon, a PNJ's token */
     public function getPicture(): string
@@ -142,14 +165,29 @@ class Combatant implements GameAwareInterface
         };
     }
 
-    public function addCondition(string $name, ?int $rounds): void
+    /** $state: Conditions::clean (or just a name), $rounds: null for its own default, 0 until removed. Its stats apply at once. */
+    public function addCondition(array|string $state, ?int $rounds = null): void
     {
-        $this->conditions[] = ['name' => $name, 'rounds' => $rounds > 0 ? $rounds : null];
+        $state = Conditions::clean(\is_string($state) ? ['name' => $state] : $state);
+        null === $rounds || $state['rounds'] = $rounds > 0 ? min($rounds, 99) : null;
+        $this->conditions[] = $state;
+        $this->shift($state['stats'], 1);
     }
 
-    public function removeCondition(int $index): void
+    /** @return string|null the name of the state removed */
+    public function removeCondition(int $index): ?string
     {
-        array_splice($this->conditions, $index, 1);
+        $removed = array_splice($this->conditions, $index, 1)[0] ?? null;
+        $removed && $this->shift($removed['stats'] ?? [], -1);
+        return $removed['name'] ?? null;
+    }
+
+    /** End of the fight, or out of it: every state ends, their stats are given back */
+    public function clearConditions(): void
+    {
+        while ($this->conditions) {
+            $this->removeCondition(0);
+        }
     }
 
     /** End of this combatant's turn: timed conditions lose a round, expired ones are removed. */
@@ -162,10 +200,53 @@ class Combatant implements GameAwareInterface
             }
             if (--$this->conditions[$i]['rounds'] <= 0) {
                 $expired[] = $condition['name'];
+                $this->shift($condition['stats'] ?? [], -1);
                 unset($this->conditions[$i]);
             }
         }
         $this->conditions = array_values($this->conditions);
         return $expired;
+    }
+
+    /** Start of this combatant's turn: what its states give or take (Conditions::TURN), summed. @return array<string, int> what really changed */
+    public function startTurn(): array
+    {
+        $gains = [];
+        foreach ($this->conditions as $condition) {
+            foreach ($condition['turn'] ?? [] as $key => $gain) {
+                $gains[$key] = ($gains[$key] ?? 0) + $gain;
+            }
+        }
+        $done = [];
+        foreach (array_filter($gains) as $key => $gain) {
+            if ('PV' === $key) {
+                $before = $this->getHp();
+                $done[$key] = $this->changeHp($gain) - $before;
+            } elseif ($this->player) { // PNJs have no PM / PC
+                $before = $this->player->{'get' . $key}() ?? 0;
+                $this->player->{'set' . $key}(max(0, min($this->player->{'get' . $key . 'M'}() ?? 0, $before + $gain)));
+                $done[$key] = $this->player->{'get' . $key}() - $before;
+            }
+        }
+        return array_filter($done);
+    }
+
+    /** One of its states makes it pass its turn */
+    public function skipsTurn(): bool
+    {
+        return \in_array(true, array_column($this->conditions, 'skip'), true);
+    }
+
+    /** Stats of a state, on the sheet of a player (Player::gain), on the PV max of a PNJ (its tests read them, getTests) */
+    private function shift(array $stats, int $sign): void
+    {
+        foreach ($stats as $stat => $gain) {
+            if ($this->player) {
+                $this->player->gain($stat, $sign * $gain);
+            } elseif ('PVM' === $stat) {
+                $this->hpMax = max(0, ($this->hpMax ?? 0) + $sign * $gain);
+                $this->hp = min(($this->hp ?? 0) + max($sign * $gain, 0), $this->hpMax);
+            }
+        }
     }
 }

@@ -80,6 +80,8 @@ class EncounterManager
      * Passes the turn to the next combatant still standing.
      * $expected is the combatant the caller saw as current (null before the first turn):
      * if someone else already moved the turn on, nothing happens, so the MJ and a player can't skip a turn by clicking together.
+     * At the start of a turn the states of its combatant give or take PV / PM / PC; one that makes it pass its turn
+     * (or takes its last PV) moves the turn on again, at most once around the table.
      */
     public function next(Encounter $encounter, ?int $expected): bool
     {
@@ -88,19 +90,36 @@ class EncounterManager
         }
 
         $order = $this->order($encounter);
-        $active = array_values(array_filter($order, fn (Combatant $c) => !$c->isDefeated()));
-        if (!$active) {
+        if (!array_filter($order, fn (Combatant $c) => !$c->isDefeated())) {
             return false;
         }
 
         $current = $encounter->getCurrent();
-        if ($current) {
-            foreach ($current->tickConditions() as $expired) {
-                $encounter->addLog(sprintf('%s : fin de « %s »', $current->getName(), $expired), $current->isHidden() ? null : '');
+        for ($guard = \count($order); ; $guard--) {
+            $current && $this->endTurn($current);
+            $current = $this->after($encounter, $order, $current);
+            if (!$current) {
+                return true;
             }
+            $encounter->setCurrent($current);
+            $encounter->addLog('Au tour de ' . $current->getName(), $current->isHidden() ? null : '');
+            $this->startTurn($current);
+            if ($guard <= 1 || (!$current->isDefeated() && !$current->skipsTurn())) {
+                break;
+            }
+            $current->isDefeated() || $encounter->addLog($current->getName() . ' passe son tour', $current->isHidden() ? null : '');
         }
 
-        // First standing combatant after the current one in the full order, wrapping to a new round.
+        if ($current->getPlayer()) {
+            $this->notifier?->notify($current->getPlayer(), "C'est ton tour !", $encounter->getName() . ' · round ' . $encounter->getRound(), '/');
+        }
+
+        return true;
+    }
+
+    /** The first combatant still standing after $current in $order, wrapping to a new round; null when nobody stands */
+    private function after(Encounter $encounter, array $order, ?Combatant $current): ?Combatant
+    {
         $index = $current ? array_search($current, $order, true) : -1;
         $next = null;
         foreach ($order as $i => $combatant) {
@@ -110,18 +129,29 @@ class EncounterManager
             }
         }
         if (!$next || 0 === $encounter->getRound()) {
-            $next ??= $active[0];
+            $next ??= array_values(array_filter($order, fn (Combatant $c) => !$c->isDefeated()))[0] ?? null;
             $encounter->setRound($encounter->getRound() + 1);
             $encounter->addLog('Round ' . $encounter->getRound());
         }
+        return $next;
+    }
 
-        $encounter->setCurrent($next);
-        $encounter->addLog('Au tour de ' . $next->getName(), $next->isHidden() ? null : '');
-        if ($next->getPlayer()) {
-            $this->notifier?->notify($next->getPlayer(), "C'est ton tour !", $encounter->getName() . ' · round ' . $encounter->getRound(), '/');
+    private function endTurn(Combatant $combatant): void
+    {
+        foreach ($combatant->tickConditions() as $expired) {
+            $combatant->getEncounter()->addLog(sprintf('%s : fin de « %s »', $combatant->getName(), $expired), $combatant->isHidden() ? null : '');
         }
+    }
 
-        return true;
+    /** PV go through logHp (players read a PNJ's health state only), PM / PC are logged as is */
+    private function startTurn(Combatant $combatant): void
+    {
+        $encounter = $combatant->getEncounter();
+        foreach ($combatant->startTurn() as $key => $delta) {
+            'PV' === $key
+                ? $encounter->logHp($combatant, $delta)
+                : $encounter->addLog(sprintf('%s : %s%d %s', $combatant->getName(), $delta > 0 ? '+' : '', $delta, $key), $combatant->isHidden() ? null : '');
+        }
     }
 
     /** MJ correction: gives the turn back to the previous combatant, without touching conditions. */
@@ -163,10 +193,10 @@ class EncounterManager
         return $text;
     }
 
-    /** PNJ stat test (Player::TEST_STATS key): d100 under the stat. Returns the log line. */
+    /** PNJ stat test (Player::TEST_STATS key): d100 under the stat, with what its states add. Returns the log line. */
     public function test(Combatant $combatant, string $stat): string
     {
-        $test = $combatant->getPnj()?->getTests()[$stat] ?? throw new \InvalidArgumentException('Unknown stat ' . $stat);
+        $test = $combatant->getTests()[$stat] ?? throw new \InvalidArgumentException('Unknown stat ' . $stat);
         $roll = random_int(1, 100);
         $text = sprintf('%s teste %s : %d/%d, %s', $combatant->getName(), $test['label'], $roll, $test['target'], $roll <= $test['target'] ? 'réussi' : 'raté');
         $combatant->getEncounter()->addLog($text, $combatant->isHidden() ? null : '');

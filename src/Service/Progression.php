@@ -45,7 +45,7 @@ final class Progression
         $new = $this->gives($rules, $now);
 
         foreach ($new['stats'] as $stat => $value) {
-            $this->gain($player, $stat, $value - $old['stats'][$stat]);
+            $player->gain($stat, $value - $old['stats'][$stat]);
         }
         foreach (array_keys($player->getPicks()) as $slot) {
             \in_array($slot, $new['used'], true) || $player->removePick($slot); // choice of a race / class / spec / level gone
@@ -176,18 +176,6 @@ final class Progression
             $gives['grant'] = array_values(array_unique([...$gives['grant'], ...$effect['grant']]));
         }
         return $gives;
-    }
-
-    /** A gain on a maximum raises the current value as much, a loss never leaves more than the new maximum */
-    private function gain(Player $player, string $stat, int $delta): void
-    {
-        if (!$delta) {
-            return;
-        }
-        $player->{'set' . ucfirst($stat)}(($player->{'get' . ucfirst($stat)}() ?? 0) + $delta);
-        if ($current = Rules::CURRENT[$stat] ?? null) {
-            $player->{'set' . $current}(min(($player->{'get' . $current}() ?? 0) + max($delta, 0), $player->{'get' . $stat}()));
-        }
     }
 
     private function give(Player $player, string $key): void

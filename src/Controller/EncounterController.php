@@ -52,6 +52,7 @@ class EncounterController extends AbstractController
     public function end(Encounter $encounter): JsonResponse
     {
         $encounter->addLog('Fin du combat');
+        $this->clear($encounter);
         $encounter->end();
         return $this->done();
     }
@@ -63,6 +64,7 @@ class EncounterController extends AbstractController
     {
         if (!$encounter->getEndedAt()) {
             $encounter->getGame()->setAmbiance('chill');
+            $this->clear($encounter);
         }
         $encounter->setCurrent(null); // break the encounter <-> combatant FK cycle before the delete
         $this->em->remove($encounter);
@@ -194,26 +196,56 @@ class EncounterController extends AbstractController
         return $this->done();
     }
 
+    /**
+     * Anyone on a combatant they see: "state" (a key of Game::getConditions) or "name" (a state written on the spot),
+     * "rounds" (empty: the state's default, 0: until removed).
+     */
     #[Route('/combatant/{combatant}/condition', methods: ['POST'])]
-    #[IsGranted(GameVoter::EDIT, 'combatant')]
+    #[IsGranted(GameVoter::VIEW, 'combatant')]
     public function addCondition(Combatant $combatant, Request $request): JsonResponse
     {
-        $name = mb_substr(trim($request->getPayload()->getString('name')), 0, 40);
-        if ('' === $name) {
+        $this->denyHidden($combatant);
+        $payload = $request->getPayload();
+        $state = $payload->getString('state');
+        $state = '' !== $state
+            ? $combatant->getGame()->getConditions()[$state] ?? throw new BadRequestHttpException('État inconnu')
+            : ['name' => $payload->getString('name')];
+        $state['name'] = mb_substr(trim($state['name']), 0, 40);
+        if ('' === $state['name']) {
             throw new BadRequestHttpException('Nom manquant');
         }
-        $rounds = $request->getPayload()->getInt('rounds') ?: null;
-        $combatant->addCondition($name, $rounds);
-        $combatant->getEncounter()->addLog(sprintf('%s : %s%s', $combatant->getName(), $name, $rounds ? " ($rounds tours)" : ''), $combatant->isHidden() ? null : '');
+        $rounds = '' === $payload->getString('rounds') ? null : $payload->getInt('rounds');
+        $combatant->addCondition($state, $rounds);
+        $rounds = $combatant->getConditions()[array_key_last($combatant->getConditions())]['rounds'];
+        $combatant->getEncounter()->addLog(sprintf('%s : %s%s', $combatant->getName(), $state['name'], $rounds ? " ($rounds tours)" : ''), $combatant->isHidden() ? null : '');
         return $this->done();
     }
 
     #[Route('/combatant/{combatant}/condition/{index}/remove', requirements: ['index' => '\d+'], methods: ['POST'])]
     #[IsGranted(GameVoter::EDIT, 'combatant')]
+    #[IsGranted('ROLE_MJ')]
     public function removeCondition(Combatant $combatant, int $index): JsonResponse
     {
-        $combatant->removeCondition($index);
+        if ($name = $combatant->removeCondition($index)) {
+            $combatant->getEncounter()->addLog(sprintf('%s : fin de « %s »', $combatant->getName(), $name), $combatant->isHidden() ? null : '');
+        }
         return $this->done();
+    }
+
+    /** Players act on what they see only */
+    private function denyHidden(Combatant $combatant): void
+    {
+        if (!$this->isGranted('ROLE_MJ') && ($combatant->isHidden() || $combatant->getEncounter()->getEndedAt())) {
+            throw $this->createAccessDeniedException();
+        }
+    }
+
+    /** States end with the fight: players get their stats back */
+    private function clear(Encounter $encounter): void
+    {
+        foreach ($encounter->getCombatants() as $combatant) {
+            $combatant->clearConditions();
+        }
     }
 
     #[Route('/combatant/{combatant}/attack', methods: ['POST'])]
@@ -238,6 +270,7 @@ class EncounterController extends AbstractController
     #[IsGranted(GameVoter::EDIT, 'combatant')]
     public function remove(Combatant $combatant): JsonResponse
     {
+        $combatant->clearConditions();
         $combatant->getEncounter()->removeCombatant($combatant);
         return $this->done();
     }

@@ -289,6 +289,18 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
         return $this;
     }
 
+    /** A gain on a stat of Rules::STATS. On a maximum it raises the current value as much, a loss never leaves more than the new maximum */
+    public function gain(string $stat, int $delta): void
+    {
+        if (!$delta) {
+            return;
+        }
+        $this->{'set' . ucfirst($stat)}(($this->{'get' . ucfirst($stat)}() ?? 0) + $delta);
+        if ($current = Rules::CURRENT[$stat] ?? null) {
+            $this->{'set' . $current}(min(($this->{'get' . $current}() ?? 0) + max($delta, 0), $this->{'get' . $stat}()));
+        }
+    }
+
     public function getPVM(): ?int
     {
         return $this->PVM;

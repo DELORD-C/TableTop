@@ -18,6 +18,7 @@
         <div class="d-flex align-items-center gap-3 my-3 flex-wrap">
             <h1 class="m-0">Règles</h1>
             <a class="btn btn-outline-light" href="{{ path('app_mj_rules_abilities') }}"><i class="bi bi-stars me-1"></i>Catalogue des capacités ({{ data.abilities|length }})</a>
+            <a class="btn btn-outline-light" href="{{ path('app_mj_rules_conditions') }}"><i class="bi bi-droplet-fill me-1"></i>États de combat</a>
         </div>
         <p class="text-secondary">Les classes donnent les niveaux 1 à {{ constant('App\\DataClass\\Rules::SPEC_LEVEL') - 1 }}, les spécialisations les niveaux {{ constant('App\\DataClass\\Rules::SPEC_LEVEL') }} et suivants. Les stats d'un perso sont la somme des stats de base de sa race, de sa classe et de sa spé, plus les gains des niveaux. Les badges indiquent ce qui est déjà écrit.</p>
 

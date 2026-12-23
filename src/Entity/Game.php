@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\DataClass\Conditions;
 use App\DataClass\Rules;
 use App\Repository\GameRepository;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -70,6 +71,10 @@ class Game
     private ?array $rules = null;
 
     private ?Rules $rulesCache = null;
+
+    /** Fight states the MJ set up (App\DataClass\Conditions), key => state, null: Conditions::DEFAULTS */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $conditions = null;
 
     /** Long rests taken by the group (MJ's rest, TableController::rest): a higher count plays the rest animation */
     #[ORM\Column(options: ['default' => 0])]
@@ -328,6 +333,19 @@ class Game
     {
         $this->rules = $rules->toArray();
         $this->rulesCache = $rules;
+
+        return $this;
+    }
+
+    /** @return array<string, array> key => state, every key set (Conditions::clean), with "lines": what it does (Conditions::describe) */
+    public function getConditions(): array
+    {
+        return array_map(fn (array $s) => ($s = Conditions::clean($s)) + ['lines' => Conditions::describe($s)], $this->conditions ?? Conditions::DEFAULTS);
+    }
+
+    public function setConditions(array $conditions): static
+    {
+        $this->conditions = array_map(Conditions::clean(...), $conditions);
 
         return $this;
     }

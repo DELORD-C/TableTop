@@ -2,6 +2,7 @@
 
 namespace App\Controller\MJ;
 
+use App\DataClass\Conditions;
 use App\DataClass\Rules;
 use App\DataClass\WowIcons;
 use App\Entity\Ability;
@@ -135,6 +136,37 @@ class RulesController extends AbstractController
         }
 
         return $this->save(fn (Rules $rules) => $rules->withAbilities($abilities), $done);
+    }
+
+    #[Route('/conditions', name: 'app_mj_rules_conditions')]
+    public function conditions(): Response
+    {
+        return $this->render('mj/rules/conditions.html.twig', ['conditions' => $this->game()->getConditions()]);
+    }
+
+    /** Adds (no key) or edits a fight state (App\DataClass\Conditions::clean); "delete" removes it. States already on a combatant keep what they were. */
+    #[Route('/condition', name: 'app_mj_rules_condition', methods: ['POST'])]
+    #[IsCsrfTokenValid('api')]
+    public function condition(Request $request): RedirectResponse
+    {
+        $conditions = $this->game()->getConditions();
+        $key = $request->request->getString('key');
+        $state = Conditions::clean($request->request->all());
+
+        if ($request->request->has('delete')) {
+            unset($conditions[$key]);
+            $this->addFlash('success', 'État supprimé.');
+        } elseif ('' === $state['name']) {
+            $this->addFlash('danger', 'Nom obligatoire.');
+        } else {
+            isset($conditions[$key]) || $key = uniqid('s');
+            $conditions[$key] = $state;
+            $this->addFlash('success', 'État « ' . $state['name'] . ' » enregistré.');
+        }
+        $this->game()->setConditions($conditions);
+        $this->em->flush();
+
+        return $this->redirectToRoute('app_mj_rules_conditions');
     }
 
     /** One level of the form of source.html.twig, in the format of Rules: its choices, plus "add" / "remove" (index) of a choice */

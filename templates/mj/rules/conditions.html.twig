@@ -1,0 +1,75 @@
+{% extends 'mj.html.twig' %}
+
+{#
+  Fight states of the game (App\Controller\MJ\RulesController::condition, App\DataClass\Conditions): what anyone puts on a combatant in a fight.
+#}
+{% macro fields(key, s, uid) %}
+    <input type="hidden" name="_token" value="{{ csrf_token('api') }}">
+    <input type="hidden" name="key" value="{{ key }}">
+    <div class="d-flex gap-2">
+        <input type="color" class="form-control form-control-color" name="color" value="{{ s.color }}" title="Couleur" aria-label="Couleur">
+        <input class="form-control" name="name" value="{{ s.name }}" placeholder="Nom" maxlength="40" required aria-label="Nom">
+        <input class="form-control rounds" type="number" name="rounds" min="0" max="99" value="{{ s.rounds }}" placeholder="Tours" title="Durée par défaut en tours (vide : jusqu'au retrait)" aria-label="Durée en tours">
+    </div>
+    <div class="condition-icons" role="radiogroup" aria-label="Icône">
+        {% for icon in constant('App\\DataClass\\Conditions::ICONS') %}
+            <label title="{{ icon }}"><input type="radio" name="icon" value="{{ icon }}" {{ s.icon == icon ? 'checked' }}><i class="bi bi-{{ icon }}"></i></label>
+        {% endfor %}
+    </div>
+    <textarea class="form-control" name="description" rows="1" placeholder="Description (facultative)" aria-label="Description">{{ s.description }}</textarea>
+    <div class="condition-numbers">
+        <span class="text-secondary">Début de chaque tour</span>
+        {% for k, label in constant('App\\DataClass\\Conditions::TURN') %}
+            <label>{{ label }} <input class="form-control form-control-sm" type="number" name="turn[{{ k }}]" value="{{ s.turn[k] ?? '' }}" placeholder="0"></label>
+        {% endfor %}
+    </div>
+    <div class="condition-numbers">
+        <span class="text-secondary">Stats tant qu'il dure</span>
+        {% for k, label in constant('App\\DataClass\\Rules::STATS') %}
+            <label>{{ label }} <input class="form-control form-control-sm" type="number" name="stats[{{ k }}]" value="{{ s.stats[k] ?? '' }}" placeholder="0"></label>
+        {% endfor %}
+    </div>
+    <div class="condition-numbers">
+        <label class="form-check"><input class="form-check-input" type="checkbox" name="skip" value="1" {{ s.skip ? 'checked' }}> Passe son tour</label>
+        <label>Déplacement réduit de <input class="form-control form-control-sm" type="number" name="slow" min="0" max="100" step="10" value="{{ s.slow ?: '' }}" placeholder="0"> %</label>
+    </div>
+{% endmacro %}
+
+{% block main %}
+    {% import 'includes/_icons.html.twig' as icons %}
+    <div class="container-fluid px-4 rules">
+        <div class="d-flex align-items-center gap-3 my-3 flex-wrap">
+            <a class="btn btn-sm btn-outline-light" href="{{ path('app_mj_rules') }}"><i class="bi bi-arrow-left"></i> Règles</a>
+            <h1 class="m-0">États de combat</h1>
+        </div>
+        <p class="text-secondary">Le MJ et les joueurs les posent en un clic sur un combattant. Les PV, PM et PC changent au début de chaque tour de la cible, les stats tant que l'état dure (sur la fiche des joueurs, sur les tests et les PV max des PNJ). Un état déjà posé garde ce qu'il était quand on l'a posé.</p>
+
+        <form method="post" action="{{ path('app_mj_rules_condition') }}" class="card rules-condition mb-4">
+            <div class="card-header">Nouvel état</div>
+            <div class="card-body">
+                {{ _self.fields('', {name: '', icon: null, color: '#6c757d', description: '', rounds: null, stats: [], turn: [], skip: false, slow: 0}, 'new') }}
+                <div><button class="btn btn-sm btn-warning"><i class="bi bi-plus-lg me-1"></i>Ajouter</button></div>
+            </div>
+        </form>
+
+        {% for key, s in conditions %}
+            <form method="post" action="{{ path('app_mj_rules_condition') }}" class="card rules-condition mb-2">
+                <details>
+                    <summary class="card-header d-flex align-items-center gap-2 flex-wrap">
+                        {{ icons.condition(s) }}
+                        <small class="text-secondary">{{ (s.rounds ? [s.rounds ~ ' tours'] : ['jusqu\'au retrait'])|merge(s.lines)|join(' · ') }}</small>
+                    </summary>
+                    <div class="card-body">
+                        {{ _self.fields(key, s, 'c' ~ loop.index) }}
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-sm btn-warning">Enregistrer</button>
+                            <button class="btn btn-sm btn-outline-danger" name="delete" value="1" formnovalidate aria-label="Supprimer {{ s.name }}"><i class="bi bi-trash"></i></button>
+                        </div>
+                    </div>
+                </details>
+            </form>
+        {% else %}
+            <p class="text-secondary">Aucun état pour l'instant.</p>
+        {% endfor %}
+    </div>
+{% endblock %}

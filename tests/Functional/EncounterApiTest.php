@@ -112,7 +112,12 @@ class EncounterApiTest extends TableTestCase
         self::assertSame(6, $this->reload($this->alice)->getPV());
         $this->post('/api/combatant/' . $bob->getId() . '/hp', ['delta' => -4], $aliceToken);
         self::assertResponseStatusCodeSame(403);
-        $this->post('/api/combatant/' . $wolf->getId() . '/condition', ['name' => 'Charmé'], $aliceToken);
+        // anyone puts a state of the game on a combatant they see, only the MJ takes one off
+        $this->post('/api/combatant/' . $wolf->getId() . '/condition', ['state' => 'poison'], $aliceToken);
+        self::assertSame([['Empoisonné', 3]], array_map(fn ($c) => [$c['name'], $c['rounds']], $this->reload($wolf)->getConditions()));
+        $this->post('/api/combatant/' . $wolf->getId() . '/condition', ['state' => 'nope'], $aliceToken);
+        self::assertResponseStatusCodeSame(400);
+        $this->post('/api/combatant/' . $wolf->getId() . '/condition/0/remove', [], $aliceToken);
         self::assertResponseStatusCodeSame(403);
 
         $this->token = $this->as($this->mj);
@@ -120,7 +125,8 @@ class EncounterApiTest extends TableTestCase
         self::assertResponseStatusCodeSame(400);
         $this->post('/api/combatant/' . $wolf->getId() . '/condition', ['name' => 'Empoisonné', 'rounds' => 2], $this->token);
         $this->post('/api/combatant/' . $wolf->getId() . '/condition', ['name' => 'À terre'], $this->token);
-        self::assertSame(['Empoisonné', 'À terre'], array_column($this->reload($wolf)->getConditions(), 'name'));
+        self::assertSame(['Empoisonné', 'Empoisonné', 'À terre'], array_column($this->reload($wolf)->getConditions(), 'name'));
+        $this->post('/api/combatant/' . $wolf->getId() . '/condition/0/remove', [], $this->token);
         $this->post('/api/combatant/' . $wolf->getId() . '/condition/0/remove', [], $this->token);
         self::assertSame(['À terre'], array_column($this->reload($wolf)->getConditions(), 'name'));
 
@@ -146,6 +152,33 @@ class EncounterApiTest extends TableTestCase
         $this->token = $this->as($this->mj);
         $this->post('/api/combatant/' . $wolf->getId() . '/remove', [], $this->token);
         self::assertCount(2, $this->combatants());
+    }
+
+    public function testMjSetsUpStatesThatEndWithTheFight(): void
+    {
+        $this->client->request('POST', '/mj/rules/condition', ['_token' => $this->token, 'key' => '', 'name' => 'Maudit', 'icon' => 'magic',
+            'color' => '#AA00FF', 'rounds' => '', 'stats' => ['strength' => -5, 'intel' => ''], 'turn' => ['PV' => -1], 'slow' => 30]);
+        self::assertResponseRedirects('/mj/rules/conditions');
+        $states = $this->reload($this->game)->getConditions();
+        $key = array_key_last($states);
+        self::assertSame(['Maudit', 'magic', '#aa00ff', null, ['strength' => -5], ['PV' => -1], 30], [$states[$key]['name'], $states[$key]['icon'], $states[$key]['color'], $states[$key]['rounds'], $states[$key]['stats'], $states[$key]['turn'], $states[$key]['slow']]);
+        $this->client->request('GET', '/mj/rules/conditions');
+        self::assertResponseIsSuccessful();
+
+        $this->post($this->url('/players'), [], $this->token);
+        $alice = $this->of($this->alice);
+        $strength = $this->reload($this->alice)->getStrength();
+        $this->post('/api/combatant/' . $alice->getId() . '/condition', ['state' => $key], $this->token);
+        self::assertSame($strength - 5, $this->reload($this->alice)->getStrength());
+        $this->as($this->alice);
+        self::assertStringContainsString('Maudit', $this->client->request('GET', '/')->filter('[data-live=fight-order]')->text());
+
+        $this->token = $this->as($this->mj);
+        $this->post($this->url('/end'), [], $this->token);
+        self::assertSame($strength, $this->reload($this->alice)->getStrength());
+
+        $this->client->request('POST', '/mj/rules/condition', ['_token' => $this->token, 'key' => $key, 'delete' => 1]);
+        self::assertArrayNotHasKey($key, $this->reload($this->game)->getConditions());
     }
 
     public function testPlayersCannotRunTheFight(): void

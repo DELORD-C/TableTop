@@ -37,7 +37,7 @@
                         <div class="meta">
                             <span><i class="bi bi-coin"></i> {{ p.gold }}</span>
                             {% for c in conditions[p.id] ?? [] %}
-                                <span class="badge text-bg-warning">{{ c.name }}{{ c.rounds ? ' · ' ~ c.rounds }}</span>
+                                {{ icons.condition(c) }}
                             {% endfor %}
                             {% if pending[p.id] is defined %}
                                 <a class="badge text-bg-info" href="{{ path('app_mj_requests') }}">{{ pending[p.id]|length }} demande{{ pending[p.id]|length > 1 ? 's' }}</a>
