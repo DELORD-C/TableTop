@@ -76,13 +76,14 @@ class ApiController extends AbstractController
     #[IsGranted('ROLE_MJ')]
     public function playlists(MusicRepository $rep): JsonResponse
     {
+        $musics = $rep->findAll();
         $lists = [];
-        foreach (['chill' => 0, 'suspense' => 1, 'combat' => 2] as $name => $list) {
-            $lists[$name] = $rep->findBy(['list' => $list]);
-            shuffle($lists[$name]);
+        foreach (array_keys(Music::STYLES) as $style) {
+            $lists[$style] = array_values(array_filter($musics, fn (Music $m) => $m->hasStyle($style)));
+            Music::SPECIAL === $style
+                ? usort($lists[$style], fn (Music $a, Music $b) => strnatcasecmp($a->getName(), $b->getName()))
+                : shuffle($lists[$style]);
         }
-        $lists['special'] = $rep->findBy(['list' => Music::SPECIAL]);
-        usort($lists['special'], fn (Music $a, Music $b) => strnatcasecmp($a->getName(), $b->getName()));
         return $this->json($lists);
     }
 

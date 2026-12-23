@@ -1,52 +1,62 @@
 {% extends 'mj.html.twig' %}
 
 {#
-  Music board (App\Controller\MJ\MusicController::list, assets/js/music.js): one column per playlist.
-  Drag a track to another column to move it, type in its name to rename it, drop audio files on a column to upload them there.
+  Music list (App\Controller\MJ\MusicController::list, assets/js/music.js): every track once, with the styles it plays in.
+  Click a style on a track to toggle it, type in its name to rename it, filter with the chips (keys 1-6) and the search (/),
+  drop audio files anywhere to upload them with the styles currently filtered. Filters live in the URL.
 #}
 {% block main %}
-    {% set icons = {0: 'send', 1: 'search', 2: 'lightning', 3: 'stars'} %}
+    {% set styles = constant('App\\Entity\\Music::STYLES') %}
     <div class="container-fluid px-4 music-board">
-        <div class="d-flex align-items-center flex-wrap gap-2 my-3">
-            <h1 class="m-0 me-auto">Musiques</h1>
+        <div class="music-head">
+            <h1>Musiques <small class="music-total">{{ musics|length }}</small></h1>
             <div class="music-search">
                 <i class="bi bi-search"></i>
                 <input type="search" class="form-control" placeholder="Rechercher" aria-label="Rechercher une musique" aria-keyshortcuts="/">
                 <kbd>/</kbd>
             </div>
+            <button type="button" class="btn btn-primary music-add"><i class="bi bi-cloud-arrow-up"></i> Ajouter</button>
+        </div>
+
+        <div class="music-filters" role="group" aria-label="Filtrer par style">
+            {% for style, def in styles %}
+                <button type="button" class="music-chip" data-style="{{ style }}" aria-pressed="false" aria-keyshortcuts="{{ loop.index }}" title="{{ def[0] }} ({{ loop.index }})">
+                    <i class="bi bi-{{ def[1] }}"></i> {{ def[0] }} <span class="music-chip-count"></span>
+                </button>
+            {% endfor %}
+            <button type="button" class="music-chip" data-style="" aria-pressed="false" aria-keyshortcuts="{{ styles|length + 1 }}" title="Sans style ({{ styles|length + 1 }})">
+                <i class="bi bi-circle"></i> Sans style <span class="music-chip-count"></span>
+            </button>
+            <button type="button" class="btn btn-link btn-sm music-reset" hidden>Tout afficher</button>
         </div>
 
         {{ form_start(form, {attr: {class: 'music-upload', hidden: true}}) }}
             {{ form_widget(form.file) }}
-            {{ form_widget(form.list) }}
+            {{ form_widget(form.styles) }}
         {{ form_end(form) }}
 
-        <div class="music-columns">
-            {% for list, musics in lists %}
-                {% set label = constant('App\\Entity\\Music::LISTS')[list] %}
-                <section class="music-list" data-list="{{ list }}" aria-label="{{ label }}">
-                    <header>
-                        <i class="bi bi-{{ icons[list] }}"></i>
-                        <h2>{{ label }}</h2>
-                        <span class="badge rounded-pill text-bg-secondary music-count"></span>
-                        <button type="button" class="btn btn-sm btn-outline-light ms-auto music-add" title="Ajouter dans {{ label }}"><i class="bi bi-plus-lg"></i></button>
-                    </header>
-                    <ul class="list-unstyled">
-                        {% for music in musics %}
-                            <li class="music-track" data-update="{{ path('app_mj_music_update', {music: music.id}) }}">
-                                <i class="bi bi-grip-vertical music-grip" title="Glisser vers une autre liste"></i>
-                                <button type="button" class="btn btn-sm music-play" data-file="/uploads/music/{{ music.file }}" data-name="{{ music.name }}" aria-label="Écouter {{ music.name }}"><i class="bi bi-play-fill"></i></button>
-                                <input class="form-control form-control-sm" name="title" value="{{ music.name }}" placeholder="{{ music.file|removeExt }}" title="{{ music.file }}" aria-label="Nom" spellcheck="false"
-                                       data-action-change="{{ path('app_mj_music_update', {music: music.id}) }}">
-                                <button type="button" class="btn btn-sm music-delete" aria-label="Supprimer {{ music.name }}"
-                                        data-action="{{ path('app_mj_music_delete', {music: music.id}) }}" data-undo="{{ music.name }} supprimée"><i class="bi bi-trash"></i></button>
-                            </li>
+        <ul class="list-unstyled music-rows">
+            {% for music in musics %}
+                <li class="music-row" data-styles="{{ music.styles|join(' ') }}" data-update="{{ path('app_mj_music_update', {music: music.id}) }}" style="view-transition-name: music-{{ music.id }}">
+                    <button type="button" class="btn btn-sm music-play" data-file="/uploads/music/{{ music.file }}" data-name="{{ music.name }}" aria-label="Écouter {{ music.name }}">
+                        <i class="bi bi-play-fill"></i><span class="music-eq" aria-hidden="true"><b></b><b></b><b></b></span>
+                    </button>
+                    <input class="form-control form-control-sm" name="title" value="{{ music.name }}" placeholder="{{ music.file|removeExt }}" title="{{ music.file }}" aria-label="Nom" spellcheck="false"
+                           data-action-change="{{ path('app_mj_music_update', {music: music.id}) }}">
+                    <div class="music-styles" role="group" aria-label="Styles de {{ music.name }}">
+                        {% for style, def in styles %}
+                            <button type="button" class="music-style" data-style="{{ style }}" aria-pressed="{{ music.hasStyle(style) ? 'true' : 'false' }}" title="{{ def[0] }}">
+                                <i class="bi bi-{{ def[1] }}"></i><span>{{ def[0] }}</span>
+                            </button>
                         {% endfor %}
-                    </ul>
-                    <p class="music-empty">Dépose des fichiers audio ici</p>
-                    <div class="music-drop"><i class="bi bi-cloud-arrow-up"></i> Ajouter dans {{ label }}</div>
-                </section>
+                    </div>
+                    <button type="button" class="btn btn-sm music-delete" aria-label="Supprimer {{ music.name }}"
+                            data-action="{{ path('app_mj_music_delete', {music: music.id}) }}" data-undo="{{ music.name }} supprimée"><i class="bi bi-trash"></i></button>
+                </li>
             {% endfor %}
-        </div>
+        </ul>
+        <p class="music-empty">Aucune musique ne correspond. <span>Dépose des fichiers audio ici pour en ajouter.</span></p>
+
+        <div class="music-drop" aria-hidden="true"><i class="bi bi-cloud-arrow-up"></i><strong></strong><span></span></div>
     </div>
 {% endblock %}

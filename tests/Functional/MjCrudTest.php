@@ -136,30 +136,33 @@ class MjCrudTest extends TableTestCase
     {
         $token = $this->as($this->mj);
         $crawler = $this->client->request('GET', '/mj/music/create');
-        $form = $crawler->filter('form[name=music]')->form(['music[list]' => 1]);
+        $form = $crawler->filter('form[name=music]')->form();
+        $form['music[styles]'][1]->tick(); // suspense
+        $form['music[styles]'][3]->tick(); // boss
         $form['music[file]'][0]->upload($this->upload('tension.mp3', 'ID3 fake'));
         $this->client->submit($form);
         self::assertResponseRedirects('/mj/music/list');
 
         $music = $this->em->getRepository(Music::class)->findOneBy([]);
-        self::assertSame(1, $music->getList());
+        self::assertSame(['suspense', 'boss'], $music->getStyles());
         self::assertFileExists($this->uploadDir() . '/music/' . $music->getFile());
 
-        $lists = json_decode($this->client->request('GET', '/api/playlists') ? $this->client->getResponse()->getContent() : '', true);
-        self::assertSame([0, 1, 0], [\count($lists['chill']), \count($lists['suspense']), \count($lists['combat'])]);
+        $counts = fn () => array_map('count', json_decode($this->client->request('GET', '/api/playlists') ? $this->client->getResponse()->getContent() : '', true));
+        self::assertSame(['chill' => 0, 'suspense' => 1, 'combat' => 0, 'boss' => 1, 'special' => 0], $counts());
 
         $this->client->request('GET', '/mj/music/list');
-        self::assertSelectorCount(1, '.music-list[data-list="1"] .music-track');
+        self::assertSelectorCount(1, '.music-row[data-styles="suspense boss"]');
+        self::assertSelectorCount(2, '.music-row .music-style[aria-pressed=true]');
 
         $headers = ['HTTP_X-CSRF-Token' => $token];
-        $this->client->request('POST', '/mj/music/update/' . $music->getId(), ['list' => 2, 'title' => '  Le grand frisson '], [], $headers);
-        self::assertSame(['name' => 'Le grand frisson', 'list' => 2], json_decode($this->client->getResponse()->getContent(), true));
+        $this->client->request('POST', '/mj/music/update/' . $music->getId(), ['styles' => 'special,combat', 'title' => '  Le grand frisson '], [], $headers);
+        self::assertSame(['name' => 'Le grand frisson', 'styles' => ['combat', 'special']], json_decode($this->client->getResponse()->getContent(), true));
         $this->client->request('POST', '/mj/music/update/' . $music->getId(), ['title' => ''], [], $headers);
         self::assertNull($this->reload($music)->getTitle());
-        $this->client->request('POST', '/mj/music/update/' . $music->getId(), ['list' => Music::SPECIAL], [], $headers);
-        $lists = json_decode($this->client->request('GET', '/api/playlists') ? $this->client->getResponse()->getContent() : '', true);
-        self::assertSame([0, 0, 0, 1], [\count($lists['chill']), \count($lists['suspense']), \count($lists['combat']), \count($lists['special'])]);
-        $this->client->request('POST', '/mj/music/update/' . $music->getId(), ['list' => 7], [], $headers);
+        self::assertSame(['chill' => 0, 'suspense' => 0, 'combat' => 1, 'boss' => 0, 'special' => 1], $counts());
+        $this->client->request('POST', '/mj/music/update/' . $music->getId(), ['styles' => ''], [], $headers);
+        self::assertSame([], $this->reload($music)->getStyles());
+        $this->client->request('POST', '/mj/music/update/' . $music->getId(), ['styles' => 'disco'], [], $headers);
         self::assertResponseStatusCodeSame(400);
 
         $this->client->request('POST', '/mj/music/delete/' . $music->getId(), [], [], $headers);
@@ -189,7 +192,8 @@ class MjCrudTest extends TableTestCase
         $otherMj = $this->createPlayer($other, 'MJ2', ['ROLE_MJ']);
         $this->em->flush();
         $otherToken = $this->as($otherMj);
-        self::assertStringNotContainsString('fire', $this->client->request('GET', '/mj/sound/list')->filter('body')->html());
+        $this->client->request('GET', '/mj/sound/list');
+        self::assertSelectorCount(1, '.bi-fire'); // the Boss ambiance only
         $this->client->request('POST', '/mj/sound/delete/' . $sound->getId(), ['_token' => $otherToken]);
         self::assertResponseStatusCodeSame(403);
 

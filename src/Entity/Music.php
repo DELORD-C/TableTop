@@ -8,9 +8,18 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: MusicRepository::class)]
 class Music
 {
-    /** list value => label; 0-2 are the ambiances of Game, played in a loop. Spéciales are only played by hand (player's ★ menu). */
-    public const LISTS = [0 => 'Chill', 1 => 'Suspense', 2 => 'Combat', self::SPECIAL => 'Spéciales'];
-    public const SPECIAL = 3;
+    /**
+     * style => [label, bootstrap icon]. A track can have several. All but special are ambiances of Game, played in a loop;
+     * special tracks are only played by hand (player's ★ menu).
+     */
+    public const STYLES = [
+        'chill' => ['Chill', 'send'],
+        'suspense' => ['Suspense', 'search'],
+        'combat' => ['Combat', 'lightning'],
+        'boss' => ['Boss', 'fire'],
+        self::SPECIAL => ['Spéciales', 'stars'],
+    ];
+    public const SPECIAL = 'special';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -20,8 +29,9 @@ class Music
     #[ORM\Column(length: 255)]
     private ?string $file = null;
 
-    #[ORM\Column]
-    private ?int $list = null;
+    /** @var list<string> keys of STYLES */
+    #[ORM\Column(type: 'json')]
+    private array $styles = [];
 
     #[ORM\Column(nullable: true)]
     private ?int $played = null;
@@ -64,16 +74,23 @@ class Music
         return $this;
     }
 
-    public function getList(): ?int
+    /** @return list<string> */
+    public function getStyles(): array
     {
-        return $this->list;
+        return $this->styles;
     }
 
-    public function setList(int $list): static
+    /** Unknown styles are dropped, the order of STYLES is kept. */
+    public function setStyles(array $styles): static
     {
-        $this->list = $list;
+        $this->styles = array_values(array_intersect(array_keys(self::STYLES), $styles));
 
         return $this;
+    }
+
+    public function hasStyle(string $style): bool
+    {
+        return \in_array($style, $this->styles, true);
     }
 
     public function getPlayed(): ?int

@@ -15,6 +15,7 @@
     <a data-ambiance="chill" href="{{ path('app_game_ambiance', {'ambiance': 'chill'}) }}" type="button" class="btn{% if app.user.game.ambiance == 'chill' %} active{% endif %}"><i class="bi bi-send"></i></a>
     <a data-ambiance="suspense" href="{{ path('app_game_ambiance', {'ambiance': 'suspense'}) }}" type="button" class="btn{% if app.user.game.ambiance == 'suspense' %} active{% endif %}"><i class="bi bi-search"></i></a>
     <a data-ambiance="combat" href="{{ path('app_game_ambiance', {'ambiance': 'combat'}) }}" type="button" class="btn{% if app.user.game.ambiance == 'combat' %} active{% endif %}"><i class="bi bi-lightning"></i></a>
+    <a data-ambiance="boss" href="{{ path('app_game_ambiance', {'ambiance': 'boss'}) }}" type="button" class="btn{% if app.user.game.ambiance == 'boss' %} active{% endif %}" title="Boss"><i class="bi bi-fire"></i></a>
 </div>
 
 <div id="sound-effects" class="btn-group mx-5" data-turbo-permanent>

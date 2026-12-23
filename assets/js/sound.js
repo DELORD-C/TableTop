@@ -121,6 +121,7 @@ function initSoundEvents() {
                     document.querySelector('#music-toggle > i').classList.add('bi-play');
                 }
                 pause = !pause;
+                document.documentElement.toggleAttribute('data-music-paused', pause);
                 if ('mediaSession' in navigator) navigator.mediaSession.playbackState = pause ? 'paused' : 'playing';
             }
             else {
@@ -189,6 +190,10 @@ function playSound(file, next = false, name = file.replace('/uploads/music/', ''
     document.querySelector('#music-title').textContent = name;
     pause = false;
     elapsed = 0;
+    // The music list shows which track plays (music.js); <html> survives Turbo visits
+    document.documentElement.dataset.musicFile = file;
+    document.documentElement.removeAttribute('data-music-paused');
+    document.dispatchEvent(new CustomEvent('music:playing', { detail: file }));
     music.fade(0, 0.7, 5000)
     if ('mediaSession' in navigator) {
         navigator.mediaSession.metadata = new MediaMetadata({title: name});

@@ -1,99 +1,161 @@
-import Sortable from 'sortablejs';
-
 import { run } from './actions';
 
-// Music board (templates/mj/music/list.html.twig): live search, drag a track to another list,
-// drop audio files on a list to upload them there. Rename and delete go through actions.js.
+// Music list (templates/mj/music/list.html.twig): style chips + live search (kept in the URL), a track's styles toggled in place,
+// audio files dropped anywhere uploaded with the styles being filtered. Rename and delete go through actions.js.
 
 const fold = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+const motion = () => document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pressed = (el) => el.getAttribute('aria-pressed') === 'true';
+const stylesOf = (row) => row.dataset.styles.split(' ').filter(Boolean);
 
-function count(board) {
-    board.querySelectorAll('.music-list').forEach(list => {
-        const tracks = [...list.querySelectorAll('.music-track:not([hidden])')];
-        const shown = tracks.filter(track => !track.classList.contains('is-filtered')).length;
-        list.querySelector('.music-count').textContent = shown === tracks.length ? tracks.length : shown + ' / ' + tracks.length;
-        list.classList.toggle('is-empty', !tracks.length);
-    });
+function active(board) {
+    return [...board.querySelectorAll('.music-chip[aria-pressed=true]')].map(chip => chip.dataset.style);
 }
 
+// A track shows when it matches every search word and one of the chips pressed ('' = no style at all)
 function filter(board) {
     const terms = fold(board.querySelector('.music-search input').value).split(/\s+/).filter(Boolean);
-    board.querySelectorAll('.music-track').forEach(track => {
-        const name = fold(track.querySelector('input[name=title]').value + ' ' + track.querySelector('input[name=title]').title);
-        track.classList.toggle('is-filtered', !terms.every(term => name.includes(term)));
+    const chips = active(board);
+    const rows = [...board.querySelectorAll('.music-row:not([hidden])')];
+    let shown = 0;
+    for (const row of rows) {
+        const input = row.querySelector('input[name=title]');
+        const name = fold(input.value + ' ' + input.title);
+        const styles = stylesOf(row);
+        const ok = terms.every(term => name.includes(term))
+            && (!chips.length || chips.some(chip => chip ? styles.includes(chip) : !styles.length));
+        row.classList.toggle('is-filtered', !ok);
+        shown += ok;
+    }
+    board.querySelectorAll('.music-chip').forEach(chip => {
+        const style = chip.dataset.style;
+        chip.querySelector('.music-chip-count').textContent = rows.filter(row => style ? stylesOf(row).includes(style) : !stylesOf(row).length).length;
     });
-    count(board);
+    board.querySelector('.music-total').textContent = shown === rows.length ? rows.length : shown + ' / ' + rows.length;
+    board.querySelector('.music-reset').hidden = !chips.length && !terms.length;
+    board.classList.toggle('is-empty', !shown);
+    remember(board, chips);
 }
 
-function upload(board, list, files) {
+// ?style=boss,combat&q=… : a reload or a shared link keeps the view
+function remember(board, chips) {
+    const url = new URL(location.href);
+    const q = board.querySelector('.music-search input').value.trim();
+    chips.length ? url.searchParams.set('style', chips.join(',')) : url.searchParams.delete('style');
+    q ? url.searchParams.set('q', q) : url.searchParams.delete('q');
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
+}
+
+// View transition: the tracks slide to their new place instead of jumping
+function refilter(board) {
+    motion() ? document.startViewTransition(() => filter(board)) : filter(board);
+}
+
+function toggleStyle(board, button) {
+    const row = button.closest('.music-row');
+    button.setAttribute('aria-pressed', !pressed(button));
+    row.dataset.styles = [...row.querySelectorAll('.music-style[aria-pressed=true]')].map(b => b.dataset.style).join(' ');
+    run(row.dataset.update, { styles: stylesOf(row).join(',') }); // the player fetches its playlists again (live:refresh)
+    filter(board); // a track leaving the filtered style disappears: no animation, it would look like a bug
+}
+
+function upload(board, files) {
     const audio = [...files].filter(file => file.type.startsWith('audio/'));
     if (!audio.length) return;
     const form = board.querySelector('.music-upload');
     const transfer = new DataTransfer();
     audio.forEach(file => transfer.items.add(file));
     form.querySelector('input[type=file]').files = transfer.files;
-    form.querySelector('select').value = list.dataset.list;
-    list.classList.add('is-uploading');
-    list.querySelector('.music-drop').textContent = 'Envoi de ' + audio.length + ' fichier' + (audio.length > 1 ? 's' : '') + '…';
-    form.requestSubmit(); // through Turbo: the board comes back with the new tracks, the music keeps playing
+    const styles = active(board);
+    form.querySelectorAll('input[type=checkbox]').forEach(box => { box.checked = styles.includes(box.value); });
+    board.classList.add('is-uploading');
+    board.querySelector('.music-drop strong').textContent = 'Envoi de ' + audio.length + ' fichier' + (audio.length > 1 ? 's' : '') + '…';
+    form.requestSubmit(); // through Turbo: the list comes back with the new tracks, the music keeps playing
+}
+
+// What the drop will do, said before the drop
+function dropLabel(board) {
+    const names = [...board.querySelectorAll('.music-chip[aria-pressed=true]')].filter(chip => chip.dataset.style).map(chip => chip.textContent.replace(/\d+/g, '').trim());
+    board.querySelector('.music-drop strong').textContent = 'Dépose pour ajouter';
+    board.querySelector('.music-drop span').textContent = names.length ? 'en ' + names.join(' + ') : 'sans style (filtre un style pour le leur donner)';
+}
+
+function markPlaying(board) {
+    const file = document.documentElement.dataset.musicFile;
+    board.querySelectorAll('.music-row').forEach(row => row.classList.toggle('is-playing', row.querySelector('.music-play').dataset.file === file));
 }
 
 function init() {
     const board = document.querySelector('.music-board');
     if (!board) return;
     const search = board.querySelector('.music-search input');
+    const params = new URL(location.href).searchParams;
+    const wanted = (params.get('style') ?? '').split(',');
+    board.querySelectorAll('.music-chip').forEach(chip => chip.setAttribute('aria-pressed', params.has('style') && wanted.includes(chip.dataset.style)));
+    search.value = params.get('q') ?? '';
+
     search.addEventListener('input', () => filter(board));
+    search.addEventListener('keydown', (e) => e.key === 'Escape' && (search.value = '', filter(board)));
+    board.addEventListener('click', (e) => {
+        const chip = e.target.closest('.music-chip');
+        if (chip) {
+            chip.setAttribute('aria-pressed', !pressed(chip));
+            return refilter(board);
+        }
+        const style = e.target.closest('.music-style');
+        if (style) return toggleStyle(board, style);
+        if (e.target.closest('.music-reset')) {
+            board.querySelectorAll('.music-chip').forEach(c => c.setAttribute('aria-pressed', false));
+            search.value = '';
+            return refilter(board);
+        }
+        if (e.target.closest('.music-add')) {
+            const picker = Object.assign(document.createElement('input'), { type: 'file', accept: 'audio/*', multiple: true });
+            picker.addEventListener('change', () => upload(board, picker.files));
+            picker.click();
+        }
+    });
     // A renamed track plays under its new name without a reload (empty = back to the file name)
     board.addEventListener('change', (e) => {
         if (e.target.name !== 'title') return;
-        e.target.closest('.music-track').querySelector('.music-play').dataset.name = e.target.value.trim() || e.target.placeholder;
+        e.target.closest('.music-row').querySelector('.music-play').dataset.name = e.target.value.trim() || e.target.placeholder;
     });
-    search.addEventListener('keydown', (e) => e.key === 'Escape' && (search.value = '', filter(board)));
     // A deleted track is hidden for 5 s (undo), then gone: keep the counts right either way
-    // (only the track lists are watched: count() writes the badges, watching them would loop)
-    const observer = new MutationObserver(() => count(board));
-    board.querySelectorAll('.music-list > ul').forEach(ul => observer.observe(ul, { subtree: true, childList: true, attributeFilter: ['hidden'] }));
+    new MutationObserver(() => filter(board)).observe(board.querySelector('.music-rows'), { subtree: true, childList: true, attributeFilter: ['hidden'] });
 
-    board.querySelectorAll('.music-list').forEach(list => {
-        Sortable.create(list.querySelector('ul'), {
-            group: 'music',
-            sort: false,
-            animation: 150,
-            handle: '.music-grip',
-            onAdd: (e) => run(e.item.dataset.update, { list: list.dataset.list }),
-        });
-
-        list.querySelector('.music-add').addEventListener('click', () => {
-            const picker = Object.assign(document.createElement('input'), { type: 'file', accept: 'audio/*', multiple: true });
-            picker.addEventListener('change', () => upload(board, list, picker.files));
-            picker.click();
-        });
-
-        // Files dragged from the desktop (Sortable drags carry no Files)
-        const files = (e) => e.dataTransfer?.types.includes('Files');
-        list.addEventListener('dragover', (e) => {
-            if (!files(e)) return;
-            e.preventDefault();
-            list.classList.add('is-drop');
-        });
-        list.addEventListener('dragleave', (e) => !list.contains(e.relatedTarget) && list.classList.remove('is-drop'));
-        list.addEventListener('drop', (e) => {
-            if (!files(e)) return;
-            e.preventDefault();
-            list.classList.remove('is-drop');
-            upload(board, list, e.dataTransfer.files);
-        });
+    // Files dragged from the desktop, dropped anywhere on the page
+    const files = (e) => e.dataTransfer?.types.includes('Files');
+    board.addEventListener('dragover', (e) => {
+        if (!files(e)) return;
+        e.preventDefault();
+        if (!board.classList.contains('is-drop')) dropLabel(board);
+        board.classList.add('is-drop');
     });
+    board.addEventListener('dragleave', (e) => !board.contains(e.relatedTarget) && board.classList.remove('is-drop'));
+    board.addEventListener('drop', (e) => {
+        if (!files(e)) return;
+        e.preventDefault();
+        board.classList.remove('is-drop');
+        upload(board, e.dataTransfer.files);
+    });
+
+    markPlaying(board);
     filter(board);
 }
 
 document.addEventListener('turbo:load', init);
+document.addEventListener('music:playing', () => {
+    const board = document.querySelector('.music-board');
+    if (board) markPlaying(board);
+});
 
-// "/" jumps to the search, like everywhere else on the web
+// "/" jumps to the search, 1-6 toggle the style chips, like keyboard-first apps do
 document.addEventListener('keydown', (e) => {
-    const search = document.querySelector('.music-search input');
-    if (search && e.key === '/' && !e.target.closest('input, textarea, select, [contenteditable]')) {
+    const board = document.querySelector('.music-board');
+    if (!board || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    if (e.key === '/') {
         e.preventDefault();
-        search.focus();
+        board.querySelector('.music-search input').focus();
     }
+    board.querySelectorAll('.music-chip')[+e.key - 1]?.click();
 });

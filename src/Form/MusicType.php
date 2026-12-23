@@ -24,13 +24,13 @@ class MusicType extends AbstractType
                 'multiple' => true,
                 'mapped' => false
             ])
-            ->add('list', ChoiceType::class, [
-                'label' => 'Type',
-                'attr' => ['placeholder' => 'Type'],
-                'choices' => array_flip(Music::LISTS),
-                'row_attr' => [
-                    'class' => 'form-floating mb-3',
-                ]
+            ->add('styles', ChoiceType::class, [
+                'label' => 'Styles',
+                'choices' => array_combine(array_column(Music::STYLES, 0), array_keys(Music::STYLES)),
+                'multiple' => true,
+                'expanded' => true,
+                'required' => false,
+                'row_attr' => ['class' => 'mb-3'],
             ])
             ->add('submit', SubmitType::class, [
                 'label' => 'Créer',

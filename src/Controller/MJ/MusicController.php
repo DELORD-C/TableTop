@@ -36,12 +36,12 @@ class MusicController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $songs = $form->get('file')->getData();
-            $type = $form->get('list')->getData();
+            $styles = $form->get('styles')->getData();
             if ($songs) {
                 foreach ($songs as $song) {
                     $music = new Music();
                     $music->setFile($uploader->upload($song, null, 'music'));
-                    $music->setList($type);
+                    $music->setStyles($styles);
                     $em->persist($music);
                 }
             }
@@ -55,36 +55,31 @@ class MusicController extends AbstractController
         ]);
     }
 
-    /** One board: search, drag a track to another list, rename it inline, drop files on a list to upload them there (assets/js/music.js). */
+    /** One list: search and filter by style, toggle a track's styles, rename it inline, drop files to upload them (assets/js/music.js). */
     #[Route('/list')]
     function list (MusicRepository $rep): Response
     {
-        $lists = array_fill_keys(array_keys(Music::LISTS), []);
-        foreach ($rep->findAll() as $music) {
-            $lists[$music->getList()][] = $music;
-        }
-        foreach ($lists as &$musics) {
-            usort($musics, fn (Music $a, Music $b) => strnatcasecmp($a->getName(), $b->getName()));
-        }
+        $musics = $rep->findAll();
+        usort($musics, fn (Music $a, Music $b) => strnatcasecmp($a->getName(), $b->getName()));
 
         return $this->render('mj/music/list.html.twig', [
-            'lists' => $lists,
+            'musics' => $musics,
             'form' => $this->createForm(MusicType::class, new Music(), ['action' => $this->generateUrl('app_mj_music_create')]),
         ]);
     }
 
-    /** Fetch from the board: list and/or title (an empty title goes back to the file name). */
+    /** Fetch from the list: styles (comma separated, empty = none) and/or title (an empty title goes back to the file name). */
     #[Route('/update/{music}', methods: ['POST'])]
     #[IsCsrfTokenValid('api', tokenKey: 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
     function update (Music $music, Request $request, EntityManagerInterface $em): JsonResponse
     {
         $payload = $request->getPayload();
-        if ($payload->has('list')) {
-            $list = $payload->getInt('list');
-            if (!isset(Music::LISTS[$list])) {
-                throw new BadRequestHttpException('Unknown list');
+        if ($payload->has('styles')) {
+            $styles = array_filter(explode(',', $payload->getString('styles')));
+            if (array_diff($styles, array_keys(Music::STYLES))) {
+                throw new BadRequestHttpException('Unknown style');
             }
-            $music->setList($list);
+            $music->setStyles($styles);
         }
         if ($payload->has('title')) {
             $title = mb_substr(trim($payload->getString('title')), 0, 255);
@@ -92,7 +87,7 @@ class MusicController extends AbstractController
         }
         $em->flush();
 
-        return $this->json(['name' => $music->getName(), 'list' => $music->getList()]);
+        return $this->json(['name' => $music->getName(), 'styles' => $music->getStyles()]);
     }
 
     #[Route('/delete/{music}', methods: ['POST'])]

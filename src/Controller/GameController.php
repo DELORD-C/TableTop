@@ -106,7 +106,7 @@ class GameController extends AbstractController
         ]);
     }
 
-    #[Route('/ambiance/{ambiance}', requirements: ['ambiance' => 'chill|suspense|combat'])]
+    #[Route('/ambiance/{ambiance}', requirements: ['ambiance' => 'chill|suspense|combat|boss'])]
     #[IsGranted('ROLE_MJ')]
     function ambiance (string $ambiance, EntityManagerInterface $em, Request $request): Response
     {
