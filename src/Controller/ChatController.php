@@ -75,16 +75,16 @@ class ChatController extends AbstractController
 
         // Ptitar "écrit…" while my last question to him has no answer yet (given up after 2 min)
         if ($db->fetchOne(
-            'SELECT 1 FROM message q WHERE q.game_id = ? AND q.ptitar = 1 AND q.sender_id = ? AND q.created_at > NOW() - INTERVAL 2 MINUTE
+            'SELECT 1 FROM message q WHERE q.game_id = ? AND q.ptitar = 1 AND q.sender_id = ? AND q.created_at > ?
              AND NOT EXISTS (SELECT 1 FROM message a WHERE a.game_id = q.game_id AND a.ptitar = 1 AND a.recipient_id = q.sender_id AND a.id > q.id)',
-            [$gameId, $me->getId()],
+            [$gameId, $me->getId(), date('Y-m-d H:i:s', time() - 120)],
         )) {
             $typing[] = ['from' => self::PTITAR, 'channel' => self::PTITAR];
         }
 
         $online = array_map('intval', $db->fetchFirstColumn(
-            'SELECT id FROM player WHERE game_id = ? AND last_seen_at > NOW() - INTERVAL 60 SECOND',
-            [$gameId],
+            'SELECT id FROM player WHERE game_id = ? AND last_seen_at > ?',
+            [$gameId, date('Y-m-d H:i:s', time() - 60)], // PHP time, see ApiController::version()
         ));
 
         $data = ['messages' => $messages, 'reads' => $reads, 'typing' => $typing, 'online' => $online];

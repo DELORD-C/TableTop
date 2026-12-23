@@ -32,10 +32,11 @@ class ApiController extends AbstractController
     #[Route('/version', methods: ['GET'])]
     public function version(EntityManagerInterface $em): JsonResponse
     {
-        // presence for the MJ dashboard; raw SQL so it doesn't bump the game version
+        // presence for the MJ dashboard; raw SQL so it doesn't bump the game version.
+        // PHP time, not NOW(): the DB runs in UTC and PHP in Europe/Paris, Player::isOnline() reads it back in PHP
         $em->getConnection()->executeStatement(
-            'UPDATE player SET last_seen_at = NOW() WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < NOW() - INTERVAL 20 SECOND)',
-            [$this->getUser()->getId()],
+            'UPDATE player SET last_seen_at = ? WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < ?)',
+            [date('Y-m-d H:i:s'), $this->getUser()->getId(), date('Y-m-d H:i:s', time() - 20)],
         );
         // level / rests: a higher one than seen before plays the level up / rest animation (assets/js/levelup.js)
         return $this->json(['version' => $this->game()->getVersion(), 'level' => $this->game()->getLevel(), 'rests' => $this->game()->getRests()]);
