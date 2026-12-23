@@ -351,6 +351,12 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
         return $this;
     }
 
+    /** Point de destin: one per character, spent to escape death (ApiController::destiny), given back by the MJ */
+    public function hasDestiny(): bool
+    {
+        return ($this->PD ?? 0) > 0;
+    }
+
     public function getStrengthMod(): int { return $this->strengthMod; }
     public function setStrengthMod(?int $mod): self { $this->strengthMod = max(-100, min(100, (int) $mod)); return $this; }
     public function getIntelMod(): int { return $this->intelMod; }

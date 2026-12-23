@@ -42,20 +42,6 @@
   }
 }
 
-// Bonus / malus asked by a player, waiting for the MJ
-.sheet-stats {
-  .is-pending {
-    border-color: $accent;
-  }
-
-  .pending-hint {
-    display: block;
-    color: $accent;
-    font-size: .75rem;
-    margin-top: 2px;
-  }
-}
-
 .sheet-resources {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -91,6 +77,14 @@
   }
 }
 
+@keyframes destiny-glow {
+  50% { filter: drop-shadow(0 0 12px color-mix(in srgb, var(--res) 90%, transparent)); transform: scale(1.08); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-stats .destiny.is-ready .res-icon { animation: none; }
+}
+
 // Maxima and stats: computed from the rules, shown as values (templates/includes/_sheet.html.twig)
 .form-control.locked:disabled {
   background: transparent;
@@ -102,32 +96,210 @@
 }
 
 .sheet-stats {
+  // d100 tests: the tile is the button, the bar shows the odds (stat + bonus / malus out of 100)
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: .75rem;
 
+  @each $stat, $color in $stat-colors {
+    .stat-#{$stat} { --res: #{$color}; --res-hi: #{lighten($color, 10%)}; }
+  }
+
   .stat-tile {
-    padding: .75rem;
+    --res: #{$brass};
+    padding: .4rem;
     display: flex;
     flex-direction: column;
     gap: .4rem;
-    align-items: stretch;
+    border-color: color-mix(in srgb, var(--res) 22%, $line);
+    background: radial-gradient(130% 90% at 0 0, color-mix(in srgb, var(--res) 13%, transparent), transparent 60%), $surface;
+  }
 
-    label {
-      font-weight: 600;
-      font-size: .9rem;
+  .stat-main {
+    display: grid;
+    gap: .35rem;
+    width: 100%;
+    padding: .5rem .55rem .6rem;
+    border: 0;
+    border-radius: $border-radius-sm;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+  }
+
+  button.stat-main {
+    cursor: pointer;
+    transition: background .2s, transform .15s;
+
+    &:hover {
+      background: color-mix(in srgb, var(--res) 10%, transparent);
+      .bi { opacity: 1; transform: rotate(-15deg) scale(1.15); }
+    }
+    &:active { transform: scale(.97); }
+    &:focus-visible { outline: 2px solid var(--res); outline-offset: 2px; }
+  }
+
+  .stat-label {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    margin: 0;
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: $muted;
+
+    .res-icon { width: 1.35rem; height: 1.35rem; }
+
+    .bi {
+      margin-left: auto;
+      color: var(--res);
+      font-size: 1.05rem;
+      opacity: .55;
+      transition: transform .2s, opacity .2s;
+    }
+  }
+
+  .stat-score {
+    font-family: $headings-font-family;
+    font-size: 2.3rem;
+    font-weight: 700;
+    line-height: 1;
+    color: $parchment;
+    font-variant-numeric: tabular-nums;
+
+    small {
+      margin-left: .1em;
+      font-size: .55em;
+      color: $muted;
+    }
+  }
+
+  .stat-odds {
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, .06);
+    overflow: hidden;
+
+    > span {
+      display: block;
+      height: 100%;
+      width: calc(var(--pct) * 1%);
+      border-radius: inherit;
+      background: linear-gradient(90deg, color-mix(in srgb, var(--res) 65%, #000), var(--res), var(--res-hi));
+      box-shadow: 0 0 8px color-mix(in srgb, var(--res) 60%, transparent);
+      transition: width .4s cubic-bezier(.3, 1.3, .5, 1);
+    }
+  }
+
+  .stat-mod {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: 0 .4rem .2rem .55rem;
+    font-size: .8rem;
+    color: $muted;
+
+    label { margin: 0; }
+  }
+
+  // −/+ pill around a number (bonus / malus, damage, PD)
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    border: 1px solid $line;
+    border-radius: 99px;
+    background: $ink-deep;
+    overflow: hidden;
+    transition: border-color .2s;
+
+    &:focus-within { border-color: var(--res); }
+
+    .step {
+      width: 28px;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: $muted;
+      font-size: 1rem;
+      line-height: 1;
+
+      &:hover { color: $parchment; background: $raised; }
+      &:active { background: $line; }
     }
 
-    > input {
-      font-size: 1.4rem;
+    input {
+      width: 3ch;
+      min-width: 2ch;
+      field-sizing: content;
+      padding: 0 .15rem;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: $parchment;
       font-weight: 700;
       text-align: center;
+      font-variant-numeric: tabular-nums;
+      -moz-appearance: textfield;
+
+      &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+      &.is-bonus { color: $success; }
+      &.is-malus { color: $hp; }
+      &.is-pending { color: $brass; font-style: italic; }
     }
 
-    .d-flex input {
-      text-align: center;
-      min-width: 0;
+    &.is-big {
+      height: 46px;
+      margin: 0 .15rem .15rem;
+      justify-content: space-between;
+
+      .step { width: 46px; font-size: 1.3rem; }
+      input { font-family: $headings-font-family; font-size: 1.7rem; }
     }
+  }
+
+  // Point de destin: the whole row, glowing while it can still be spent
+  .destiny {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    gap: .75rem;
+    padding-right: .6rem;
+
+    .stat-main { flex: 1; }
+    .stat-label .res-icon { width: 1.6rem; height: 1.6rem; }
+    .destiny-state { font-family: $headings-font-family; font-size: 1.3rem; font-weight: 700; color: var(--res-hi); }
+
+    &.is-ready { box-shadow: 0 0 0 1px color-mix(in srgb, var(--res) 35%, transparent), 0 0 24px -6px color-mix(in srgb, var(--res) 60%, transparent); }
+    &.is-ready .res-icon { animation: destiny-glow 2.4s ease-in-out infinite; }
+    &.is-spent { filter: saturate(.2); opacity: .7; .destiny-state { color: $muted; } }
+  }
+
+  .destiny-use {
+    padding: .6rem 1.1rem;
+    border: 1px solid color-mix(in srgb, var(--res) 60%, transparent);
+    border-radius: 99px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--res) 28%, transparent), color-mix(in srgb, var(--res) 10%, transparent));
+    color: var(--res-hi);
+    font-weight: 700;
+    white-space: nowrap;
+    transition: background .2s, transform .15s;
+
+    &:hover { background: color-mix(in srgb, var(--res) 35%, transparent); }
+    &:active { transform: scale(.96); }
+    &:disabled { opacity: .5; }
+  }
+
+  .pending-hint {
+    display: block;
+    padding: 0 .55rem .2rem;
+    color: $brass;
+    font-size: .75rem;
   }
 }
 
@@ -222,15 +394,6 @@
   width: 48px;
   height: 48px;
   object-fit: contain;
-}
-
-.stat-tile .mod {
-  display: flex;
-  align-items: center;
-  gap: .4rem;
-
-  label { flex: 1; }
-  input { width: 64px; text-align: center; }
 }
 
 // d100 tests on the player's fight panel (templates/player/_me.html.twig)

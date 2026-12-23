@@ -106,6 +106,24 @@ class TableFlowTest extends TableTestCase
         self::assertCount(4, $this->client->request('GET', '/character')->filter('[data-stat]'));
     }
 
+    public function testThePointDeDestinIsSpentOnceAndOnlyTheMjGivesItBack(): void
+    {
+        $this->alice->setPD(1);
+        $this->em->flush();
+        $id = $this->alice->getId();
+        $token = $this->as($this->alice);
+        $this->post('/api/player/' . $id . '/destiny/use', [], $token);
+        self::assertResponseIsSuccessful();
+        $this->post('/api/player/' . $id . '/destiny/use', [], $token);
+        self::assertResponseStatusCodeSame(400);
+        $this->post('/api/player/' . $id . '/destiny/give', [], $token);
+        self::assertResponseStatusCodeSame(403);
+        self::assertFalse($this->reload($this->alice)->hasDestiny());
+
+        $this->post('/api/player/' . $id . '/destiny/give', [], $this->as($this->mj));
+        self::assertTrue($this->reload($this->alice)->hasDestiny());
+    }
+
     public function testMjRollsAPnjStatTestFromTheFight(): void
     {
         $wolf = (new \App\Entity\PNJ())->setName('Loup')->setPVM(5)->setPV(5)->setSpeed(1)->setGame($this->game);

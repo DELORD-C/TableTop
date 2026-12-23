@@ -14,6 +14,9 @@ $pc: #e88a3c;
 $pm: #5591e8;
 $success: #4cb37a;
 
+// Stats of the sheet (templates/includes/_sheet.html.twig)
+$stat-colors: (strength: #e8794f, intel: #a07cf2, social: #ec6fae, perception: #39c5b0, speed: #e8c547, damage: #b9c6da, destiny: #ffd27a);
+
 // Names used by the older partials
 $body: $ink;
 $text: $parchment;

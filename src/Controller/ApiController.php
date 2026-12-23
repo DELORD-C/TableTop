@@ -73,6 +73,22 @@ class ApiController extends AbstractController
         return $this->json($value);
     }
 
+    /** "use": the player (or the MJ) spends the point de destin, the page plays the animation (assets/js/levelup.js). "give": the MJ gives it back. */
+    #[Route('/player/{player}/destiny/{action}', requirements: ['action' => 'use|give'], methods: ['POST'])]
+    #[IsGranted(GameVoter::EDIT, 'player')]
+    public function destiny(Player $player, string $action, EntityManagerInterface $em): JsonResponse
+    {
+        if ('give' === $action) {
+            $this->denyAccessUnlessGranted('ROLE_MJ');
+        } elseif (!$player->hasDestiny()) {
+            throw new BadRequestHttpException('Point de destin déjà utilisé');
+        }
+        $player->setPD('give' === $action ? 1 : 0);
+        $em->flush();
+
+        return $this->json($player->getPD());
+    }
+
     #[Route('/playlists', methods: ['GET'])]
     #[IsGranted('ROLE_MJ')]
     public function playlists(MusicRepository $rep): JsonResponse

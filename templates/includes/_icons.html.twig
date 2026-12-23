@@ -1,4 +1,5 @@
-{# Resource icons PV / PC / PM, inline so they take currentColor and the glow of assets/styles/_resources.scss #}
+{# Icons of the resources (PV / PC / PM) and the stats (Player properties), inline so they take currentColor
+   and the glow of assets/styles/_resources.scss #}
 {% macro resource(key) %}
     <svg class="res-icon" viewBox="0 0 24 24" aria-hidden="true">
         {% if key == 'PV' %}
@@ -6,9 +7,35 @@
             <path class="cut" d="M4.5 11.2h3.3l1.6-2.6 2.6 5.2 1.9-3.4h5.6"/>
         {% elseif key == 'PC' %}
             <path d="M13.8 1.8 4.3 13.6h6.4L9.6 22.2l9.6-12h-6.5z"/>
-        {% else %}
+        {% elseif key == 'PM' %}
             <path d="M10.5 3c.7 5.1 2.3 6.7 7.4 7.4-5.1.7-6.7 2.3-7.4 7.4-.7-5.1-2.3-6.7-7.4-7.4 5.1-.7 6.7-2.3 7.4-7.4z"/>
             <path d="M18.6 14.6c.3 2.2 1 2.9 3.2 3.2-2.2.3-2.9 1-3.2 3.2-.3-2.2-1-2.9-3.2-3.2 2.2-.3 2.9-1 3.2-3.2z" opacity=".75"/>
+        {% elseif key == 'strength' %}
+            <rect x="1.5" y="9" width="3" height="6" rx="1"/>
+            <rect x="5" y="6" width="3.5" height="12" rx="1.2"/>
+            <rect x="15.5" y="6" width="3.5" height="12" rx="1.2"/>
+            <rect x="19.5" y="9" width="3" height="6" rx="1"/>
+            <rect x="8.5" y="10.8" width="7" height="2.4"/>
+        {% elseif key == 'intel' %}
+            <path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2z"/>
+            <path d="M9 19.5h6V21a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z" opacity=".75"/>
+            <path class="cut" d="M10 11.5l2 2 2-2M12 13.5V17"/>
+        {% elseif key == 'social' %}
+            <path d="M4 3.5h11a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9.2L5 16.8v-3.3H4a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2z"/>
+            <path d="M19 8h1a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1v3.2L15.2 17H11a2 2 0 0 1-1.8-1.1H15a4 4 0 0 0 4-4z" opacity=".7"/>
+        {% elseif key == 'perception' %}
+            <path d="M12 5C6.5 5 2.7 9.2 1.5 12c1.2 2.8 5 7 10.5 7s9.3-4.2 10.5-7C21.3 9.2 17.5 5 12 5z"/>
+            <circle class="hole" cx="12" cy="12" r="3.8"/>
+            <circle cx="13.3" cy="10.7" r="1.2"/>
+        {% elseif key == 'speed' %}
+            <path d="M2.5 5.5 10 12l-7.5 6.5z" opacity=".7"/>
+            <path d="M11.5 5.5 19 12l-7.5 6.5z"/>
+            <rect x="19.5" y="5.5" width="2.5" height="13" rx="1"/>
+        {% elseif key == 'damage' %}
+            <path d="M21.5 2.5 20 8.2 10.2 18 6 13.8l9.8-9.8z"/>
+            <path d="M4.6 15.2l4.2 4.2-1.4 1.4-1.1-1.1L3.6 22.4l-2-2 2.7-2.7-1.1-1.1z" opacity=".75"/>
+        {% elseif key == 'destiny' %}
+            <path fill-rule="evenodd" d="M12 1.8a4.4 4.4 0 0 0-4.4 4.4c0 2.1 1.4 4.1 2.9 5.6H5.6v2.6h5.1v7.8h2.6v-7.8h5.1v-2.6h-4.9c1.5-1.5 2.9-3.5 2.9-5.6A4.4 4.4 0 0 0 12 1.8zm0 2.6a1.8 1.8 0 0 1 1.8 1.8c0 1.3-.8 2.6-1.8 3.7-1-1.1-1.8-2.4-1.8-3.7A1.8 1.8 0 0 1 12 4.4z"/>
         {% endif %}
     </svg>
 {% endmacro %}

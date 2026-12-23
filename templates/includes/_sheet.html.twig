@@ -1,17 +1,25 @@
 {#
   Character sheet body, autosaved (form.api-form, assets/js/ajax.js). Shared by the player's /character and the MJ's /mj/player/edit.
   Vars: p (Player), form (PlayerEditType), pending (ChangeRequests by field), mj (bool).
-  Maxima and stats follow level, race, class and spec (App\Service\Progression): shown locked, refreshed by polling.
-  For a player, bonus / malus create a change request the MJ validates: they show the asked value
-  ([data-no-sync] so polling doesn't reset it) and a hint. The MJ edits them directly (pending is empty).
+  Maxima and stats follow level, race, class and spec (App\Service\Progression): shown as values, refreshed by polling.
+  For a player, bonus / malus create a change request the MJ validates: they show the asked value and a hint.
+  The MJ edits them directly (pending is empty).
 #}
 {% macro locked(field, class = '') %}
     {{ form_widget(field, {attr: {class: 'form-control locked ' ~ class, title: 'Suit le niveau, la race, la classe et la spé', 'aria-label': field.vars.label}}) }}
 {% endmacro %}
 
-{# A guarded input: shows the value asked for, [data-no-sync] so polling doesn't reset it #}
-{% macro widget(field, pending, size = '') %}
-    {{ form_widget(field, {attr: {'data-no-sync': '', class: 'form-control ' ~ size ~ (pending[field.vars.name] is defined ? ' is-pending')}}) }}
+{# −/+ around a number input (assets/js/ajax.js, button.step); guarded: shows the value asked for, [data-no-sync] so polling doesn't reset it #}
+{% macro stepper(field, pending, label, guarded = true, class = '') %}
+    <div class="stepper {{ class }}">
+        <button type="button" class="step" data-step="-1" aria-label="{{ label }} -1">−</button>
+        {% if guarded %}
+            {{ form_widget(field, {attr: {'data-no-sync': '', 'aria-label': label, class: pending[field.vars.name] is defined ? 'is-pending'}}) }}
+        {% else %}
+            {{ form_widget(field, {attr: {'aria-label': label}}) }}
+        {% endif %}
+        <button type="button" class="step" data-step="1" aria-label="{{ label }} +1">+</button>
+    </div>
 {% endmacro %}
 
 {% macro hint(field, pending, what = '') %}
@@ -64,43 +72,63 @@
 </section>
 
 <section class="sheet-stats">
+    {# d100 tests: the tile is the button (player side), the score is stat + bonus / malus, the bar the odds #}
     {% for s in [
         {field: form.strength, mod: form.strengthMod, key: 'strength', label: 'Force'},
         {field: form.intel, mod: form.intelMod, key: 'intel', label: 'Intelligence'},
         {field: form.social, mod: form.socialMod, key: 'social', label: 'Social'},
         {field: form.perception, mod: form.perceptionMod, key: 'perception', label: 'Perception'}
     ] %}
-        <div class="stat-tile card" data-live="pending-{{ s.key }}">
-            <label for="{{ s.field.vars.id }}">{{ s.label }}</label>
-            {{ _self.locked(s.field, 'stat-value') }}
-            <div class="mod">
-                <label for="{{ s.mod.vars.id }}" class="small text-secondary">Bonus / malus</label>
-                {{ _self.widget(s.mod, pending, 'form-control-sm') }}
+        {% set base = s.field.vars.value ?: 0 %}
+        {% set target = base + attribute(p, s.key ~ 'Mod') %}{# a player's asked bonus counts once the MJ validates it #}
+        {% do s.field.setRendered %}
+        <div class="stat-tile card stat-{{ s.key }}" data-live="pending-{{ s.key }}" {% if mj %}data-base="{{ base }}"{% endif %} style="--pct: {{ max(0, min(100, target)) }}">
+            {% if mj %}<div class="stat-main">{% else %}<button type="button" class="stat-main" data-stat="{{ s.key }}" title="Tester {{ s.label }} : d100 sous {{ target }}">{% endif %}
+                <span class="stat-label">{{ icons.resource(s.key) }}{{ s.label }}{% if not mj %} <i class="bi bi-dice-5"></i>{% endif %}</span>
+                <span class="stat-score">{{ target }}</span>
+                <span class="stat-odds"><span></span></span>
+            {% if mj %}</div>{% else %}</button>{% endif %}
+            <div class="stat-mod">
+                <label for="{{ s.mod.vars.id }}" title="Base {{ base }}">Bonus</label>
+                {{ _self.stepper(s.mod, pending, 'Bonus / malus de ' ~ s.label) }}
             </div>
             {{ _self.hint(s.mod, pending, 'bonus') }}
-            {% if not mj %}
-                <button type="button" class="btn btn-sm btn-outline-light" data-stat="{{ s.key }}" title="Test de {{ s.label }} : d100 sous la valeur, bonus compris">
-                    <i class="bi bi-dice-5"></i> Tester
-                </button>
-            {% endif %}
         </div>
     {% endfor %}
-    <div class="stat-tile card">
-        <label for="{{ form.speed.vars.id }}">Initiative</label>
-        {{ _self.locked(form.speed, 'stat-value') }}
-    </div>
-    <div class="stat-tile card">
-        <label>Dégâts</label>
-        <div class="d-flex align-items-center gap-1">
-            {{ form_widget(form.dmgDice, {attr: {class: 'form-control', 'aria-label': 'Nombre de d6'}}) }}<span>d6 +</span>{{ form_widget(form.dmgFixed, {attr: {class: 'form-control', 'aria-label': 'Dégâts fixes'}}) }}
+    {% do form.speed.setRendered %}
+    <div class="stat-tile card is-static stat-speed" data-live="stat-speed" style="--pct: {{ max(0, min(100, p.speed ?? 0)) }}">
+        <div class="stat-main">
+            <span class="stat-label">{{ icons.resource('speed') }}Initiative</span>
+            <span class="stat-score">{{ p.speed ?? 0 }}</span>
+            <span class="stat-odds"><span></span></span>
         </div>
-        <button type="button" class="btn btn-sm btn-outline-light" data-dice="{{ (p.dmgDice ?: 1) ~ 'd6+' ~ (p.dmgFixed ?? 0) }}" data-label="Dégâts" title="Lancer les dégâts">
-            <i class="bi bi-dice-5"></i> Lancer
-        </button>
     </div>
-    <div class="stat-tile card">
-        <label for="{{ form.PD.vars.id }}">PD</label>
-        {{ form_widget(form.PD, {attr: {class: 'form-control'}}) }}
+    <div class="stat-tile card is-damage stat-damage">
+        <button type="button" class="stat-main" data-dice="{{ (p.dmgDice ?: 1) ~ 'd6+' ~ (p.dmgFixed ?? 0) }}" data-label="Dégâts" title="Lancer les dégâts">
+            <span class="stat-label">{{ icons.resource('damage') }}Dégâts <i class="bi bi-dice-5"></i></span>
+            <span class="stat-score">{{ p.dmgDice ?: 1 }}d6<small>+{{ p.dmgFixed ?? 0 }}</small></span>
+        </button>
+        <div class="stat-mod">
+            <label for="{{ form.dmgDice.vars.id }}">d6</label>{{ _self.stepper(form.dmgDice, {}, 'Nombre de d6', false) }}
+        </div>
+        <div class="stat-mod">
+            <label for="{{ form.dmgFixed.vars.id }}">Fixe</label>{{ _self.stepper(form.dmgFixed, {}, 'Dégâts fixes', false) }}
+        </div>
+    </div>
+    {# Point de destin: one, spent to escape death once confirmed (assets/js/levelup.js), the MJ gives it back #}
+    <div class="stat-tile card destiny {{ p.hasDestiny ? 'is-ready' : 'is-spent' }}" data-live="destiny">
+        <div class="stat-main">
+            <span class="stat-label">{{ icons.resource('destiny') }}Point de destin</span>
+            <span class="destiny-state">{{ p.hasDestiny ? 'Disponible' : 'Utilisé' }}</span>
+        </div>
+        {% if p.hasDestiny %}
+            <button type="button" class="destiny-use" data-destiny="/api/player/{{ p.id }}/destiny/use"
+                    data-confirm="{{ mj ? 'Utiliser le point de destin de ' ~ p.username : 'Utiliser ton point de destin' }} pour échapper à la mort ? Il n'y en a qu'un.">
+                Échapper à la mort
+            </button>
+        {% elseif mj %}
+            <button type="button" class="btn btn-sm btn-outline-light" data-action="/api/player/{{ p.id }}/destiny/give">Rendre le point</button>
+        {% endif %}
     </div>
 </section>
 

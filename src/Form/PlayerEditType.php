@@ -115,13 +115,6 @@ class PlayerEditType extends AbstractType
                     'class' => 'form-floating',
                 ]
             ])
-            ->add('PD', IntegerType::class, [
-                'label' => 'PD',
-                'attr' => ['placeholder' => 'PD'],
-                'row_attr' => [
-                    'class' => 'form-floating',
-                ]
-            ])
             ->add('lore', TextAreaType::class, [
                 'label' => 'Lore',
                 'attr' => ['placeholder' => 'Lore'],

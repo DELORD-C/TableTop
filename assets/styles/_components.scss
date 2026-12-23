@@ -145,6 +145,15 @@
   }
 }
 
+// point de destin: pale gold over a crimson night
+.level-up-burst.destiny {
+  $fate: #ffd27a;
+  background: radial-gradient(circle, rgba($fate, .3), rgba(#3a0d16, .92) 62%);
+  .rays { background: repeating-conic-gradient(rgba($fate, .2) 0 4deg, transparent 4deg 24deg); }
+  .text strong { color: $fate; text-shadow: 0 0 34px rgba($fate, .9), 0 4px 0 darken($fate, 45%); }
+  i { background: lighten($fate, 8%); box-shadow: 0 0 14px $fate; }
+}
+
 // rest: same burst, moonlight instead of gold
 .level-up-burst.rest {
   $moon: #9fc3ec;

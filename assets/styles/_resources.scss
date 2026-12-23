@@ -23,6 +23,8 @@
   filter: drop-shadow(0 0 6px tint(55%));
   vertical-align: -.15em;
 
+  .hole { fill: rgba($ink-deep, .8); }
+
   .cut {
     fill: none;
     stroke: rgba($ink-deep, .75);

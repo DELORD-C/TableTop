@@ -20,6 +20,20 @@ document.addEventListener('click', (e) => {
         .finally(() => { btn.disabled = false; });
 });
 
+// Sheet: the point de destin is spent once confirmed (ApiController::destiny), with its own burst
+document.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-destiny]');
+    if (!btn || !confirm(btn.dataset.confirm)) return;
+    btn.disabled = true;
+    post(btn.dataset.destiny)
+        .then((response) => {
+            if (!response.ok) return;
+            burst('Le destin a tranché', 'Échappé à la mort', 'destiny');
+            document.dispatchEvent(new Event('live:refresh'));
+        })
+        .finally(() => { btn.disabled = false; });
+});
+
 function burst(label, title, modifier = '') {
     document.querySelector('.level-up-burst')?.remove();
     const el = Object.assign(document.createElement('div'), { className: ('level-up-burst ' + modifier).trim(), role: 'status' });
