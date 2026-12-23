@@ -64,6 +64,10 @@ class Game
     #[ORM\Column(options: ['default' => 1])]
     private int $level = 1;
 
+    /** Long rests taken by the group (MJ's rest, TableController::rest): a higher count plays the rest animation */
+    #[ORM\Column(options: ['default' => 0])]
+    private int $rests = 0;
+
     /** Players' requests apply at once, as if the MJ had made them (/mj/requests switch) */
     #[ORM\Column(options: ['default' => false])]
     private bool $autoApprove = false;
@@ -284,6 +288,18 @@ class Game
     public function setAutoApprove(bool $autoApprove): static
     {
         $this->autoApprove = $autoApprove;
+
+        return $this;
+    }
+
+    public function getRests(): int
+    {
+        return $this->rests;
+    }
+
+    public function rest(): static
+    {
+        $this->rests++;
 
         return $this;
     }

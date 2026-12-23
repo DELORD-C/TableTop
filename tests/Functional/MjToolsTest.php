@@ -76,8 +76,9 @@ class MjToolsTest extends TableTestCase
         $this->em->flush();
         $token = $this->as($this->mj);
 
-        $this->post('/mj/rest', [], $token);
-        self::assertResponseIsSuccessful();
+        self::assertSame(1, $this->post('/mj/rest', [], $token));
+        $this->client->request('GET', '/api/version');
+        self::assertSame(1, json_decode($this->client->getResponse()->getContent(), true)['rests']);
         $alice = $this->reload($this->alice);
         self::assertSame([12, 3, 4], [$alice->getPV(), $alice->getPC(), $alice->getPM()]);
 

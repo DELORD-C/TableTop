@@ -167,6 +167,15 @@
   }
 }
 
+// rest: same burst, moonlight instead of gold
+.level-up-burst.rest {
+  $moon: #9fc3ec;
+  background: radial-gradient(circle, rgba($moon, .3), rgba($ink-deep, .9) 60%);
+  .rays { background: repeating-conic-gradient(rgba($moon, .18) 0 6deg, transparent 6deg 18deg); }
+  .text strong { color: $moon; text-shadow: 0 0 30px rgba($moon, .8), 0 4px 0 darken($moon, 35%); }
+  i { background: lighten($moon, 10%); box-shadow: 0 0 12px $moon; }
+}
+
 @keyframes levelup-fade { 0% { opacity: 0; } 8%, 80% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 @keyframes levelup-spin { to { transform: rotate(360deg); } }
 @keyframes levelup-pop { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }

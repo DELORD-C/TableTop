@@ -37,8 +37,8 @@ class ApiController extends AbstractController
             'UPDATE player SET last_seen_at = NOW() WHERE id = ? AND (last_seen_at IS NULL OR last_seen_at < NOW() - INTERVAL 20 SECOND)',
             [$this->getUser()->getId()],
         );
-        // level: a higher one than seen before plays the level up (assets/js/levelup.js)
-        return $this->json(['version' => $this->game()->getVersion(), 'level' => $this->game()->getLevel()]);
+        // level / rests: a higher one than seen before plays the level up / rest animation (assets/js/levelup.js)
+        return $this->json(['version' => $this->game()->getVersion(), 'level' => $this->game()->getLevel(), 'rests' => $this->game()->getRests()]);
     }
 
     #[Route('/player/{player}', methods: ['GET'])]

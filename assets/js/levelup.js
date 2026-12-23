@@ -20,14 +20,19 @@ document.addEventListener('click', (e) => {
         .finally(() => { btn.disabled = false; });
 });
 
+function burst(label, title, modifier = '') {
+    document.querySelector('.level-up-burst')?.remove();
+    const el = Object.assign(document.createElement('div'), { className: ('level-up-burst ' + modifier).trim(), role: 'status' });
+    el.innerHTML = `<div class="rays"></div><div class="text"><small>${label}</small><strong>${title}</strong></div>`
+        + Array.from({ length: 24 }, (_, i) => `<i style="--a:${i * 15}deg;--d:${(i % 4) * 60}ms"></i>`).join('');
+    el.addEventListener('click', () => el.remove());
+    document.body.append(el);
+    setTimeout(() => el.remove(), 4500);
+}
+
 // Seen by every open page through the polling (live.js): animation, and the default sound on the MJ's PC
 document.addEventListener('game:level', (e) => {
     document.querySelector('.sound-btn[data-code="levelup"]')?.click();
-    document.querySelector('.level-up-burst')?.remove();
-    const burst = Object.assign(document.createElement('div'), { className: 'level-up-burst', role: 'status' });
-    burst.innerHTML = '<div class="rays"></div><div class="text"><small>Le groupe passe</small><strong>Niveau ' + e.detail + '</strong></div>'
-        + Array.from({ length: 24 }, (_, i) => `<i style="--a:${i * 15}deg;--d:${(i % 4) * 60}ms"></i>`).join('');
-    burst.addEventListener('click', () => burst.remove());
-    document.body.append(burst);
-    setTimeout(() => burst.remove(), 4500);
+    burst('Le groupe passe', 'Niveau ' + e.detail);
 });
+document.addEventListener('game:rest', () => burst('PV, PC et PM au max', 'Repos', 'rest'));

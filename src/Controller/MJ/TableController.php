@@ -111,24 +111,30 @@ class TableController extends AbstractController
         return $this->json($game->getLevel());
     }
 
+    /** Long rest: every character back to full PV, PC and PM, players get a push, open pages play the animation (assets/js/levelup.js) */
+    #[Route('/rest', name: 'app_mj_rest', methods: ['POST'])]
+    #[IsCsrfTokenValid('api', tokenKey: 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
+    public function rest(EntityManagerInterface $em, PushNotifier $push): JsonResponse
+    {
+        $game = $this->game()->rest();
+        foreach ($game->getPlayers() as $player) {
+            $player->setPV($player->getPVM() ?? 0)->setPC($player->getPCM())->setPM($player->getPMM());
+        }
+        $em->flush();
+        foreach ($game->getPlayers() as $player) {
+            if (!\in_array('ROLE_MJ', $player->getRoles(), true)) {
+                $push->notify($player, 'Repos', 'Le groupe se repose : PV, PC et PM au max.', '/character', 'tabletop-rest');
+            }
+        }
+
+        return $this->json($game->getRests());
+    }
+
     /** Everything of the game except passwords, as one JSON file (backup / archive). */
     #[Route('/export', name: 'app_mj_export')]
     public function exportGame(PNJRepository $pnjs): JsonResponse
     {
         $game = $this->game();
-    /** Long rest: every character of the game back to full PV, PC and PM */
-    #[Route('/rest', name: 'app_mj_rest', methods: ['POST'])]
-    #[IsCsrfTokenValid('api', tokenKey: 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
-    public function rest(EntityManagerInterface $em): JsonResponse
-    {
-        foreach ($this->game()->getPlayers() as $player) {
-            $player->setPV($player->getPVM() ?? 0)->setPC($player->getPCM())->setPM($player->getPMM());
-        }
-        $em->flush();
-
-        return $this->json(true);
-    }
-
         $inventory = $game->getInventory();
 
         return $this->download([
