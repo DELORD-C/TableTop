@@ -70,6 +70,8 @@ class PlayerEditType extends AbstractType
                 'choices' => array_combine(array_keys(WowIcons::JOBS), array_keys(WowIcons::JOBS)),
                 'required' => false,
                 'placeholder' => '+ Métier',
+                'choice_attr' => fn ($job) => ['data-icon' => WowIcons::job($job)],
+                'attr' => ['data-icon-preview' => ''],
             ])
             ->add('PVM', IntegerType::class, [
                 'label' => 'PV Max',

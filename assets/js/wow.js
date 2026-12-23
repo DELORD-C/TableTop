@@ -18,14 +18,17 @@ document.addEventListener('change', (e) => e.target.matches('[data-wow]') && syn
 document.addEventListener('turbo:load', () => document.querySelectorAll('form:has([data-wow])').forEach(sync));
 document.addEventListener('live:replaced', () => document.querySelectorAll('form:has([data-wow])').forEach(sync));
 
-// PNJ form: the WoW icon picked, shown next to its select (PNJType, App\DataClass\WowIcons::PNJS)
+// PNJ form and sheet's profession: the WoW icon picked, shown next to its select (PNJType, PlayerEditType, App\DataClass\WowIcons).
+// The option's data-icon names the file, else its value does; no icon, no picture.
 function preview(select) {
     let img = select.parentElement.querySelector('.icon-preview');
+    const icon = select.selectedOptions[0]?.dataset.icon ?? select.value;
+    if (!icon) return img?.remove();
     if (!img) {
         img = Object.assign(document.createElement('img'), { className: 'icon-preview', alt: '' });
         select.before(img);
     }
-    img.src = '/wow/' + select.value + '.jpg';
+    img.src = '/wow/' + icon + '.jpg';
 }
 document.addEventListener('change', (e) => e.target.matches('[data-icon-preview]') && preview(e.target));
 document.addEventListener('turbo:load', () => document.querySelectorAll('[data-icon-preview]').forEach(preview));
