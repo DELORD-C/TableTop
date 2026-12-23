@@ -268,7 +268,7 @@
 
 .bestiary {
   list-style: none;
-  padding: 0;
+  padding: 0 4px; // room for the portrait ring, the scroll box clips it otherwise
   margin: 0;
   max-height: 340px;
   overflow-y: auto;
