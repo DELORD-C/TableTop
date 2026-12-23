@@ -76,6 +76,7 @@
                                     {% endif %}
                                 </div>
                                 <div class="hp">
+                                    <div class="gauges">
                                     {% if c.player %}
                                         {{ icons.gauges(c.player, c.hp, c.hpMax) }}
                                     {% else %}
@@ -85,6 +86,7 @@
                                             <strong>{{ c.hp }}/{{ c.hpMax }}</strong>
                                         </div>
                                     {% endif %}
+                                    </div>
                                     <form data-action-form action="/api/combatant/{{ c.id }}/hp" class="hp-form">
                                         <button class="hit" name="delta" value="-1" title="1 PV de dégâts">−</button>
                                         <button class="heal" name="delta" value="1" title="Soigner 1 PV">+</button>

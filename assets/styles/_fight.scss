@@ -176,7 +176,15 @@
     }
   }
 
-  .hp {
+  > .hp:not(.gauges) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .gauges {
+    flex: 1;
+    min-width: 0;
     display: grid;
     gap: 4px;
   }
@@ -389,11 +397,14 @@
 }
 
 @media (max-width: 768px) {
-  .combatant, .fight .combatants:not([data-encounter]) .combatant {
-    grid-template-columns: auto auto minmax(0, 1fr);
+  .fight .combatants:not([data-encounter]) .combatant { grid-template-columns: auto auto minmax(0, 1fr); }
+
+  .combatant {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
 
     .handle { display: none; }
-    .hp, .actions { grid-column: 1 / -1; }
+    > .hp { grid-column: 1 / -1; }
+    .actions { grid-column: 4; grid-row: 1; align-self: start; }
   }
 }
 
