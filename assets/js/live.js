@@ -98,10 +98,21 @@ function animateBars(root, widths) {
         bar.style.width = widths.get(key);
         bar.classList.add(parseFloat(bar.dataset.to) < parseFloat(widths.get(key)) ? 'bar-down' : 'bar-up');
         bar.addEventListener('animationend', () => bar.classList.remove('bar-down', 'bar-up'), { once: true });
+        if (bar.closest('.gauge.hp')) flashHp(bar, parseFloat(bar.dataset.to) < parseFloat(widths.get(key)));
     }
     if (!moved.length) return;
     root.offsetWidth; // reflow: the old widths are drawn before the new ones
     for (const [, bar] of moved) bar.style.width = bar.dataset.to;
+}
+
+// PV of a fighter changed: its whole frame blinks red (lost) or green (gained). Also called by the MJ's −/+ (actions.js).
+export function flashHp(el, lost) {
+    const frame = el.closest('.combatant');
+    if (!frame) return;
+    frame.classList.remove('hp-lost', 'hp-gained');
+    frame.offsetWidth; // restart the animation on repeated clicks
+    frame.classList.add(lost ? 'hp-lost' : 'hp-gained');
+    frame.addEventListener('animationend', (e) => e.target === frame && frame.classList.remove('hp-lost', 'hp-gained'));
 }
 
 setInterval(poll, INTERVAL);

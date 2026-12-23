@@ -216,6 +216,18 @@
   }
 }
 
+// PV lost / gained (assets/js/live.js): the frame blinks twice in red or green
+.combatant.hp-lost { --flash: #{$hp}; animation: hp-flash .6s ease-in-out 2; }
+.combatant.hp-gained { --flash: #{$success}; animation: hp-flash .6s ease-in-out 2; }
+
+@keyframes hp-flash {
+  50% { outline: 2px solid color-mix(in srgb, var(--flash) 70%, transparent); outline-offset: 1px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .combatant.hp-lost, .combatant.hp-gained { animation: none; }
+}
+
 @keyframes turn-glow {
   50% { box-shadow: 0 0 0 2px $brass, 0 0 22px 2px rgba($brass, .8); }
 }

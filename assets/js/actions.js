@@ -1,4 +1,5 @@
 import { batch, post } from './api';
+import { flashHp } from './live';
 
 // Declarative actions for server-rendered pages: every action is a POST, then live.js re-renders the [data-live] regions.
 //   <button data-action="/api/..." data-params='{"k":1}' data-confirm="...">
@@ -87,6 +88,7 @@ function hpStep(form, step) {
     };
     if (value === actual) return;
     show(value);
+    flashHp(gauge, step < 0);
     batch(form, value - actual, async (delta) => {
         const response = await post(form.getAttribute('action'), { delta });
         if (!response.ok) {
