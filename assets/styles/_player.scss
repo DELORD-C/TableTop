@@ -297,13 +297,20 @@
     background: $raised;
 
     &.is-pending { border-color: $brass; border-style: dashed; }
-    &.is-removed .form-control { text-decoration: line-through; opacity: .6; }
+    &.is-removed .ability-name, &.is-removed .ability-desc { text-decoration: line-through; opacity: .6; }
   }
 
-  .ability-title { font-weight: 700; }
+  .ability-grant { padding-left: .6rem; border-left: 2px solid $line; }
+
+  .edit-ability {
+    summary { list-style: none; }
+    &[open] { flex-basis: 100%; order: 5; }
+    form { display: grid; gap: .4rem; margin-top: .5rem; }
+  }
 
   .ability-foot {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
     gap: .5rem;
@@ -331,3 +338,54 @@
   .old { border-left: 3px solid $hp; }
   .new { border-left: 3px solid $success; }
 }
+
+// One ability: name, effect chips (templates/includes/_ability-effects.html.twig), description
+.ability-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .6rem;
+}
+
+.ability-name { font-weight: 700; font-size: 1.02rem; }
+
+.ability-desc { margin: 0; font-size: .9rem; color: $muted; white-space: normal; }
+
+.ability-fx {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+}
+
+.fx {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  padding: .05rem .5rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  background: rgba($ink-deep, .6);
+}
+
+.fx-pv { color: $hp; }
+.fx-pm { color: $pm; }
+.fx-pc { color: $pc; }
+.fx-dmg { color: $parchment; border-color: $line; background: $surface; }
+.fx-daily { color: #b9a7f0; }
+
+// Effect fields of an ability form (templates/includes/_ability-fields.html.twig)
+.ability-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: .4rem;
+
+  .form-floating > .form-control { height: calc(3rem + 2px); min-height: 0; }
+  .form-floating > label { font-size: .8rem; }
+}
+
+// open level choices sit in the abilities grid like the other cards, an empty list takes no cell
+.sheet-abilities .level-slots { display: contents; }

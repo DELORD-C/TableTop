@@ -36,7 +36,7 @@ class AbilityController extends AbstractController
         if ('' === $title || !isset(Ability::TYPES[$payload->getString('type')])) {
             throw new BadRequestHttpException('Title and type required');
         }
-        $ability = new Ability($player, $payload->getString('type'), $title, $payload->getString('description'));
+        $ability = new Ability($player, $payload->getString('type'), $title, $payload->getString('description'), $payload->has('effects') ? $payload->all('effects') : []);
         $this->em->persist($ability);
         if (!$this->mj()) {
             $ability->markAdded();
@@ -58,7 +58,7 @@ class AbilityController extends AbstractController
         return $this->json(true);
     }
 
-    /** "title" and / or "description" */
+    /** "title", "description", "effects" (Ability::EFFECTS), each optional: what is not sent stays */
     #[Route('/ability/{ability}/update', methods: ['POST'])]
     #[IsGranted(GameVoter::EDIT, 'ability')]
     public function update(Ability $ability, Request $request): JsonResponse
@@ -69,9 +69,10 @@ class AbilityController extends AbstractController
         if ('' === trim($title)) {
             throw new BadRequestHttpException('Title required');
         }
+        $effects = $payload->has('effects') ? $payload->all('effects') : null;
         if ($this->mj()) {
-            $ability->setText($title, $description);
-        } elseif ($ability->propose(Ability::EDIT, $title, $description)) {
+            $ability->setText($title, $description, $effects);
+        } elseif ($ability->propose(Ability::EDIT, $title, $description, $effects)) {
             $this->changes->notify($ability->getGame(), 'Capacité modifiée « ' . $ability->getTitle() . ' »');
         }
         $this->em->flush();

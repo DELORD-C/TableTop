@@ -1,0 +1,19 @@
+{#
+  Effect fields of an ability form (App\Entity\Ability::EFFECTS), sent as effects[...]. Vars: fx (array, current values), uid (unique id prefix).
+#}
+<div class="ability-fields">
+    {% for key, label in constant('App\\Entity\\Ability::EFFECTS') %}
+        {% if key == 'daily' %}
+            <div class="form-check align-self-center">
+                <input type="hidden" name="effects[daily]" value="0">
+                <input class="form-check-input" type="checkbox" name="effects[daily]" value="1" id="{{ uid }}daily" {{ fx.daily is defined ? 'checked' }}>
+                <label class="form-check-label" for="{{ uid }}daily">{{ label }}</label>
+            </div>
+        {% else %}
+            <div class="form-floating">
+                <input class="form-control" type="number" min="0" max="99" name="effects[{{ key }}]" id="{{ uid ~ key }}" value="{{ fx[key] ?? '' }}" placeholder="0">
+                <label for="{{ uid ~ key }}">{{ key in ['PV', 'PM', 'PC'] ? 'Coût ' ~ label : label }}</label>
+            </div>
+        {% endif %}
+    {% endfor %}
+</div>

@@ -18,6 +18,8 @@ class Ability implements GameAwareInterface
     public const ADD = 'add';
     public const EDIT = 'edit';
     public const REMOVE = 'remove';
+    /** Effect fields => label: what it costs (PV / PM / PC), once a day, damage (d6 count + fixed) */
+    public const EFFECTS = ['PV' => 'PV', 'PM' => 'PM', 'PC' => 'PC', 'dmgDice' => 'Dégâts (d6)', 'dmgFixed' => 'Dégâts fixes', 'daily' => '1 fois par jour'];
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -41,6 +43,10 @@ class Ability implements GameAwareInterface
     #[ORM\Column(length: 120, nullable: true)]
     private ?string $ref = null;
 
+    /** @var array<string, int> see EFFECTS, only what is set */
+    #[ORM\Column(type: Types::JSON)]
+    private array $effects = [];
+
     #[ORM\Column(length: 10, nullable: true)]
     private ?string $pending = null;
 
@@ -50,17 +56,31 @@ class Ability implements GameAwareInterface
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $pendingDescription = null;
 
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $pendingEffects = null;
+
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $pendingAt = null;
 
-    public function __construct(Player $player, string $type, string $title = '', string $description = '')
+    public function __construct(Player $player, string $type, string $title = '', string $description = '', array $effects = [])
     {
         if (!isset(self::TYPES[$type])) {
             throw new \InvalidArgumentException('Unknown ability type ' . $type);
         }
         $this->player = $player;
         $this->type = $type;
-        $this->setText($title, $description);
+        $this->setText($title, $description, $effects);
+    }
+
+    /** @return array<string, int> effects of a form or of the catalog, cleaned: known keys, 0 to 99, only what is set */
+    public static function cleanEffects(array $raw): array
+    {
+        $effects = [];
+        foreach (array_keys(self::EFFECTS) as $key) {
+            $value = 'daily' === $key ? (int) \in_array($raw[$key] ?? 0, [1, '1', true, 'on'], true) : min(99, max(0, (int) ($raw[$key] ?? 0)));
+            $value && $effects[$key] = $value;
+        }
+        return $effects;
     }
 
     public function getId(): ?int { return $this->id; }
@@ -78,31 +98,37 @@ class Ability implements GameAwareInterface
     /** What the player sees: their proposal while it waits */
     public function getShownTitle(): string { return self::EDIT === $this->pending ? $this->pendingTitle : $this->title; }
     public function getShownDescription(): string { return self::EDIT === $this->pending ? $this->pendingDescription : $this->description; }
+    public function getEffects(): array { return $this->effects; }
+    public function getShownEffects(): array { return self::EDIT === $this->pending ? $this->pendingEffects ?? [] : $this->effects; }
 
-    public function setText(string $title, string $description): self
+    /** @param array|null $effects null keeps the current ones */
+    public function setText(string $title, string $description, ?array $effects = null): self
     {
         $this->title = mb_substr(trim($title), 0, 120);
         $this->description = trim($description);
+        null === $effects || $this->effects = self::cleanEffects($effects);
         return $this;
     }
 
     /** A player's change. Returns true when a new request starts (to notify the MJ). */
-    public function propose(string $pending, ?string $title = null, ?string $description = null): bool
+    public function propose(string $pending, ?string $title = null, ?string $description = null, ?array $effects = null): bool
     {
         $new = null === $this->pending;
         if (self::ADD === $this->pending) {
             if (self::EDIT === $pending) {
-                $this->setText($title, $description); // still an addition, with its new text
+                $this->setText($title, $description, $effects); // still an addition, with its new text
             }
             return false; // REMOVE of an addition: the caller deletes it
         }
-        if (self::EDIT === $pending && mb_substr(trim($title), 0, 120) === $this->title && trim($description) === $this->description) {
+        $effects = self::cleanEffects($effects ?? $this->getShownEffects());
+        if (self::EDIT === $pending && mb_substr(trim($title), 0, 120) === $this->title && trim($description) === $this->description && $effects === $this->effects) {
             $this->clearPending(); // typed back the current text: request withdrawn
             return false;
         }
         $this->pending = $pending;
         $this->pendingTitle = self::EDIT === $pending ? mb_substr(trim($title), 0, 120) : null;
         $this->pendingDescription = self::EDIT === $pending ? trim($description) : null;
+        $this->pendingEffects = self::EDIT === $pending ? $effects : null;
         $this->pendingAt = new \DateTimeImmutable();
         return $new;
     }
@@ -121,7 +147,7 @@ class Ability implements GameAwareInterface
             return false;
         }
         if (self::EDIT === $this->pending) {
-            $this->setText($this->pendingTitle, $this->pendingDescription);
+            $this->setText($this->pendingTitle, $this->pendingDescription, $this->pendingEffects ?? []);
         }
         $this->clearPending();
         return true;
@@ -137,7 +163,7 @@ class Ability implements GameAwareInterface
 
     public function clearPending(): void
     {
-        $this->pending = $this->pendingTitle = $this->pendingDescription = null;
+        $this->pending = $this->pendingTitle = $this->pendingDescription = $this->pendingEffects = null;
         $this->pendingAt = null;
     }
 }

@@ -38,7 +38,7 @@ class RulesTest extends TestCase
         $this->assertSame(9 + 3, $gives['stats']['PVM']);
         $this->assertSame(['spec:Guerrier/Armes:4:create'], array_keys($gives['slots']));
 
-        $this->assertSame(['title' => 'Vif', 'lines' => ['+5 Initiative, +2 Perception']], $rules->describe(['label' => 'Vif', 'stats' => ['speed' => 5, 'perception' => 2]]));
+        $this->assertSame(['title' => 'Vif', 'abilities' => [], 'lines' => ['+5 Initiative, +2 Perception']], $rules->describe(['label' => 'Vif', 'stats' => ['speed' => 5, 'perception' => 2]]));
         $this->assertSame('T …', $rules->describe(['grant' => ['frappe'], 'points' => 2])['title']);
 
         $broken = new Rules([], ['Mage' => ['levels' => [1 => [['grant' => ['nope'], 'stats' => ['mana' => 1], 'oops' => 1]]], 'specs' => ['Feu' => ['levels' => [2 => [[]]]]]]], []);

@@ -3,14 +3,15 @@
 {#
   Catalog of abilities the rules give or offer (App\Controller\MJ\RulesController::ability). Editing one updates the characters who have it.
 #}
-{% macro fields(key, ability) %}
+{% macro fields(key, ability, uid) %}
     <input type="hidden" name="_token" value="{{ csrf_token('api') }}">
     <input type="hidden" name="key" value="{{ key }}">
     <select class="form-select" name="type" aria-label="Type">
         {% for type, label in constant('App\\Entity\\Ability::TYPES') %}<option value="{{ type }}" {{ ability[0] == type ? 'selected' }}>{{ label }}</option>{% endfor %}
     </select>
     <input class="form-control" name="title" value="{{ ability[1] }}" placeholder="Titre" maxlength="120" required aria-label="Titre">
-    <textarea class="form-control" name="description" rows="2" placeholder="Description, coût, recharge…" aria-label="Description">{{ ability[2] }}</textarea>
+    <textarea class="form-control" name="description" rows="2" placeholder="Description" aria-label="Description">{{ ability[2] }}</textarea>
+    {% include 'includes/_ability-fields.html.twig' with {fx: ability[3] ?? [], uid: uid} only %}
 {% endmacro %}
 
 {% block main %}
@@ -24,15 +25,19 @@
         <form method="post" action="{{ path('app_mj_rules_ability') }}" class="card rules-ability mb-4">
             <div class="card-header">Nouvelle capacité</div>
             <div class="card-body">
-                {{ _self.fields('', ['active', '', '']) }}
+                {{ _self.fields('', ['active', '', ''], 'new') }}
                 <div><button class="btn btn-sm btn-warning"><i class="bi bi-plus-lg me-1"></i>Ajouter</button></div>
             </div>
         </form>
 
         {% for key in rules.abilityKeys %}
             <form method="post" action="{{ path('app_mj_rules_ability') }}" class="card rules-ability mb-2">
+                <div class="card-header d-flex align-items-center gap-2 flex-wrap">
+                    <strong>{{ catalog[key][1] }}</strong>
+                    {% include 'includes/_ability-effects.html.twig' with {fx: catalog[key][3] ?? []} only %}
+                </div>
                 <div class="card-body">
-                    {{ _self.fields(key, catalog[key]) }}
+                    {{ _self.fields(key, catalog[key], 'c' ~ loop.index) }}
                     <div class="d-flex gap-2">
                         <button class="btn btn-sm btn-warning">Enregistrer</button>
                         <button class="btn btn-sm btn-outline-danger" name="delete" value="1" aria-label="Supprimer {{ catalog[key][1] }}"><i class="bi bi-trash"></i></button>

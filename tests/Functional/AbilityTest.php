@@ -9,9 +9,11 @@ class AbilityTest extends TableTestCase
     public function testPlayerChangesWaitForTheMj(): void
     {
         $token = $this->as($this->alice);
-        $this->post('/api/player/' . $this->alice->getId() . '/ability', ['type' => 'active', 'title' => 'Boule de feu', 'description' => '2 PM'], $token);
+        $this->post('/api/player/' . $this->alice->getId() . '/ability', ['type' => 'active', 'title' => 'Boule de feu', 'description' => '2 PM',
+            'effects' => ['PM' => 2, 'dmgDice' => 2, 'dmgFixed' => 1, 'daily' => 0, 'PV' => '']], $token);
         $ability = $this->em->getRepository(Ability::class)->findOneBy([]);
         self::assertSame(Ability::ADD, $ability->getPending());
+        self::assertSame(['PM' => 2, 'dmgDice' => 2, 'dmgFixed' => 1], $ability->getEffects());
 
         // editing an addition keeps it one request
         $this->post('/api/ability/' . $ability->getId() . '/update', ['description' => '3 PM'], $token);
@@ -27,7 +29,14 @@ class AbilityTest extends TableTestCase
         $this->post('/api/ability/' . $ability->getId() . '/update', ['title' => 'Grande boule de feu'], $token);
         self::assertSame(['Boule de feu', '3 PM', Ability::EDIT], $this->state($ability));
         $crawler = $this->client->request('GET', '/character');
-        self::assertSame('Grande boule de feu', $crawler->filter('.ability-title')->attr('value'));
+        self::assertSame('Grande boule de feu', $crawler->filter('.ability-name')->text());
+        self::assertSame('Grande boule de feu', $crawler->filter('.edit-ability input[name=title]')->attr('value'));
+        self::assertSame(['2 PM', '2d6 + 1'], $crawler->filter('.ability .fx')->each(fn ($chip) => trim($chip->text())));
+
+        // effects edited with the rest wait too
+        $this->post('/api/ability/' . $ability->getId() . '/update', ['title' => 'Grande boule de feu', 'effects' => ['PM' => 3, 'daily' => 1]], $token);
+        $ability = $this->reload($ability);
+        self::assertSame([['PM' => 2, 'dmgDice' => 2, 'dmgFixed' => 1], ['PM' => 3, 'daily' => 1]], [$ability->getEffects(), $ability->getShownEffects()]);
 
         $mjToken = $this->as($this->mj);
         $this->post('/mj/requests/ability/' . $ability->getId() . '/reject', [], $mjToken);
@@ -53,6 +62,16 @@ class AbilityTest extends TableTestCase
         self::assertResponseStatusCodeSame(403);
         $this->post('/api/player/' . $this->alice->getId() . '/ability', ['type' => 'active', 'title' => 'X'], $bobToken);
         self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testApprovedEditBringsItsEffects(): void
+    {
+        $ability = new Ability($this->alice, 'active', 'Soin', '', ['PM' => 1]);
+        $ability->propose(Ability::EDIT, 'Soin', '', ['PM' => 2, 'daily' => 'on', 'nope' => 4]);
+        self::assertSame(['PM' => 1], $ability->getEffects());
+        $ability->approve();
+        self::assertSame(['PM' => 2, 'daily' => 1], $ability->getEffects());
+        self::assertFalse($ability->propose(Ability::EDIT, 'Soin', '', ['daily' => 1, 'PM' => 2])); // same as now: nothing to ask
     }
 
     private function state(Ability $ability): array

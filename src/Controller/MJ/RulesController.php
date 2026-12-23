@@ -107,6 +107,7 @@ class RulesController extends AbstractController
                 }
             }
             $abilities[$key] = [$request->request->getString('type'), $title, trim($request->request->getString('description'))];
+            ($effects = Ability::cleanEffects($request->request->all('effects'))) && $abilities[$key][] = $effects;
             $done = 'Capacité « ' . $title . ' » enregistrée.';
         }
 

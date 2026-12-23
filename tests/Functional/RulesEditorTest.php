@@ -23,14 +23,16 @@ class RulesEditorTest extends TableTestCase
         self::assertSelectorNotExists('button:contains("Ajouter le niveau 4")'); // a class stops at 3
 
         // a new ability, given by level 1 of the class with +4 PV max more: Alice gets both at once
-        $this->client->request('POST', '/mj/rules/ability', ['_token' => $token, 'key' => '', 'type' => 'passive', 'title' => 'Peau de pierre', 'description' => '-1 dégât subi']);
-        self::assertArrayHasKey('peau-de-pierre', $this->rules()->toArray()['abilities']);
+        $this->client->request('POST', '/mj/rules/ability', ['_token' => $token, 'key' => '', 'type' => 'passive', 'title' => 'Peau de pierre', 'description' => '-1 dégât subi',
+            'effects' => ['PC' => 1, 'daily' => 1, 'dmgDice' => '']]);
+        self::assertSame(['passive', 'Peau de pierre', '-1 dégât subi', ['PC' => 1, 'daily' => 1]], $this->rules()->toArray()['abilities']['peau-de-pierre']);
         $this->client->request('POST', '/mj/rules/level', ['_token' => $token, 's' => 'class:Guerrier', 'level' => 1,
             'choices' => [['label' => '', 'stats' => ['PVM' => 10, 'PCM' => 1, 'speed' => ''], 'grant' => ['charge', 'peau-de-pierre'], 'points' => '', 'create' => '']]]);
         self::assertSame([['stats' => ['PVM' => 10, 'PCM' => 1], 'grant' => ['charge', 'peau-de-pierre']]], $this->rules()->source('class:Guerrier')['levels'][1]);
         $alice = $this->reload($this->alice);
         self::assertSame(20, $alice->getPVM());
         self::assertSame(['charge', 'peau-de-pierre'], $this->refs($alice));
+        self::assertSame(['PC' => 1, 'daily' => 1], $this->em->getRepository(Ability::class)->findOneBy(['ref' => 'peau-de-pierre'])->getEffects());
 
         // "Ajouter un choix" turns the level into a choice: what it gave waits for the player's pick
         $this->client->request('POST', '/mj/rules/level', ['_token' => $token, 's' => 'class:Guerrier', 'level' => 1, 'add' => 1,

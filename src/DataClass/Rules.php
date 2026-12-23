@@ -39,7 +39,7 @@ final class Rules
     /**
      * @param array<string, array<string, array>> $races faction => race => rules
      * @param array<string, array> $classes class => rules, with 'specs' => spec => rules
-     * @param array<string, array{string, string, string}> $abilities key => [type, title, description]
+     * @param array<string, array{0: string, 1: string, 2: string, 3?: array}> $abilities key => [type, title, description, effects (Ability::EFFECTS)]
      */
     public function __construct(private readonly array $races, private readonly array $classes, private readonly array $abilities)
     {
@@ -148,10 +148,10 @@ final class Rules
             && (!$class || !$spec || isset($this->classes[$class]['specs'][$spec]));
     }
 
-    /** @return array{string, string, string}|null [type, title, description] */
+    /** @return array{string, string, string, array}|null [type, title, description, effects] */
     public function ability(string $key): ?array
     {
-        return $this->abilities[$key] ?? null;
+        return isset($this->abilities[$key]) ? $this->abilities[$key] + [3 => []] : null;
     }
 
     /**
@@ -221,13 +221,13 @@ final class Rules
         return $open;
     }
 
-    /** @return array{title: string, lines: list<string>} a choice, for the sheet and the MJ */
+    /** @return array{title: string, abilities: list<array{type: string, title: string, description: string, effects: array}>, lines: list<string>} a choice, for the sheet */
     public function describe(array $choice): array
     {
-        $lines = [];
+        $abilities = $lines = [];
         foreach ($choice['grant'] ?? [] as $key) {
-            [$type, $title, $description] = $this->abilities[$key] ?? ['', $key, ''];
-            $lines[] = $title . ('passive' === $type ? ' (passive)' : '') . ($description ? ' : ' . $description : '');
+            [$type, $title, $description, $effects] = $this->ability($key) ?? ['active', $key, '', []];
+            $abilities[] = ['type' => $type, 'title' => $title, 'description' => $description, 'effects' => $effects];
         }
         $gains = [];
         foreach ($choice['stats'] ?? [] as $stat => $gain) {
@@ -238,9 +238,10 @@ final class Rules
         ($n = $choice['create'] ?? 0) && $lines[] = $n . ' capacité' . ($n > 1 ? 's' : '') . ' à créer';
         $title = $choice['label'] ?? '';
         if ('' === $title) {
-            $title = $lines ? explode(' : ', $lines[0])[0] . (\count($lines) > 1 ? ' …' : '') : 'Rien';
+            $all = [...array_column($abilities, 'title'), ...$lines];
+            $title = $all ? $all[0] . (\count($all) > 1 ? ' …' : '') : 'Rien';
         }
-        return ['title' => $title, 'lines' => $lines];
+        return ['title' => $title, 'abilities' => $abilities, 'lines' => $lines];
     }
 
     /** Problems in the data files (unknown keys, bad formats), empty when all is fine */
@@ -294,7 +295,10 @@ final class Rules
         }
         foreach ($this->abilities as $key => $ability) {
             str_contains($key, ':') && $errors[] = "Compétence « $key » : pas de « : » dans une clé";
-            (3 === \count($ability) && isset(Ability::TYPES[$ability[0]])) || $errors[] = "Compétence « $key » : [active|passive, titre, description] attendu";
+            (\in_array(\count($ability), [3, 4], true) && isset(Ability::TYPES[$ability[0]])) || $errors[] = "Compétence « $key » : [active|passive, titre, description, effets] attendu";
+            foreach (array_diff_key($ability[3] ?? [], Ability::EFFECTS) as $effect => $_) {
+                $errors[] = "Compétence « $key » : effet inconnu « $effect » (" . implode(', ', array_keys(Ability::EFFECTS)) . ')';
+            }
         }
         return $errors;
     }

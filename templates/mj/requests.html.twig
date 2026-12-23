@@ -33,12 +33,12 @@
                             {{ {add: 'ajoute', edit: 'modifie', remove: 'retire'}[ability.pending] }} une ligne de <strong>{{ ability.typeLabel|lower }}</strong>
                             {% if ability.pending == 'edit' %}
                                 <div class="ability-diff">
-                                    <div class="old"><strong>{{ ability.title }}</strong><p>{{ ability.description|nl2br }}</p></div>
+                                    <div class="old"><strong>{{ ability.title }}</strong> {% include 'includes/_ability-effects.html.twig' with {fx: ability.effects} only %}<p>{{ ability.description|nl2br }}</p></div>
                                     <i class="bi bi-arrow-right"></i>
-                                    <div class="new"><strong>{{ ability.shownTitle }}</strong><p>{{ ability.shownDescription|nl2br }}</p></div>
+                                    <div class="new"><strong>{{ ability.shownTitle }}</strong> {% include 'includes/_ability-effects.html.twig' with {fx: ability.shownEffects} only %}<p>{{ ability.shownDescription|nl2br }}</p></div>
                                 </div>
                             {% else %}
-                                <div class="ability-diff"><div class="{{ ability.pending == 'add' ? 'new' : 'old' }}"><strong>{{ ability.title }}</strong><p>{{ ability.description|nl2br }}</p></div></div>
+                                <div class="ability-diff"><div class="{{ ability.pending == 'add' ? 'new' : 'old' }}"><strong>{{ ability.title }}</strong> {% include 'includes/_ability-effects.html.twig' with {fx: ability.effects} only %}<p>{{ ability.description|nl2br }}</p></div></div>
                             {% endif %}
                             <div class="small text-secondary">{{ ability.pendingAt|date('d/m H:i') }}</div>
                         </div>

@@ -62,7 +62,7 @@ final class Progression
 
     /**
      * A level choice made on the sheet (Rules::openSlots). choose: "option" index; points: "strength", "intel", "social";
-     * create: "type", "title", "description", waits for the MJ unless $mj. Returns what to tell the MJ.
+     * create: "type", "title", "description", "effects", waits for the MJ unless $mj. Returns what to tell the MJ.
      */
     public function pick(Player $player, string $slot, array $data, bool $mj): string
     {
@@ -91,7 +91,7 @@ final class Progression
                 if ('' === $title || !isset(Ability::TYPES[$data['type'] ?? ''])) {
                     throw new BadRequestHttpException('Title and type required');
                 }
-                $ability = (new Ability($player, $data['type'], $title, (string) ($data['description'] ?? '')))->setRef($slot);
+                $ability = (new Ability($player, $data['type'], $title, (string) ($data['description'] ?? ''), (array) ($data['effects'] ?? [])))->setRef($slot);
                 $mj || $ability->markAdded();
                 $player->addAbility($ability);
                 $this->em->persist($ability);
@@ -106,7 +106,7 @@ final class Progression
         foreach ($player->getAllAbilities() as $ability) {
             $text = $ability->getRef() ? $rules->ability($ability->getRef()) : null;
             if ($text && !$ability->getPending()) {
-                $ability->setText($text[1], $text[2]);
+                $ability->setText($text[1], $text[2], $text[3]);
             }
         }
     }
@@ -125,8 +125,8 @@ final class Progression
 
     private function give(Player $player, string $key): void
     {
-        [$type, $title, $description] = Rules::of($player->getGame())->ability($key);
-        $player->addAbility($ability = (new Ability($player, $type, $title, $description))->setRef($key));
+        [$type, $title, $description, $effects] = Rules::of($player->getGame())->ability($key);
+        $player->addAbility($ability = (new Ability($player, $type, $title, $description, $effects))->setRef($key));
         $this->em->persist($ability);
     }
 }

@@ -15,8 +15,14 @@
                         {% for option in choice.value %}
                             <li class="ability">
                                 <strong>{{ option.title }}</strong>
+                                {% for a in option.abilities %}
+                                    <div class="ability-grant">
+                                        <div class="ability-head"><span class="ability-name">{{ a.title }}</span>{% if a.type == 'passive' %}<small class="text-secondary">passive</small>{% endif %}{% include 'includes/_ability-effects.html.twig' with {fx: a.effects} only %}</div>
+                                        {% if a.description %}<p class="ability-desc">{{ a.description|nl2br }}</p>{% endif %}
+                                    </div>
+                                {% endfor %}
                                 {% if option.lines %}<ul class="small mb-2">{% for line in option.lines %}<li>{{ line }}</li>{% endfor %}</ul>{% endif %}
-                                <button class="btn btn-sm btn-warning" name="option" value="{{ loop.index0 }}">Choisir</button>
+                                <div><button class="btn btn-sm btn-warning" name="option" value="{{ loop.index0 }}">Choisir</button></div>
                             </li>
                         {% endfor %}
                     </ul>
@@ -38,7 +44,8 @@
                             {% for type, label in constant('App\\Entity\\Ability::TYPES') %}<option value="{{ type }}">{{ label }}</option>{% endfor %}
                         </select>
                         <input class="form-control" name="title" placeholder="Titre" maxlength="120" required aria-label="Titre">
-                        <textarea class="form-control" name="description" rows="2" placeholder="Description, coût, recharge…" aria-label="Description"></textarea>
+                        <textarea class="form-control" name="description" rows="2" placeholder="Description" aria-label="Description"></textarea>
+                        {% include 'includes/_ability-fields.html.twig' with {fx: [], uid: slot} only %}
                         <div><button class="btn btn-sm btn-warning">{{ mj ? 'Ajouter' : 'Proposer au MJ' }}</button></div>
                     </div>
                 {% endif %}
@@ -50,11 +57,15 @@
             <div class="card-header">{{ label }}</div>
             <ul class="ability-list">
                 {% for a in p.abilities(type) %}
+                    {% set title = mj ? a.title : a.shownTitle %}
+                    {% set description = mj ? a.description : a.shownDescription %}
+                    {% set effects = mj ? a.effects : a.shownEffects %}
                     <li class="ability{{ a.pending ? ' is-pending' }}{{ a.pending == 'remove' ? ' is-removed' }}">
-                        <input class="form-control ability-title" name="title" value="{{ mj ? a.title : a.shownTitle }}" maxlength="120" required
-                               aria-label="Titre" data-action-change="/api/ability/{{ a.id }}/update" {{ a.pending == 'remove' and not mj ? 'disabled' }}>
-                        <textarea class="form-control" name="description" rows="2" aria-label="Description de {{ a.title }}"
-                                  data-action-change="/api/ability/{{ a.id }}/update" {{ a.pending == 'remove' and not mj ? 'disabled' }}>{{ mj ? a.description : a.shownDescription }}</textarea>
+                        <div class="ability-head">
+                            <span class="ability-name">{{ title }}</span>
+                            {% include 'includes/_ability-effects.html.twig' with {fx: effects} only %}
+                        </div>
+                        {% if description %}<p class="ability-desc">{{ description|nl2br }}</p>{% endif %}
                         <div class="ability-foot">
                             {% if a.pending %}
                                 <small class="pending-hint"><i class="bi bi-hourglass-split"></i> {{ waiting[a.pending] }} en attente{{ mj ? ', à valider dans Demandes' : ' du MJ' }}</small>
@@ -62,10 +73,17 @@
                                     <button type="button" class="btn btn-sm btn-link" data-action="/api/ability/{{ a.id }}/cancel">Annuler la demande</button>
                                 {% endif %}
                             {% endif %}
-                            {% if mj %}
-                                <button type="button" class="btn btn-sm btn-outline-danger" data-action="/api/ability/{{ a.id }}/delete" data-undo="{{ a.title }} retiré" aria-label="Retirer {{ a.title }}"><i class="bi bi-trash"></i></button>
-                            {% elseif a.pending != 'remove' %}
-                                <button type="button" class="btn btn-sm btn-outline-danger" data-action="/api/ability/{{ a.id }}/delete" aria-label="Retirer {{ a.title }}"><i class="bi bi-trash"></i></button>
+                            {% if mj or a.pending != 'remove' %}
+                                <details class="edit-ability">
+                                    <summary class="btn btn-sm btn-outline-light" aria-label="Modifier {{ title }}"><i class="bi bi-pencil"></i></summary>
+                                    <form data-action-form action="/api/ability/{{ a.id }}/update">
+                                        <input class="form-control" name="title" value="{{ title }}" maxlength="120" required aria-label="Titre">
+                                        <textarea class="form-control" name="description" rows="3" aria-label="Description">{{ description }}</textarea>
+                                        {% include 'includes/_ability-fields.html.twig' with {fx: effects, uid: 'a' ~ a.id} only %}
+                                        <div><button class="btn btn-sm btn-warning">{{ mj ? 'Enregistrer' : 'Proposer au MJ' }}</button></div>
+                                    </form>
+                                </details>
+                                <button type="button" class="btn btn-sm btn-outline-danger" data-action="/api/ability/{{ a.id }}/delete"{% if mj %} data-undo="{{ a.title }} retiré"{% endif %} aria-label="Retirer {{ title }}"><i class="bi bi-trash"></i></button>
                             {% endif %}
                         </div>
                     </li>
@@ -78,7 +96,8 @@
                 <form data-action-form action="/api/player/{{ p.id }}/ability">
                     <input type="hidden" name="type" value="{{ type }}">
                     <input class="form-control" name="title" placeholder="Titre" maxlength="120" required aria-label="Titre">
-                    <textarea class="form-control" name="description" rows="2" placeholder="Description, coût, recharge…" aria-label="Description"></textarea>
+                    <textarea class="form-control" name="description" rows="2" placeholder="Description" aria-label="Description"></textarea>
+                    {% include 'includes/_ability-fields.html.twig' with {fx: [], uid: 'new-' ~ type ~ p.id} only %}
                     <button class="btn btn-sm btn-warning">{{ mj ? 'Ajouter' : 'Proposer au MJ' }}</button>
                 </form>
             </details>

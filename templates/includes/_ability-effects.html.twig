@@ -1,0 +1,14 @@
+{#
+  Effects of an ability as chips (App\Entity\Ability::EFFECTS): cost, damage, once a day. Var: fx (array).
+#}
+{% if fx %}
+    <span class="ability-fx">
+        {% for stat in ['PV', 'PM', 'PC'] %}
+            {% if fx[stat] is defined %}<span class="fx fx-{{ stat|lower }}" title="Coût">{{ fx[stat] }} {{ stat }}</span>{% endif %}
+        {% endfor %}
+        {% if fx.dmgDice is defined or fx.dmgFixed is defined %}
+            <span class="fx fx-dmg" title="Dégâts"><i class="bi bi-lightning-charge-fill"></i> {{ [fx.dmgDice is defined ? fx.dmgDice ~ 'd6' : null, fx.dmgFixed ?? null]|filter(v => v)|join(' + ') }}</span>
+        {% endif %}
+        {% if fx.daily is defined %}<span class="fx fx-daily"><i class="bi bi-moon-stars-fill"></i> 1×/jour</span>{% endif %}
+    </span>
+{% endif %}
