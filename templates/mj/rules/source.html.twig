@@ -29,7 +29,7 @@
             <input type="hidden" name="_token" value="{{ csrf_token('api') }}">
             <input type="hidden" name="s" value="{{ source }}">
             <div class="card-header d-flex align-items-center gap-2 flex-wrap">
-                <strong>{{ source starts with 'race:' ? 'Stats et capacités de la race' : 'Stats de base' }}</strong>
+                <strong>{{ source starts with 'race:' ? 'Stats et capacités de la race' : 'Stats et capacités de base' }}</strong>
                 <small class="text-secondary me-auto">
                     additionnées à celles de la race, de la classe et de la spé, puis aux gains des niveaux{{ source starts with 'spec:' ? ', comptées à partir du niveau ' ~ constant('App\\DataClass\\Rules::SPEC_LEVEL') }}
                 </small>
@@ -44,14 +44,15 @@
                         </div>
                     {% endfor %}
                 </div>
-                {% if source starts with 'race:' %}
-                    <div>
-                        <select class="form-select" name="grant[]" multiple size="{{ min(6, max(2, catalog|length)) }}" aria-label="Capacités de la race">
-                            {{ _self.abilityOptions(catalog, rules.abilityKeys, grant) }}
-                        </select>
-                        <div class="form-text">Capacités de la race, données dès la création. Ctrl / Cmd + clic pour en choisir plusieurs.</div>
+                <div>
+                    <select class="form-select" name="grant[]" multiple size="{{ min(6, max(2, catalog|length)) }}" aria-label="Capacités de base">
+                        {{ _self.abilityOptions(catalog, rules.abilityKeys, grant) }}
+                    </select>
+                    <div class="form-text">
+                        {{ source starts with 'race:' ? 'Capacités de la race, données dès la création.' : (source starts with 'class:' ? 'Capacités de base de la classe (son attaque de base), remplacées par celles de la spé à partir du niveau ' ~ constant('App\\DataClass\\Rules::SPEC_LEVEL') ~ '.' : 'Capacités de base de la spé, à partir du niveau ' ~ constant('App\\DataClass\\Rules::SPEC_LEVEL') ~ ' : elles remplacent celles de la classe.') }}
+                        Ctrl / Cmd + clic pour en choisir plusieurs.
                     </div>
-                {% endif %}
+                </div>
             </div>
         </form>
 

@@ -72,7 +72,7 @@ class RulesController extends AbstractController
         return $this->save(fn (Rules $rules) => $rules->withLevels($source, $levels), 'Niveau ' . $level . ' enregistré.', $source, $level);
     }
 
-    /** Base stats of the race / class / spec, added to the others and to the levels; base abilities of a race */
+    /** Base stats of the race / class / spec, added to the others and to the levels; base abilities (a spec's replace its class's) */
     #[Route('/stats', name: 'app_mj_rules_stats', methods: ['POST'])]
     #[IsCsrfTokenValid('api')]
     public function stats(Request $request): RedirectResponse
@@ -87,7 +87,7 @@ class RulesController extends AbstractController
         $grant = array_values(array_filter($request->request->all('grant')));
 
         return $this->save(
-            fn (Rules $rules) => str_starts_with($source, 'race:') ? $rules->withStats($source, $stats)->withGrant($source, $grant) : $rules->withStats($source, $stats),
+            fn (Rules $rules) => $rules->withStats($source, $stats)->withGrant($source, $grant),
             'Base enregistrée.',
             $source,
         );

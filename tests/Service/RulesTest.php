@@ -38,6 +38,12 @@ class RulesTest extends TestCase
         $this->assertSame(21 + 2 + 3, $gives['stats']['PVM']); // spec base + its level 4
         $this->assertSame(['spec:Guerrier/Armes:4:create'], array_keys($gives['slots']));
 
+        // base abilities: the class's basic attack, replaced by the spec's from level 4
+        $based = $rules->withGrant('class:Guerrier', ['frappe'])->withGrant('spec:Guerrier/Armes', ['execution']);
+        $this->assertSame(['rage', 'frappe', 'charge'], $based->gives('Orc', 'Guerrier', 'Armes', 1)['grant']);
+        $this->assertSame(['rage', 'execution', 'charge'], $based->gives('Orc', 'Guerrier', 'Armes', 4)['grant']); // the spec's replaces it
+        $this->assertSame(['rage', 'frappe', 'charge'], $based->gives('Orc', 'Guerrier', null, 4)['grant']); // no spec yet: the class's stays
+
         $this->assertSame(['title' => 'Vif', 'abilities' => [], 'lines' => ['+5 Initiative, +2 Perception']], $rules->describe(['label' => 'Vif', 'stats' => ['speed' => 5, 'perception' => 2]]));
         $this->assertSame('T …', $rules->describe(['grant' => ['frappe'], 'points' => 2])['title']);
 

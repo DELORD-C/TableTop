@@ -9,6 +9,7 @@ use App\Entity\Player;
 /**
  * Character rules (data/rules/ by default, the MJ edits them per game on /mj/rules).
  * A race has base stats ('stats' => [stat => value]) and base abilities ('grant' => [keys]), no levels.
+ * A class and a spec have base abilities too (their basic attack): from SPEC_LEVEL, the spec's replace the class's.
  * A class and a spec (from SPEC_LEVEL) have base stats and, level by level
  * (classes 1 to 3, specs from SPEC_LEVEL), a list of choices. A character's stats are the sum of the three bases and of the levels.
  * One choice is applied as is, among several the player picks one. A choice can hold:
@@ -214,7 +215,11 @@ final class Rules
                 $slots['creation'] = ['level' => 1, 'kind' => 'creation', 'value' => self::CREATION_MAX, 'pending' => $creation];
             }
         }
-        foreach ($this->sources($race, $class, $spec, $level) as $rules) {
+        $sources = $this->sources($race, $class, $spec, $level);
+        if (($sources["spec:$class/$spec"]['grant'] ?? []) && isset($sources["class:$class"])) {
+            $sources["class:$class"]['grant'] = []; // the spec's base abilities replace the class's
+        }
+        foreach ($sources as $rules) {
             $add($rules['stats'] ?? []);
             array_push($grant, ...$rules['grant'] ?? []);
         }
