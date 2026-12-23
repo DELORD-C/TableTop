@@ -160,7 +160,7 @@ class TableController extends AbstractController
                 'PV' => $p->getPV(), 'PVM' => $p->getPVM(), 'PC' => $p->getPC(), 'PCM' => $p->getPCM(), 'PM' => $p->getPM(), 'PMM' => $p->getPMM(), 'PD' => $p->getPD(),
                 'strength' => $p->getStrength(), 'intel' => $p->getIntel(), 'social' => $p->getSocial(), 'perception' => $p->getPerception(), 'speed' => $p->getSpeed(),
                 'dmgDice' => $p->getDmgDice(), 'dmgFixed' => $p->getDmgFixed(), 'gold' => $p->getGold(),
-                'lore' => $p->getLore(), 'abilities' => array_map(fn ($a) => ['type' => $a->getType(), 'title' => $a->getTitle(), 'description' => $a->getDescription()], [...$p->getAbilities('active'), ...$p->getAbilities('passive')]), 'temp' => $p->getTemp(),
+                'lore' => $p->getLore(), 'abilities' => array_map(fn ($a) => ['type' => $a->getType(), 'title' => $a->getTitle(), 'description' => $a->getDescription()], [...$p->getAbilities('active'), ...$p->getAbilities('passive')]),
             ], $game->getPlayers()->toArray()),
             'bestiary' => array_map($this->pnjToArray(...), $pnjs->findBy(['game' => $game], ['name' => \SortDirection::Ascending])),
             'inventory' => array_map(fn ($category) => [

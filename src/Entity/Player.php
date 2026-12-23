@@ -52,9 +52,6 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     private ?string $class = null;
 
     #[ORM\Column(nullable: true)]
-    private ?int $PVM = null;
-
-    #[ORM\Column(nullable: true)]
     private ?int $PV = null;
 
     #[ORM\Column(nullable: true)]
@@ -109,9 +106,6 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $job = null;
 
-    #[ORM\Column(type: Types::TEXT, nullable: true)]
-    private ?string $temp = null;
-
     /** Declared dead by the MJ: out of fights and chat, everything grey */
     #[ORM\Column(options: ['default' => false])]
     private bool $dead = false;
@@ -138,6 +132,16 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     #[ORM\OrderBy(['id' => \SortDirection::Ascending])]
     #[Ignore]
     private Collection $effects;
+
+    /** @var Collection<int, Combatant> only read for the states of fights, see getPVM() */
+    #[ORM\OneToMany(targetEntity: Combatant::class, mappedBy: 'player')]
+    #[Ignore]
+    private Collection $combatants;
+
+    public function addCombatant(Combatant $combatant): void
+    {
+        $this->combatants->add($combatant);
+    }
 
     /** @return ActiveEffect[] buffs and curses, the pending ones too */
     #[Ignore]
@@ -253,6 +257,7 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     public function __construct() {
         $this->abilities = new ArrayCollection();
         $this->effects = new ArrayCollection();
+        $this->combatants = new ArrayCollection();
         $this->picks = ['creation' => null]; // creation points to share (App\DataClass\Rules::gives)
         PlayerClass::setDefaultStats($this);
     }
@@ -313,22 +318,29 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
         if (!$delta) {
             return;
         }
-        $this->{'set' . ucfirst($stat)}(($this->{'get' . ucfirst($stat)}() ?? 0) + $delta);
+        if ('PVM' !== $stat) { // computed (getPVM): only the current PV follow
+            $this->{'set' . ucfirst($stat)}(($this->{'get' . ucfirst($stat)}() ?? 0) + $delta);
+        }
         if ($current = Rules::CURRENT[$stat] ?? null) {
             $this->{'set' . $current}(min(($this->{'get' . $current}() ?? 0) + max($delta, 0), $this->{'get' . $stat}()));
         }
     }
 
-    public function getPVM(): ?int
+    /**
+     * Never stored nor typed: what the rules give (race, class, spec, levels, level choices), plus the active effects
+     * and the states of the running fight. So it can't drift from the character.
+     */
+    public function getPVM(): int
     {
-        return $this->PVM;
-    }
+        $max = Rules::of($this->game)->givesTo($this)['stats']['PVM'];
+        foreach ($this->effects as $effect) {
+            $max += $effect->isActive() ? $effect->getGains()['stats']['PVM'] ?? 0 : 0;
+        }
+        foreach ($this->combatants as $combatant) {
+            $max += $combatant->getStatGain('PVM');
+        }
 
-    public function setPVM(int $PVM): self
-    {
-        $this->PVM = $PVM;
-
-        return $this;
+        return max(0, $max);
     }
 
     public function getPV(): ?int
@@ -705,18 +717,6 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     public function setJob(?string $job): static
     {
         $this->job = $job;
-
-        return $this;
-    }
-
-    public function getTemp(): ?string
-    {
-        return $this->temp;
-    }
-
-    public function setTemp(?string $temp): static
-    {
-        $this->temp = $temp;
 
         return $this;
     }

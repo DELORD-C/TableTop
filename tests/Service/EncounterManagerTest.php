@@ -2,6 +2,7 @@
 
 namespace App\Tests\Service;
 
+use App\Entity\ActiveEffect;
 use App\Entity\Combatant;
 use App\Entity\Encounter;
 use App\Entity\Game;
@@ -125,7 +126,8 @@ class EncounterManagerTest extends TestCase
     public function testStatesChangeTheSheetWhileTheyLast(): void
     {
         $marco = $this->named('Marco');
-        $marco->getPlayer()->setStrength(40)->setPVM(20)->setPV(20)->setPMM(10)->setPM(3);
+        $marco->getPlayer()->addEffect(new ActiveEffect($marco->getPlayer(), 'Base', stats: ['PVM' => 20]));
+        $marco->getPlayer()->setStrength(40)->setPV(20)->setPMM(10)->setPM(3);
         $marco->addCondition(['name' => 'Affaibli', 'stats' => ['strength' => -10, 'PVM' => -5], 'turn' => ['PM' => -5]]);
         $this->assertSame(30, $marco->getPlayer()->getStrength());
         $this->assertSame(15, $marco->getPlayer()->getPV());

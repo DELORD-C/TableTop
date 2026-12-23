@@ -20,7 +20,7 @@ class ChangeRequest implements GameAwareInterface
 {
     /** Player fields a player can't change alone => label */
     public const FIELDS = [
-        'PVM' => 'PV max', 'PCM' => 'PC max', 'PMM' => 'PM max',
+        'PCM' => 'PC max', 'PMM' => 'PM max',
         'strength' => 'Force', 'intel' => 'Intelligence', 'social' => 'Social', 'perception' => 'Perception', 'speed' => 'Initiative',
         'gold' => 'Or', 'jobId' => 'Métier',
     ];

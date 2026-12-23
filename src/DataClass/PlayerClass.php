@@ -10,7 +10,6 @@ use App\Entity\PNJ;
  */
 class PlayerClass
 {
-    const PVM = 0;
     const PV = 0;
     const PCM = 0;
     const PC = 0;
@@ -26,7 +25,6 @@ class PlayerClass
     const speed = 0;
     static public function setDefaultStats(Player $entity): void
     {
-        $entity->setPVM(self::PVM);
         $entity->setPV(self::PV);
         $entity->setPCM(self::PCM);
         $entity->setPC(self::PC);

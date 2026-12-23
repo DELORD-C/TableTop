@@ -137,14 +137,13 @@ function undoable(button) {
 }
 
 // Autosave while typing
-let inputTimer;
 document.addEventListener('input', (e) => {
     const input = e.target.closest('[data-action-input]');
     if (!input) return;
     const state = document.querySelector('.save-state');
     if (state) state.textContent = '…';
-    clearTimeout(inputTimer);
-    inputTimer = setTimeout(async () => {
+    clearTimeout(input.saveTimer);
+    input.saveTimer = setTimeout(async () => {
         const response = await post(input.dataset.actionInput, { ...JSON.parse(input.dataset.params || '{}'), [input.name]: input.value });
         if (state) state.textContent = response.ok ? 'Enregistré' : "Échec de l'enregistrement";
     }, 600);

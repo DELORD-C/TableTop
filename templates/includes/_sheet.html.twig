@@ -5,7 +5,7 @@
   The MJ edits them directly (pending is empty).
 #}
 {% macro locked(field, class = '') %}
-    {{ form_widget(field, {attr: {class: 'form-control locked ' ~ class, title: 'Suit le niveau, la race, la classe et la spé', 'aria-label': field.vars.label}}) }}
+    {{ form_widget(field, {attr: {'data-max': '', class: 'form-control locked ' ~ class, title: 'Suit le niveau, la race, la classe et la spé', 'aria-label': field.vars.label}}) }}
 {% endmacro %}
 
 {# −/+ around a number input (assets/js/ajax.js, button.step); guarded: shows the value asked for, [data-no-sync] so polling doesn't reset it #}
@@ -91,7 +91,12 @@
                     <button type="button" class="btn btn-outline-light step" data-step="-1" aria-label="{{ r.key }} -1">−</button>
                     <div class="resource-count">
                         {{ form_widget(attribute(form, r.key), {attr: {class: 'current', 'aria-label': r.label}}) }}
-                        <span>/</span>{{ _self.locked(attribute(form, r.max), 'of') }}
+                        <span>/</span>
+                        {% if r.key == 'PV' %}{# computed (Player::getPVM): shown, no field #}
+                            <span class="of" data-max data-live="pv-max">{{ max }}</span>
+                        {% else %}
+                            {{ _self.locked(attribute(form, r.max), 'of') }}
+                        {% endif %}
                     </div>
                     <button type="button" class="btn btn-outline-light step" data-step="1" aria-label="{{ r.key }} +1">+</button>
                 </div>
@@ -132,12 +137,6 @@
             <span class="stat-label">{{ icons.resource('damage') }}Dégâts <i class="bi bi-dice-5"></i></span>
             <span class="stat-score">{{ p.dmgDice ?: 1 }}d6<small>+{{ p.dmgFixed ?? 0 }}</small></span>
         </button>
-        <div class="stat-mod">
-            <label for="{{ form.dmgDice.vars.id }}">d6</label>{{ _self.stepper(form.dmgDice, {}, 'Nombre de d6', false) }}
-        </div>
-        <div class="stat-mod">
-            <label for="{{ form.dmgFixed.vars.id }}">Fixe</label>{{ _self.stepper(form.dmgFixed, {}, 'Dégâts fixes', false) }}
-        </div>
     </div>
     {# Point de destin: one, spent to escape death once confirmed (assets/js/levelup.js), the MJ gives it back.
        The player only sees it once spent or at 0 PV; hidden rather than left out so live.js keeps swapping the region. #}
@@ -155,20 +154,6 @@
             <button type="button" class="btn btn-sm btn-outline-light" data-action="/api/player/{{ p.id }}/destiny/give">Rendre le point</button>
         {% endif %}
     </div>
-</section>
-
-<section class="sheet-texts">
-    {% for t in [
-        {field: form.temp, label: 'Effets temporaires', open: p.temp is not empty},
-        {field: form.lore, label: 'Histoire', open: false}
-    ] %}
-        <details class="card" {{ t.open ? 'open' }}>
-            <summary class="card-header">{{ t.label }}</summary>
-            <div class="card-body">
-                {{ form_widget(t.field, {attr: {class: 'form-control', rows: 6, 'aria-label': t.label}}) }}
-            </div>
-        </details>
-    {% endfor %}
 </section>
 
 {{ form_end(form, {render_rest: true}) }}

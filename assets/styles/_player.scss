@@ -286,19 +286,7 @@
     }
   }
 
-  .stat-mod {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .5rem;
-    padding: 0 .4rem .2rem .55rem;
-    font-size: .8rem;
-    color: $muted;
-
-    label { margin: 0; }
-  }
-
-  // −/+ pill around a number (damage, PD)
+  // −/+ pill around a number
   .stepper {
     display: inline-flex;
     align-items: center;
@@ -394,21 +382,6 @@
   }
 }
 
-.sheet-texts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-
-  summary {
-    cursor: pointer;
-    font-weight: 600;
-  }
-
-  textarea {
-    min-height: 140px;
-  }
-}
-
 // Mobile tab bar
 .player-tabs {
   position: fixed;
@@ -476,8 +449,7 @@
     .title-input { text-align: center; }
   }
 
-  .sheet-resources,
-  .sheet-texts {
+  .sheet-resources {
     grid-template-columns: 1fr;
   }
 }

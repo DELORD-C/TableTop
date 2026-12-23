@@ -32,7 +32,8 @@ class ProgressionTest extends TableTestCase
 
         // maxima and stats are the MJ's and the rules': the sheet doesn't take them from the player
         $crawler = $this->client->request('GET', '/character');
-        self::assertSame('disabled', $crawler->filter('[name="player_edit[PVM]"]')->attr('disabled'));
+        self::assertCount(0, $crawler->filter('[name="player_edit[PVM]"]'));
+        self::assertSelectorTextSame('[data-live=pv-max]', '28');
 
         // race, class and spec are the MJ's: shown as icons, sent anyway they don't move
         self::assertCount(0, $crawler->filter('[name="player_edit[class]"]'));

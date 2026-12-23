@@ -144,27 +144,26 @@ function filterPnjs () {
 document.addEventListener('click', function (e) {
     const button = e.target.closest('button.step[data-step]');
     if (!button) return;
-    const [input, max] = button.closest('[data-resource]')?.querySelectorAll('input') ?? [button.parentElement.querySelector('input')];
+    const card = button.closest('[data-resource]');
+    const input = (card ?? button.parentElement).querySelector('input');
+    const max = card?.querySelector('[data-max]');
     const value = (parseInt(input.value, 10) || 0) + parseInt(button.dataset.step, 10);
-    input.value = Math.max(0, max ? Math.min(parseInt(max.value, 10) || 0, value) : value);
+    input.value = Math.max(0, max ? Math.min(number(max), value) : value);
     input.dispatchEvent(new Event('input', { bubbles: true }));
 });
 
-// Character sheet: bars, damage follow their inputs (typed, −/+ or polling).
+// An input, or the computed max shown as text (PV).
+function number(el) {
+    return parseInt(el.value ?? el.textContent, 10) || 0;
+}
+
+// Character sheet: the bars follow their values (typed, −/+ or polling).
 function syncSheet () {
-    const number = input => parseInt(input.value, 10) || 0;
     for (let card of document.querySelectorAll('[data-resource]')) {
-        const [current, max] = [...card.querySelectorAll('input')].map(number);
+        const current = number(card.querySelector('input')), max = number(card.querySelector('[data-max]'));
         card.querySelector('.hp-bar > div').style.width = (max > 0 ? Math.min(100, current * 100 / max) : 0) + '%';
     }
-    const damage = document.querySelector('.sheet-stats .is-damage');
-    if (damage) {
-        const [dice, fixed] = [...damage.querySelectorAll('input')].map(number);
-        const button = damage.querySelector('[data-dice]');
-        button.dataset.dice = (dice || 1) + 'd6+' + fixed;
-        button.querySelector('.stat-score').innerHTML = (dice || 1) + 'd6<small>+' + fixed + '</small>';
-    }
 }
-document.addEventListener('input', e => e.target.closest('[data-resource], .sheet-stats') && syncSheet());
+document.addEventListener('input', e => e.target.closest('[data-resource]') && syncSheet());
 document.addEventListener('turbo:load', syncSheet);
 document.addEventListener('live:replaced', syncSheet);

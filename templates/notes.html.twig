@@ -2,13 +2,14 @@
 
 {% block main %}
     {% set game = app.user.game %}
-    {% set text = {shared: game.notes, mj: game.mjNotes, ptitar: game.ptitarMemory, mine: app.user.notes}[book] %}
+    {% set text = {shared: game.notes, mj: game.mjNotes, ptitar: game.ptitarMemory, mine: app.user.notes, lore: null}[book] %}
+    {% set mj = is_granted('ROLE_MJ') %}
     <div class="container-fluid px-4 notes-page">
         <h1>Notes</h1>
         <nav class="bag-tabs" aria-label="Carnets">
             {% for key, label in books %}
                 <a href="{{ path('app_game_notes', {book: key}) }}" class="{{ key == book ? 'active' }}">
-                    <i class="bi bi-{{ {shared: 'people-fill', ptitar: 'gear-wide-connected'}[key] ?? 'lock-fill' }}"></i> {{ label }}
+                    <i class="bi bi-{{ {shared: 'people-fill', ptitar: 'gear-wide-connected', lore: 'book-fill'}[key] ?? 'lock-fill' }}"></i> {{ label }}
                 </a>
             {% endfor %}
         </nav>
@@ -18,11 +19,23 @@
                 mj: 'Toi seul les vois. Ptitar ne les lit pas.',
                 ptitar: 'Ce que Ptitar sait de la campagne : sessions passées, PNJ, lieux, événements. Les joueurs ne voient pas ce carnet, mais Ptitar ne révèle un secret que si tu écris qu\'il peut le faire (ex. « Révélation autorisée si on te parle du journal : … »).',
                 mine: 'Toi seul les vois, même le MJ ne les lit pas.',
+                lore: mj ? 'L\'histoire de chaque personnage, que son joueur voit et modifie aussi. Ptitar la lit.' : 'L\'histoire de ton personnage. Le MJ la voit, Ptitar la lit.',
             }[book] }}
             <span class="save-state" aria-live="polite"></span>
         </p>
-        <div class="notes-editor" data-live="notes-{{ book }}">
-            <textarea class="form-control" name="text" aria-label="Notes" data-action-input="/api/notes/{{ book }}" spellcheck="true">{{ text }}</textarea>
-        </div>
+        {% if book == 'lore' %}
+            {% for c in characters %}
+                {% if mj %}<h2 class="h5 mt-3">{{ c.username }} <small class="text-secondary">{{ c.name }}</small></h2>{% endif %}
+                <div class="notes-editor" data-live="notes-lore-{{ c.id }}">
+                    <textarea class="form-control" name="text" aria-label="Lore de {{ c.username }}" data-action-input="/api/notes/lore/{{ c.id }}" spellcheck="true">{{ c.lore }}</textarea>
+                </div>
+            {% else %}
+                <p class="text-secondary">Aucun personnage dans la partie.</p>
+            {% endfor %}
+        {% else %}
+            <div class="notes-editor" data-live="notes-{{ book }}">
+                <textarea class="form-control" name="text" aria-label="Notes" data-action-input="/api/notes/{{ book }}" spellcheck="true">{{ text }}</textarea>
+            </div>
+        {% endif %}
     </div>
 {% endblock %}

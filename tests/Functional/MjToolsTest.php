@@ -27,6 +27,20 @@ class MjToolsTest extends TableTestCase
         self::assertSame('', $crawler->filter('.notes-editor textarea')->text());
     }
 
+    public function testCharacterLoreIsWrittenInTheNotes(): void
+    {
+        $this->post('/api/notes/lore/' . $this->alice->getId(), ['text' => 'Née à Forgefer'], $this->as($this->alice));
+        self::assertResponseIsSuccessful();
+        $this->post('/api/notes/lore/' . $this->alice->getId(), ['text' => 'hack'], $this->as($this->bob));
+        self::assertResponseStatusCodeSame(403);
+
+        $this->as($this->alice);
+        self::assertSame('Née à Forgefer', $this->client->request('GET', '/notes?book=lore')->filter('.notes-editor textarea')->text());
+        $this->as($this->mj);
+        self::assertCount(2, $this->client->request('GET', '/notes?book=lore')->filter('.notes-editor textarea'));
+        self::assertSame('Née à Forgefer', $this->reload($this->alice)->getLore());
+    }
+
     public function testDashboardAndBestiaryRoundTrip(): void
     {
         $this->as($this->mj);
@@ -72,7 +86,9 @@ class MjToolsTest extends TableTestCase
 
     public function testRestRefillsEveryGauge(): void
     {
-        $this->alice->setPV(2)->setPC(0)->setPM(0)->setPVM(12)->setPCM(3)->setPMM(4);
+        $this->alice->setPV(2)->setPC(0)->setPM(0)->setPCM(3)->setPMM(4);
+        $this->alice->addEffect($more = new \App\Entity\ActiveEffect($this->alice, 'Endurance', stats: ['PVM' => 2]));
+        $this->em->persist($more);
         $this->em->flush();
         $token = $this->as($this->mj);
 

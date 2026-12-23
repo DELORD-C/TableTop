@@ -2,6 +2,7 @@
 
 namespace App\Tests\Functional;
 
+use App\Entity\ActiveEffect;
 use App\Entity\Game;
 use App\Entity\Inventory;
 use App\Entity\Player;
@@ -61,10 +62,13 @@ abstract class TableTestCase extends WebTestCase
         $player->setRoles($roles);
         $player->setGame($game);
         $game->addPlayer($player);
-        foreach (['PV' => 10, 'PVM' => 10, 'PC' => 1, 'PCM' => 1, 'PM' => 1, 'PMM' => 1] as $field => $value) {
+        foreach (['PV' => 10, 'PC' => 1, 'PCM' => 1, 'PM' => 1, 'PMM' => 1] as $field => $value) {
             $player->{'set' . ucfirst($field)}($value);
         }
         $this->em->persist($player);
+        // max PV are computed (Player::getPVM): 10 from an effect
+        $player->addEffect($base = new ActiveEffect($player, 'Base', stats: ['PVM' => 10]));
+        $this->em->persist($base);
         return $player;
     }
 

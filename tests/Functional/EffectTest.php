@@ -12,7 +12,7 @@ class EffectTest extends TableTestCase
     public function testEffectsWaitForTheMjThenGiveStatsAndAbilities(): void
     {
         $this->game->setRules(new Rules(...RulesTest::sample()));
-        $this->alice->setPVM(10)->setPV(4)->setStrength(30);
+        $this->alice->setPV(4)->setStrength(30);
         $this->em->flush();
         $id = $this->alice->getId();
         $alice = fn () => $this->reload($this->alice);
@@ -22,7 +22,7 @@ class EffectTest extends TableTestCase
         $token = $this->as($this->alice);
         $this->post("/api/player/$id/effect", ['title' => 'Bénédiction', 'stats' => ['PVM' => 5, 'strength' => -10, 'mana' => 3], 'grant' => ['charge', 'nope']], $token);
         self::assertResponseIsSuccessful();
-        $effect = $this->em->getRepository(ActiveEffect::class)->findOneBy([]);
+        $effect = $this->em->getRepository(ActiveEffect::class)->findOneBy(['title' => 'Bénédiction']);
         self::assertSame([ActiveEffect::ADD, ['stats' => ['PVM' => 5, 'strength' => -10], 'grant' => ['charge']]], [$effect->getPending(), $effect->getGains()]);
         self::assertSame([10, 30], [$alice()->getPVM(), $alice()->getStrength()]);
         $crawler = $this->client->request('GET', '/character');
@@ -42,7 +42,7 @@ class EffectTest extends TableTestCase
         $this->post('/mj/requests/effect/' . $effect->getId() . '/approve', [], $this->as($this->mj));
         self::assertSame([10, 9, 30], [$alice()->getPVM(), $alice()->getPV(), $alice()->getStrength()]);
         self::assertSame([], $refs());
-        self::assertCount(0, $this->em->getRepository(ActiveEffect::class)->findAll());
+        self::assertCount(3, $this->em->getRepository(ActiveEffect::class)->findAll()); // the base ones
 
         // the MJ's apply at once
         $speed = $alice()->getSpeed();
@@ -65,6 +65,6 @@ class EffectTest extends TableTestCase
         self::assertSame(1, $this->em->getRepository(ActiveEffect::class)->findOneBy(['title' => 'Poison'])->getRests());
         $this->post('/mj/rest', [], $mj);
         self::assertSame(25, $this->reload($this->alice)->getStrength());
-        self::assertSame(['Malédiction'], array_map(fn (ActiveEffect $e) => $e->getTitle(), $this->em->getRepository(ActiveEffect::class)->findAll()));
+        self::assertSame(['Base', 'Malédiction'], array_map(fn (ActiveEffect $e) => $e->getTitle(), $this->em->getRepository(ActiveEffect::class)->findBy(['player' => $id])));
     }
 }

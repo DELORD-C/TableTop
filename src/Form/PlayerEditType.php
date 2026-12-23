@@ -8,7 +8,6 @@ use App\Entity\Player;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
-use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -83,13 +82,6 @@ class PlayerEditType extends AbstractType
                 'choice_attr' => fn ($id) => ['data-icon' => WowIcons::job(WowIcons::jobName((int) $id))],
                 'attr' => ['data-icon-preview' => ''],
             ])
-            ->add('PVM', IntegerType::class, [
-                'label' => 'PV Max',
-                'attr' => ['placeholder' => 'PV Max'],
-                'row_attr' => [
-                    'class' => 'form-floating',
-                ]
-            ])
             ->add('PV', IntegerType::class, [
                 'label' => 'PV',
                 'attr' => ['placeholder' => 'PV'],
@@ -121,34 +113,6 @@ class PlayerEditType extends AbstractType
             ->add('PM', IntegerType::class, [
                 'label' => 'PM',
                 'attr' => ['placeholder' => 'PM'],
-                'row_attr' => [
-                    'class' => 'form-floating',
-                ]
-            ])
-            ->add('lore', TextAreaType::class, [
-                'label' => 'Lore',
-                'attr' => ['placeholder' => 'Lore'],
-                'row_attr' => [
-                    'class' => 'form-floating',
-                ]
-            ])
-            ->add('temp', TextareaType::class, [
-                'label' => 'Effets temporaires',
-                'attr' => ['placeholder' => 'Effets temporaires'],
-                'row_attr' => [
-                    'class' => 'form-floating',
-                ]
-            ])
-            ->add('dmgDice', IntegerType::class, [
-                'label' => 'Dégâts (D6)',
-                'attr' => ['placeholder' => 'Dégâts (D6)'],
-                'row_attr' => [
-                    'class' => 'form-floating',
-                ]
-            ])
-            ->add('dmgFixed', IntegerType::class, [
-                'label' => 'Dégâts (fixes)',
-                'attr' => ['placeholder' => 'Dégâts (fixes)'],
                 'row_attr' => [
                     'class' => 'form-floating',
                 ]
@@ -212,7 +176,7 @@ class PlayerEditType extends AbstractType
 
         // maxima and stats follow level, race, class and spec (App\Service\Progression), nobody types them
         foreach (array_keys(Rules::STATS) as $field) {
-            $builder->get($field)->setDisabled(true);
+            $builder->has($field) && $builder->get($field)->setDisabled(true); // no PVM field: computed (Player::getPVM)
         }
         // race, class and spec are the MJ's choice; the player picks each once while empty, the spec from SPEC_LEVEL once the class is known
         if (!$options['mj']) {

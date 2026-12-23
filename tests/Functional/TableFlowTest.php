@@ -39,9 +39,8 @@ class TableFlowTest extends TableTestCase
         $this->as($this->alice);
         $crawler = $this->client->request('GET', '/character');
         $form = $crawler->filter('form.character-form')->form();
-        self::assertTrue($form['player_edit[PVM]']->isDisabled());
+        self::assertFalse($form->has('player_edit[PVM]'));
         $values = $form->getPhpValues();
-        $values['player_edit']['PVM'] = 20; // sent anyway
         $values['player_edit']['PV'] = 7;
         $this->client->request('POST', '/character', $values);
         self::assertResponseIsSuccessful();
@@ -105,10 +104,8 @@ class TableFlowTest extends TableTestCase
         self::assertCount(0, $crawler->filter('[data-stat]')); // tests roll for the logged-in user: player side only
 
         $form = $crawler->filter('form.character-form')->form();
-        self::assertTrue($form['player_edit[PVM]']->isDisabled());
-        $values = $form->getPhpValues();
-        $values['player_edit']['PVM'] = 42; // forced past the disabled input: ignored
-        $this->client->request('POST', $form->getUri(), $values);
+        self::assertFalse($form->has('player_edit[PVM]'));
+        $this->client->request('POST', $form->getUri(), $form->getPhpValues());
         self::assertResponseIsSuccessful();
         $this->em->clear();
         self::assertSame(10, $this->em->find(\App\Entity\Player::class, $this->alice->getId())->getPVM());

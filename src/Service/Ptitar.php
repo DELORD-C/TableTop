@@ -188,7 +188,7 @@ class Ptitar
                 continue;
             }
             $sheet = implode(', ', array_filter([$p->getRace(), $p->getClass(), $p->getSpec(), 'niveau ' . $game->getLevel()]));
-            $characters[] = \sprintf("- %s (joué par %s)%s%s", $p->getName() ?: $p->getUsername(), $p->getUsername(), $sheet ? ' : ' . $sheet : '', $p->getLore() ? "\n  " . str_replace("\n", "\n  ", trim($p->getLore())) : '');
+            $characters[] = \sprintf("- %s (joué par %s)%s%s", $p->getName() ?: $p->getUsername(), $p->getUsername(), $sheet ? ' : ' . $sheet : '', $p->getLore() ? "\n  Son histoire : " . str_replace("\n", "\n  ", trim($p->getLore())) : '');
         }
 
         return self::PERSONA

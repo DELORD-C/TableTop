@@ -23,7 +23,7 @@ class Combatant implements GameAwareInterface
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ?Encounter $encounter = null;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'combatants')]
     #[ORM\JoinColumn(onDelete: 'CASCADE')]
     private ?Player $player = null;
 
@@ -41,7 +41,7 @@ class Combatant implements GameAwareInterface
     #[ORM\Column]
     private int $position = 0;
 
-    /** PNJ instances only: players use Player::PV / PVM. */
+    /** PNJ instances only: players use Player::PV / getPVM(). */
     #[ORM\Column(nullable: true)]
     private ?int $hp = null;
 
@@ -60,6 +60,7 @@ class Combatant implements GameAwareInterface
     {
         $combatant = new self($encounter, trim($player->getUsername() . ' ' . $player->getName()));
         $combatant->player = $player;
+        $player->addCombatant($combatant);
         $combatant->initiative = $player->getSpeed() ?? 0;
         return $combatant;
     }
@@ -173,6 +174,12 @@ class Combatant implements GameAwareInterface
         $this->shift($state['stats'], 1);
     }
 
+    /** What its states add to (or take from) a stat of Rules::STATS */
+    public function getStatGain(string $stat): int
+    {
+        return array_sum(array_map(fn (array $c) => $c['stats'][$stat] ?? 0, $this->conditions));
+    }
+
     /** @return string|null the name of the state removed */
     public function removeCondition(int $index): ?string
     {
@@ -199,8 +206,8 @@ class Combatant implements GameAwareInterface
             }
             if (--$this->conditions[$i]['rounds'] <= 0) {
                 $expired[] = $condition['name'];
+                unset($this->conditions[$i]); // first: Player::getPVM counts the states still there
                 $this->shift($condition['stats'] ?? [], -1);
-                unset($this->conditions[$i]);
             }
         }
         $this->conditions = array_values($this->conditions);

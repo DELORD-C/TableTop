@@ -12,7 +12,7 @@ class RulesEditorTest extends TableTestCase
     public function testMjWritesLevelsAndCharactersFollow(): void
     {
         $this->game->setRules(new Rules(...RulesTest::sample()));
-        $this->alice->setRace('Orc')->setClass('Guerrier')->setPVM(28); // 10 by hand + race 4 + class 8 + class level 1 6
+        $this->alice->setRace('Orc')->setClass('Guerrier'); // 28 max PV: 10 base + race 4 + class 8 + class level 1 6
         $this->em->flush();
         $token = $this->as($this->mj);
 
