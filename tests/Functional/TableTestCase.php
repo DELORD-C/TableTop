@@ -61,7 +61,7 @@ abstract class TableTestCase extends WebTestCase
         $player->setRoles($roles);
         $player->setGame($game);
         $game->addPlayer($player);
-        foreach (['PV' => 10, 'PVM' => 10, 'PC' => 1, 'PCM' => 1, 'PM' => 1, 'PMM' => 1, 'lvl' => 1] as $field => $value) {
+        foreach (['PV' => 10, 'PVM' => 10, 'PC' => 1, 'PCM' => 1, 'PM' => 1, 'PMM' => 1] as $field => $value) {
             $player->{'set' . ucfirst($field)}($value);
         }
         $this->em->persist($player);

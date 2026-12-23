@@ -1,4 +1,4 @@
-// Character sheet: the class select only offers what the race can play, the spec select what the class has (App\DataClass\Wow).
+// Character sheet: the class select only offers what the race can play, the spec select what the class has (data/rules/, App\DataClass\Rules).
 // A choice that doesn't fit anymore is cleared before the autosave (ajax.js) sends the form.
 function filter(select, allowed) {
     for (const option of select.options) {

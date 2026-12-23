@@ -3,7 +3,7 @@
 namespace App\Entity;
 
 use App\DataClass\PlayerClass;
-use App\DataClass\Wow;
+use App\DataClass\Rules;
 use App\Repository\PlayerRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -121,6 +121,44 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
         return array_values($this->abilities->filter(fn (Ability $a) => $a->getType() === $type)->toArray());
     }
 
+    /** @return Ability[] */
+    public function getAllAbilities(): array
+    {
+        return $this->abilities->toArray();
+    }
+
+    public function addAbility(Ability $ability): void
+    {
+        $this->abilities->add($ability);
+    }
+
+    public function removeAbility(Ability $ability): void
+    {
+        $this->abilities->removeElement($ability);
+    }
+
+    /** Level choices left (data/rules/, made on the sheet through App\Service\Progression::pick) */
+    public function getOpenSlots(): array
+    {
+        return Rules::get()->openSlots($this);
+    }
+
+    /** @return array<string, mixed> slot id (Rules::slots) => what was picked: an option (ability key or stat gains) or the shared points */
+    public function getPicks(): array
+    {
+        return $this->picks;
+    }
+
+    public function setPick(string $slot, mixed $value): void
+    {
+        $this->picks[$slot] = $value;
+    }
+
+    public function removePick(string $slot): void
+    {
+        unset($this->picks[$slot]);
+    }
+
     /** d100 test stats => label; each has a bonus / malus added to the threshold (App\Controller\RollController) */
     public const TEST_STATS = ['strength' => 'Force', 'intel' => 'Intelligence', 'social' => 'Social', 'perception' => 'Perception'];
 
@@ -146,6 +184,11 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     #[Ignore]
     private ?\DateTimeImmutable $lastSeenAt = null;
 
+    /** Level choices made, see getPicks() */
+    #[ORM\Column(type: Types::JSON)]
+    #[Ignore]
+    private array $picks = [];
+
     /** Personal gold; the group's gold is Inventory::money */
     #[ORM\Column(options: ['default' => 0])]
     private int $gold = 0;
@@ -160,11 +203,11 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
         return $this->id;
     }
 
-    /** The class must be playable by the race, the spec must be one of the class (App\DataClass\Wow) */
+    /** The class must be playable by the race, the spec must be one of the class (data/rules/) */
     #[Assert\Callback]
     public function validateWow(ExecutionContextInterface $context): void
     {
-        if (!Wow::isValid($this->race, $this->class, $this->spec)) {
+        if (!Rules::get()->isValid($this->race, $this->class, $this->spec)) {
             $context->buildViolation('Combinaison race / classe / spécialisation impossible.')->atPath('class')->addViolation();
         }
     }

@@ -9,6 +9,7 @@ use App\Form\PlayerEditType;
 use App\Form\PlayerType;
 use App\Repository\PlayerRepository;
 use App\Repository\TokenRepository;
+use App\Service\Progression;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -68,12 +69,13 @@ class PlayerController extends AbstractController
 
     #[Route('/edit/{player}')]
     #[IsGranted(GameVoter::EDIT, 'player')]
-    function edit (Player $player, EntityManagerInterface $em, Request $request): Response
+    function edit (Player $player, EntityManagerInterface $em, Request $request, Progression $progression): Response
     {
         $form = $this->createForm(PlayerEditType::class, $player, ['attr' => [
             'class' => 'api-form character-form',
             'update' => 'player/' . $player->getId()
         ]]);
+        $before = $progression->snapshot($player);
 
         $form->handleRequest($request);
 
@@ -82,6 +84,7 @@ class PlayerController extends AbstractController
             if (!$form->isValid()) {
                 return $this->json(['errors' => (string) $form->getErrors(true)], 422);
             }
+            $progression->apply($player, $before);
             $em->flush();
             return $this->json(true);
         }

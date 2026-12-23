@@ -6,6 +6,7 @@ use App\Entity\ChangeRequest;
 use App\Entity\Player;
 use App\Repository\ChangeRequestRepository;
 use App\Service\ChangeRequests;
+use App\Service\Progression;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use App\Form\PlayerEditType;
@@ -38,7 +39,7 @@ class PlayerController extends AbstractController
      */
     #[Route('/character')]
     #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
-    public function character(Request $request, EntityManagerInterface $em, ChangeRequestRepository $requests, ChangeRequests $changes): Response
+    public function character(Request $request, EntityManagerInterface $em, ChangeRequestRepository $requests, ChangeRequests $changes, Progression $progression): Response
     {
         /** @var Player $player */
         $player = $this->getUser();
@@ -51,6 +52,7 @@ class PlayerController extends AbstractController
         foreach ($guarded as $field) {
             $before[$field] = $player->{'get' . ucfirst($field)}();
         }
+        $snapshot = $progression->snapshot($player);
         $form->handleRequest($request);
 
         if ($form->isSubmitted()) {
@@ -62,6 +64,7 @@ class PlayerController extends AbstractController
                 $player->{'set' . ucfirst($field)}($previous); // waits for the MJ
                 $changes->change($player, $field, (int) $value);
             }
+            $progression->apply($player, $snapshot); // race, class, spec: the rules' maxima and abilities, no request
             $em->flush();
             return $this->json(true);
         }

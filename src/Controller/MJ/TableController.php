@@ -10,6 +10,7 @@ use App\Repository\EncounterRepository;
 use App\Repository\PNJRepository;
 use App\Repository\TokenRepository;
 use App\Service\PushNotifier;
+use App\Service\Progression;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -98,9 +99,13 @@ class TableController extends AbstractController
     /** The whole group gains a level: players get a push, open pages play the animation (assets/js/levelup.js) */
     #[Route('/level-up', name: 'app_mj_level_up', methods: ['POST'])]
     #[IsCsrfTokenValid('api', tokenKey: 'X-CSRF-Token', tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
-    public function levelUp(EntityManagerInterface $em, PushNotifier $push): JsonResponse
+    public function levelUp(EntityManagerInterface $em, PushNotifier $push, Progression $progression): JsonResponse
     {
+        $before = array_map($progression->snapshot(...), $this->game()->getPlayers()->toArray());
         $game = $this->game()->levelUp();
+        foreach ($game->getPlayers() as $i => $player) {
+            $progression->apply($player, $before[$i]);
+        }
         $em->flush();
         foreach ($game->getPlayers() as $player) {
             if (!\in_array('ROLE_MJ', $player->getRoles(), true)) {

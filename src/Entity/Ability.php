@@ -37,6 +37,10 @@ class Ability implements GameAwareInterface
     #[ORM\Column(type: Types::TEXT)]
     private string $description = '';
 
+    /** Key in data/rules/abilities.php when the rules gave it or the player picked it, slot id (Rules::slots) when the player wrote it for a level */
+    #[ORM\Column(length: 120, nullable: true)]
+    private ?string $ref = null;
+
     #[ORM\Column(length: 10, nullable: true)]
     private ?string $pending = null;
 
@@ -67,6 +71,8 @@ class Ability implements GameAwareInterface
     public function getTitle(): string { return $this->title; }
     public function getDescription(): string { return $this->description; }
     public function getPending(): ?string { return $this->pending; }
+    public function getRef(): ?string { return $this->ref; }
+    public function setRef(?string $ref): self { $this->ref = $ref; return $this; }
     public function getPendingAt(): ?\DateTimeImmutable { return $this->pendingAt; }
 
     /** What the player sees: their proposal while it waits */

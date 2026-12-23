@@ -6,6 +6,7 @@ use App\Entity\Ability;
 use App\Entity\Player;
 use App\Security\GameVoter;
 use App\Service\ChangeRequests;
+use App\Service\Progression;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -41,6 +42,18 @@ class AbilityController extends AbstractController
             $ability->markAdded();
             $this->changes->notify($player->getGame(), 'Nouvelle capacité « ' . $ability->getTitle() . ' »');
         }
+        $this->em->flush();
+        return $this->json(true);
+    }
+
+    /** A level choice of the rules (App\Service\Progression::pick): "slot" plus what it needs */
+    #[Route('/player/{player}/pick', methods: ['POST'])]
+    #[IsGranted(GameVoter::EDIT, 'player')]
+    public function pick(Player $player, Request $request, Progression $progression): JsonResponse
+    {
+        $data = $request->getPayload()->all();
+        $text = $progression->pick($player, (string) ($data['slot'] ?? ''), $data, $this->mj());
+        $this->isGranted('ROLE_MJ') || $this->changes->notify($player->getGame(), $text);
         $this->em->flush();
         return $this->json(true);
     }

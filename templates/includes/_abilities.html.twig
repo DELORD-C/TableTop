@@ -4,6 +4,47 @@
 #}
 {% set waiting = {add: 'Ajout', edit: 'Modification', remove: 'Retrait'} %}
 <section class="sheet-abilities">
+    {# Level choices of the rules (data/rules/, App\DataClass\Rules::openSlots), always rendered so live refresh finds it #}
+    <div class="level-slots" data-live="level-slots-{{ p.id }}">
+        {% for slot, choice in p.openSlots %}
+            <form class="abilities card" data-action-form action="/api/player/{{ p.id }}/pick">
+                <input type="hidden" name="slot" value="{{ slot }}">
+                {% if choice.kind == 'choose' %}
+                    <div class="card-header">Niveau {{ choice.level }} : un choix à faire</div>
+                    <ul class="ability-list">
+                        {% for option in choice.value %}
+                            <li class="ability">
+                                <strong>{{ option.title }}</strong>
+                                {% if option.description %}<p class="small mb-2">{{ option.description|nl2br }}</p>{% endif %}
+                                <button class="btn btn-sm btn-warning" name="option" value="{{ loop.index0 }}">Choisir</button>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% elseif choice.kind == 'points' %}
+                    <div class="card-header">Niveau {{ choice.level }} : {{ choice.value }} point{{ choice.value > 1 ? 's' }} à répartir</div>
+                    <div class="d-flex gap-2 p-2">
+                        {% for stat in constant('App\\DataClass\\Rules::POINTS') %}
+                            <div class="form-floating">
+                                <input class="form-control" type="number" name="{{ stat }}" id="{{ slot ~ stat }}" min="0" max="{{ choice.value }}" value="0">
+                                <label for="{{ slot ~ stat }}">{{ constant('App\\DataClass\\Rules::STATS')[stat] }}</label>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <div class="px-2 pb-2"><button class="btn btn-sm btn-warning">Valider</button></div>
+                {% else %}
+                    <div class="card-header">Niveau {{ choice.level }} : {{ choice.value > 1 ? choice.value ~ ' capacités' : 'une capacité' }} à créer</div>
+                    <div class="d-grid gap-2 p-2">
+                        <select class="form-select" name="type" aria-label="Type">
+                            {% for type, label in constant('App\\Entity\\Ability::TYPES') %}<option value="{{ type }}">{{ label }}</option>{% endfor %}
+                        </select>
+                        <input class="form-control" name="title" placeholder="Titre" maxlength="120" required aria-label="Titre">
+                        <textarea class="form-control" name="description" rows="2" placeholder="Description, coût, recharge…" aria-label="Description"></textarea>
+                        <div><button class="btn btn-sm btn-warning">{{ mj ? 'Ajouter' : 'Proposer au MJ' }}</button></div>
+                    </div>
+                {% endif %}
+            </form>
+        {% endfor %}
+    </div>
     {% for type, label in constant('App\\Entity\\Ability::TYPES') %}
         <div class="abilities card" data-live="abilities-{{ type }}-{{ p.id }}">
             <div class="card-header">{{ label }}</div>

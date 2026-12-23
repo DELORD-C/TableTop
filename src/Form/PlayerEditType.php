@@ -2,7 +2,7 @@
 
 namespace App\Form;
 
-use App\DataClass\Wow;
+use App\DataClass\Rules;
 use App\Entity\Player;
 use App\Entity\Token;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
@@ -19,7 +19,9 @@ class PlayerEditType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        $specs = array_unique(array_merge(...array_values(Wow::SPECS)));
+        $rules = Rules::get();
+        $level = $options['data']?->getGame()?->getLevel() ?? 1;
+        $specs = array_unique(array_merge(...array_values($rules->specsByClass())));
         $builder
             ->add('username', TextType::class, [
                 'label' => 'Prénom',
@@ -36,10 +38,10 @@ class PlayerEditType extends AbstractType
                     'class' => 'form-floating',
                 ]
             ])
-            // Selects filtered by race then class in the browser (assets/js/wow.js), checked on save (Player::validateWow)
+            // Selects filtered by race then class in the browser (assets/js/wow.js), checked on save (Player::validateWow), lists in data/rules/
             ->add('race', ChoiceType::class, [
                 'label' => 'Race',
-                'choices' => Wow::raceChoices(),
+                'choices' => $rules->raceChoices(),
                 'required' => false,
                 'placeholder' => '—',
                 'attr' => ['data-wow' => 'race'],
@@ -47,10 +49,10 @@ class PlayerEditType extends AbstractType
             ])
             ->add('class', ChoiceType::class, [
                 'label' => 'Classe',
-                'choices' => array_combine(array_keys(Wow::SPECS), array_keys(Wow::SPECS)),
+                'choices' => array_combine(array_keys($rules->specsByClass()), array_keys($rules->specsByClass())),
                 'required' => false,
                 'placeholder' => '—',
-                'attr' => ['data-wow' => 'class', 'data-options' => json_encode(Wow::classesByRace())],
+                'attr' => ['data-wow' => 'class', 'data-options' => json_encode($rules->classesByRace())],
                 'row_attr' => ['class' => 'form-floating'],
             ])
             ->add('spec', ChoiceType::class, [
@@ -58,7 +60,10 @@ class PlayerEditType extends AbstractType
                 'choices' => array_combine($specs, $specs),
                 'required' => false,
                 'placeholder' => '—',
-                'attr' => ['data-wow' => 'spec', 'data-options' => json_encode(Wow::SPECS)],
+                'attr' => ['data-wow' => 'spec', 'data-options' => json_encode($rules->specsByClass())],
+                // classes are played alone until then (Rules::SPEC_LEVEL)
+                'disabled' => $level < Rules::SPEC_LEVEL,
+                'help' => $level < Rules::SPEC_LEVEL ? 'À partir du niveau ' . Rules::SPEC_LEVEL : null,
                 'row_attr' => ['class' => 'form-floating'],
             ])
             ->add('job', TextType::class, [

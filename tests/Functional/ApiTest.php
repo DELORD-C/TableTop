@@ -11,13 +11,13 @@ class ApiTest extends TableTestCase
     {
         $token = $this->as($this->alice);
         $this->client->request('GET', '/api/version');
-        $before = json_decode($this->client->getResponse()->getContent());
+        $before = json_decode($this->client->getResponse()->getContent(), true)['version'];
         self::assertIsInt($before);
         self::assertNotNull($this->reload($this->alice)->getLastSeenAt()); // presence for the MJ dashboard
 
         $this->post('/api/stat/player/' . $this->alice->getId() . '/PV/-1', [], $token);
         $this->client->request('GET', '/api/version');
-        self::assertGreaterThan($before, json_decode($this->client->getResponse()->getContent()));
+        self::assertGreaterThan($before, json_decode($this->client->getResponse()->getContent(), true)['version']);
     }
 
     public function testSheetsAreReadableWithinTheGameOnly(): void
