@@ -21,29 +21,33 @@ document.addEventListener('click', (e) => {
     form.requestSubmit(); // through Turbo: no full reload, the music keeps playing
 });
 
-// Spammed −/+ buttons: clicks add up in el.delta and go as one request, never two at once for the same el,
+// Spammed −/+ buttons: clicks add up and go as one request, never two at once for the same el,
 // so the server always applies them in order. [data-pending] keeps live.js from re-rendering el meanwhile.
 // send(delta) resolves to the server value, show(value) draws it (skipped while more clicks are queued).
+const batches = new WeakMap(); // not on el itself: a form's named fields (name="delta") shadow expandos
+
 export function batch(el, step, send, show) {
-    el.delta = (el.delta || 0) + step;
+    const b = batches.get(el) ?? { delta: 0 };
+    batches.set(el, b);
+    b.delta += step;
     el.dataset.pending = '';
-    clearTimeout(el.batchTimer);
-    el.batchTimer = setTimeout(async function flush() {
-        if (el.sending) {
-            el.batchTimer = setTimeout(flush, 100);
+    clearTimeout(b.timer);
+    b.timer = setTimeout(async function flush() {
+        if (b.sending) {
+            b.timer = setTimeout(flush, 100);
             return;
         }
-        const delta = el.delta;
-        el.delta = 0;
-        el.sending = true;
+        const delta = b.delta;
+        b.delta = 0;
+        b.sending = true;
         try {
             const value = await send(delta);
-            if (!el.delta) show(value);
+            if (!b.delta) show(value);
         } catch (e) {
             // reported by send, the live refresh below redraws the server value
         } finally {
-            el.sending = false;
-            if (!el.delta) {
+            b.sending = false;
+            if (!b.delta) {
                 delete el.dataset.pending;
                 document.dispatchEvent(new Event('live:refresh')); // also puts the server value back after a failure
             }
