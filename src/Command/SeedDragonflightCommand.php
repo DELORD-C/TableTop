@@ -5,7 +5,6 @@ namespace App\Command;
 use App\Entity\Game;
 use App\Entity\LibraryEntry;
 use App\Entity\PNJ;
-use App\Entity\Token;
 use App\Repository\LibraryEntryRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\Argument;
@@ -31,7 +30,6 @@ class SeedDragonflightCommand
     {
         $game = $this->em->find(Game::class, $game) ?? throw new \InvalidArgumentException('Partie introuvable');
         $data = require $this->file;
-        $token = $this->em->getRepository(Token::class)->findOneBy(['name' => 'Gobelin']);
         $pnjs = [];
         foreach ($game->getPNJs() as $pnj) {
             $pnjs[mb_strtolower($pnj->getName())] = $pnj;
@@ -40,12 +38,11 @@ class SeedDragonflightCommand
         $added = ['monstres' => 0, 'rencontres' => 0, 'butins' => 0];
 
         foreach ($data['monsters'] as [$name, $pv, $speed, $dice, $fixed, $hit, $strength, $intel, $social, $perception, $note]) {
-            if ($pnj = $pnjs[mb_strtolower($name)] ?? null) {
-                $pnj->getToken() ?? $pnj->setToken($token);
+            if ($pnjs[mb_strtolower($name)] ?? null) {
                 continue;
             }
             $pnj = (new PNJ())->setName($name)->setPVM($pv)->setPV($pv)->setSpeed($speed)->setDmgDice((string) $dice)->setDmgFixed($fixed)
-                ->setHit($hit)->setStrength($strength)->setIntel($intel)->setSocial($social)->setPerception($perception)->setNote($note)->setToken($token);
+                ->setHit($hit)->setStrength($strength)->setIntel($intel)->setSocial($social)->setPerception($perception)->setNote($note);
             $game->addPNJ($pnj);
             $this->em->persist($pnj);
             $added['monstres']++;

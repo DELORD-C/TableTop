@@ -70,6 +70,49 @@ final class WowIcons
 
     public const UNKNOWN = 'inv_misc_questionmark';
 
+    /** PNJ pictures the MJ picks from (PNJType), by family */
+    public const PNJS = [
+        'Humanoïdes' => [
+            'Humain' => 'inv_misc_head_human_01', 'Elfe' => 'inv_misc_head_elf_01', 'Nain' => 'inv_misc_head_dwarf_01',
+            'Gnome' => 'inv_misc_head_gnome_01', 'Orc' => 'inv_misc_head_orc_01', 'Troll' => 'inv_misc_head_troll_01',
+            'Tauren' => 'inv_misc_head_tauren_01', 'Gobelin' => 'race_goblin_male', 'Kobold' => 'inv_misc_head_kobold_01',
+            'Murloc' => 'inv_misc_head_murloc_01', 'Gnoll' => 'inv_misc_head_gnoll_01', 'Centaure' => 'inv_misc_head_centaur_01',
+            'Nérubien' => 'inv_misc_head_nerubian_01', 'Bandit' => 'ability_rogue_disguise', 'Soldat' => 'ability_warrior_battleshout',
+            'Prêtre' => 'spell_holy_prayerofhealing',
+        ],
+        'Bêtes' => [
+            'Loup' => 'ability_hunter_pet_wolf', 'Ours' => 'ability_hunter_pet_bear', 'Araignée' => 'ability_hunter_pet_spider',
+            'Raptor' => 'ability_hunter_pet_raptor', 'Chauve-souris' => 'ability_hunter_pet_bat', 'Sanglier' => 'ability_hunter_pet_boar',
+            'Félin' => 'ability_hunter_pet_cat', 'Crabe' => 'ability_hunter_pet_crab', 'Scorpide' => 'ability_hunter_pet_scorpid',
+            'Hibou' => 'ability_hunter_pet_owl', 'Vautour' => 'ability_hunter_pet_vulture', 'Hyène' => 'ability_hunter_pet_hyena',
+            'Gorille' => 'ability_hunter_pet_gorilla', 'Guêpe' => 'ability_hunter_pet_wasp', 'Ravageur' => 'ability_hunter_pet_ravager',
+            'Faucon-dragon' => 'ability_hunter_pet_dragonhawk',
+        ],
+        'Dragons' => [
+            'Dragon noir' => 'inv_misc_head_dragon_black', 'Dragon rouge' => 'inv_misc_head_dragon_red',
+            'Dragon bleu' => 'inv_misc_head_dragon_blue', 'Dragon vert' => 'inv_misc_head_dragon_green',
+            'Dragon bronze' => 'inv_misc_head_dragon_bronze', 'Dragon' => 'inv_misc_head_dragon_01', 'Proto-drake' => 'ability_mount_drake_proto',
+        ],
+        'Démons' => [
+            'Diablotin' => 'spell_shadow_summonimp', 'Chasseur corrompu' => 'spell_shadow_summonfelhunter',
+            'Marcheur du Vide' => 'spell_shadow_summonvoidwalker', 'Succube' => 'spell_shadow_summonsuccubus',
+            'Infernal' => 'spell_shadow_summoninfernal', 'Gangregarde' => 'spell_shadow_summonfelguard',
+        ],
+        'Élémentaires' => [
+            'Feu' => 'spell_fire_elemental_totem', 'Eau' => 'spell_frost_summonwaterelemental',
+            'Terre' => 'spell_nature_earthelemental_totem', 'Air' => 'spell_nature_elementalabsorption', 'Seigneur du feu' => 'achievement_boss_ragnaros',
+        ],
+        'Morts-vivants' => [
+            'Mort-vivant' => 'inv_misc_head_undead_01', 'Squelette' => 'inv_misc_bone_humanskull_01',
+            'Goule' => 'spell_shadow_raisedead', 'Spectre' => 'spell_shadow_shadowfiend',
+        ],
+        'Monstres' => [
+            'Monstre' => 'inv_misc_monsterhead_01', 'Monstre (2)' => 'inv_misc_monsterhead_02',
+            'Monstre (3)' => 'inv_misc_monsterhead_03', 'Monstre (4)' => 'inv_misc_monsterhead_04', 'Inconnu' => 'inv_misc_questionmark',
+        ],
+    ];
+    public const PNJ_DEFAULT = 'inv_misc_monsterhead_01';
+
     /** Class colors of the game, for borders and glows */
     public const COLORS = [
         'Guerrier' => '#c69b6d', 'Paladin' => '#f48cba', 'Chasseur' => '#aad372', 'Voleur' => '#fff468',

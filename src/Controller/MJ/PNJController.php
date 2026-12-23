@@ -7,7 +7,6 @@ use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use App\Entity\PNJ;
 use App\Form\PNJType;
 use App\Repository\PNJRepository;
-use App\Repository\TokenRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -21,7 +20,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class PNJController extends AbstractController
 {
     #[Route('/create')]
-    function create (Request $request, EntityManagerInterface $em, TokenRepository $tokenRepository): Response
+    function create (Request $request, EntityManagerInterface $em): Response
     {
         $pnj = new PNJ();
         $form = $this->createForm(PNJType::class, $pnj);

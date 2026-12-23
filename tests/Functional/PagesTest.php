@@ -4,7 +4,6 @@ namespace App\Tests\Functional;
 
 use App\Entity\Encounter;
 use App\Entity\PNJ;
-use App\Repository\TokenRepository;
 
 /** Every page renders, with a fight running so the fight screens show their full content: catches template and framework breaks. */
 class PagesTest extends TableTestCase
@@ -14,8 +13,7 @@ class PagesTest extends TableTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->wolf = (new PNJ())->setName('Loup')->setPVM(8)->setPV(8)->setSpeed(30)->setGame($this->game)
-            ->setToken(static::getContainer()->get(TokenRepository::class)->getDefault());
+        $this->wolf = (new PNJ())->setName('Loup')->setPVM(8)->setPV(8)->setSpeed(30)->setGame($this->game);
         $this->em->persist($this->wolf);
         $this->em->flush();
 
@@ -35,7 +33,7 @@ class PagesTest extends TableTestCase
             '/mj/dashboard', '/mj/requests',
             '/mj/player/create', '/mj/player/list', '/mj/player/edit/' . $this->alice->getId(),
             '/mj/pnj/create', '/mj/pnj/list', '/mj/pnj/edit/' . $this->wolf->getId(),
-            '/mj/token/create', '/mj/token/list', '/mj/music/create', '/mj/music/list', '/mj/sound/create', '/mj/sound/list',
+            '/mj/music/create', '/mj/music/list', '/mj/sound/create', '/mj/sound/list',
         ] as $url) {
             $this->client->request('GET', $url);
             self::assertResponseIsSuccessful($url);
@@ -53,7 +51,7 @@ class PagesTest extends TableTestCase
         $crawler = $this->client->request('GET', '/');
         self::assertSame(1, $crawler->filter('.nav-link.active')->count()); // the menu knows the current page
 
-        foreach (['/mj/dashboard', '/mj/player/list', '/mj/pnj/list', '/mj/token/list', '/mj/music/list', '/mj/sound/list', '/mj/export'] as $url) {
+        foreach (['/mj/dashboard', '/mj/player/list', '/mj/pnj/list', '/mj/music/list', '/mj/sound/list', '/mj/export'] as $url) {
             $this->client->request('GET', $url);
             self::assertResponseStatusCodeSame(403, $url);
         }

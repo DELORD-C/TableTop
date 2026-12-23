@@ -8,7 +8,7 @@ use App\Entity\PNJ;
 use App\Repository\ChangeRequestRepository;
 use App\Repository\EncounterRepository;
 use App\Repository\PNJRepository;
-use App\Repository\TokenRepository;
+use App\DataClass\WowIcons;
 use App\Service\PushNotifier;
 use App\Service\Progression;
 use Doctrine\ORM\EntityManagerInterface;
@@ -54,10 +54,10 @@ class TableController extends AbstractController
         return $this->download(array_map($this->pnjToArray(...), $pnjs->findBy(['game' => $this->game()], ['name' => \SortDirection::Ascending])), 'bestiaire');
     }
 
-    /** JSON from exportBestiary (or a hand-written list of {name, PVM, speed, hit, dmgDice, dmgFixed, strength, intel, social, perception, note}) */
+    /** JSON from exportBestiary (or a hand-written list of {name, PVM, speed, hit, dmgDice, dmgFixed, strength, intel, social, perception, note, icon}) */
     #[Route('/pnj/import', name: 'app_mj_pnj_import', methods: ['POST'])]
     #[IsCsrfTokenValid('bestiary-import')]
-    public function importBestiary(Request $request, EntityManagerInterface $em, TokenRepository $tokens): Response
+    public function importBestiary(Request $request, EntityManagerInterface $em): Response
     {
         $file = $request->files->get('file');
         $data = $file && $file->getSize() < 1_000_000 ? json_decode((string) file_get_contents($file->getPathname()), true) : null;
@@ -86,7 +86,7 @@ class TableController extends AbstractController
                 ->setIntel((int) ($row['intel'] ?? 50))
                 ->setSocial((int) ($row['social'] ?? 50))
                 ->setPerception((int) ($row['perception'] ?? 50))
-                ->setToken($tokens->getDefault())
+                ->setIcon(\in_array($row['icon'] ?? null, array_merge(...array_values(WowIcons::PNJS)), true) ? $row['icon'] : null)
                 ->setGame($this->game());
             $em->persist($pnj);
             ++$imported;
@@ -153,7 +153,6 @@ class TableController extends AbstractController
                 'strength' => $p->getStrength(), 'intel' => $p->getIntel(), 'social' => $p->getSocial(), 'perception' => $p->getPerception(), 'speed' => $p->getSpeed(),
                 'dmgDice' => $p->getDmgDice(), 'dmgFixed' => $p->getDmgFixed(), 'gold' => $p->getGold(),
                 'lore' => $p->getLore(), 'abilities' => array_map(fn ($a) => ['type' => $a->getType(), 'title' => $a->getTitle(), 'description' => $a->getDescription()], [...$p->getAbilities('active'), ...$p->getAbilities('passive')]), 'temp' => $p->getTemp(),
-                'token' => $p->getToken()?->getName(),
             ], $game->getPlayers()->toArray()),
             'bestiary' => array_map($this->pnjToArray(...), $pnjs->findBy(['game' => $game], ['name' => \SortDirection::Ascending])),
             'inventory' => array_map(fn ($category) => [
@@ -174,7 +173,7 @@ class TableController extends AbstractController
     {
         return [
             'name' => $pnj->getName(), 'PVM' => $pnj->getPVM(), 'speed' => $pnj->getSpeed(), 'hit' => $pnj->getHit(), 'strength' => $pnj->getStrength(), 'intel' => $pnj->getIntel(), 'social' => $pnj->getSocial(), 'perception' => $pnj->getPerception(),
-            'dmgDice' => $pnj->getDmgDice(), 'dmgFixed' => $pnj->getDmgFixed(), 'note' => $pnj->getNote(),
+            'dmgDice' => $pnj->getDmgDice(), 'dmgFixed' => $pnj->getDmgFixed(), 'note' => $pnj->getNote(), 'icon' => $pnj->getIcon(),
         ];
     }
 

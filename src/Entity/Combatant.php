@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\DataClass\WowIcons;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -96,7 +97,7 @@ class Combatant implements GameAwareInterface
     /** URL of the picture: a player's race / class / spec icon, a PNJ's token */
     public function getPicture(): string
     {
-        return $this->player?->getPortrait() ?? '/uploads/' . ($this->pnj?->getToken()?->getImage() ?? 'default.png');
+        return $this->player?->getPortrait() ?? $this->pnj?->getPicture() ?? WowIcons::path(WowIcons::UNKNOWN);
     }
 
     /** PNJ attack stats at the group level (PNJ::scaledHit) */

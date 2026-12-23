@@ -27,10 +27,6 @@ Encore
         to: 'medias/[path][name].[ext]'
     })
     .copyFiles({
-        from: './assets/tokens',
-        to: '../uploads/[path][name].[ext]'
-    })
-    .copyFiles({
         from: './node_modules/@3d-dice/dice-box-threejs/public',
         to: '../assets/dice/[path][name].[ext]',
         includeSubdirectories: true

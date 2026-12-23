@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\DataClass\WowIcons;
 use Doctrine\ORM\Mapping as ORM;
 
 /** A character (player) or a PNJ placed on a map. A player may move their own token, the MJ any. */
@@ -80,6 +81,6 @@ class MapToken implements GameAwareInterface
     /** URL of the picture: a player's race / class / spec icon, a PNJ's token */
     public function getPicture(): string
     {
-        return $this->player?->getPortrait() ?? '/uploads/' . ($this->pnj?->getToken()?->getImage() ?? 'default.png');
+        return $this->player?->getPortrait() ?? $this->pnj?->getPicture() ?? WowIcons::path(WowIcons::UNKNOWN);
     }
 }

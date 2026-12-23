@@ -98,8 +98,6 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ?Game $game = null;
 
-    #[ORM\ManyToOne]
-    private ?Token $token = null;
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $spec = null;
@@ -619,17 +617,6 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
         // No sensitive temporary data stored on the user.
     }
 
-    public function getToken(): ?Token
-    {
-        return $this->token;
-    }
-
-    public function setToken(?Token $token): self
-    {
-        $this->token = $token;
-
-        return $this;
-    }
 
     public function getSpec(): ?string
     {

@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\DataClass\WowIcons;
 use App\Repository\PNJRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -36,8 +37,9 @@ class PNJ implements GameAwareInterface
     #[Assert\NotBlank]
     private ?string $name = null;
 
-    #[ORM\ManyToOne]
-    private ?Token $token = null;
+    /** WoW icon of the picture (WowIcons::PNJS) */
+    #[ORM\Column(length: 64, options: ['default' => WowIcons::PNJ_DEFAULT])]
+    private string $icon = WowIcons::PNJ_DEFAULT;
 
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $dmg_dice = null;
@@ -176,16 +178,12 @@ class PNJ implements GameAwareInterface
         return $this;
     }
 
-    public function getToken(): ?Token
-    {
-        return $this->token;
-    }
+    public function getIcon(): string { return $this->icon; }
+    public function setIcon(?string $icon): self { $this->icon = $icon ?: WowIcons::PNJ_DEFAULT; return $this; }
 
-    public function setToken(?Token $token): self
+    public function getPicture(): string
     {
-        $this->token = $token;
-
-        return $this;
+        return WowIcons::path($this->icon);
     }
 
     public function getDmgDice(): ?string

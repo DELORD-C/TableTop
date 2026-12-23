@@ -8,7 +8,6 @@ use App\Entity\Player;
 use App\Form\PlayerEditType;
 use App\Form\PlayerType;
 use App\Repository\PlayerRepository;
-use App\Repository\TokenRepository;
 use App\Service\Progression;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -27,8 +26,7 @@ class PlayerController extends AbstractController
     function create (
         Request $request,
         EntityManagerInterface $em,
-        UserPasswordHasherInterface $playerPasswordHasher,
-        TokenRepository $tokenRepository
+        UserPasswordHasherInterface $playerPasswordHasher
     ) : Response
     {
         $player = new Player();
@@ -46,7 +44,6 @@ class PlayerController extends AbstractController
                 )
             );
             $player->setGame($game);
-            $player->setToken($tokenRepository->getDefault());
             $em->persist($player);
             $em->flush();
             return $this->redirectToRoute('app_mj_player_list');

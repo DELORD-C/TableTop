@@ -17,3 +17,15 @@ function sync(form) {
 document.addEventListener('change', (e) => e.target.matches('[data-wow]') && sync(e.target.form), true);
 document.addEventListener('turbo:load', () => document.querySelectorAll('form:has([data-wow])').forEach(sync));
 document.addEventListener('live:replaced', () => document.querySelectorAll('form:has([data-wow])').forEach(sync));
+
+// PNJ form: the WoW icon picked, shown next to its select (PNJType, App\DataClass\WowIcons::PNJS)
+function preview(select) {
+    let img = select.parentElement.querySelector('.icon-preview');
+    if (!img) {
+        img = Object.assign(document.createElement('img'), { className: 'icon-preview', alt: '' });
+        select.before(img);
+    }
+    img.src = '/wow/' + select.value + '.jpg';
+}
+document.addEventListener('change', (e) => e.target.matches('[data-icon-preview]') && preview(e.target));
+document.addEventListener('turbo:load', () => document.querySelectorAll('[data-icon-preview]').forEach(preview));

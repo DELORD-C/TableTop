@@ -60,7 +60,7 @@
                         {% endfor %}
                         {% for token in tokens %}
                             <button type="button" class="map-token {{ token.hidden ? 'is-hidden' }} {{ token.player and token.player.id == app.user.id ? 'is-me' }}" style="left: {{ token.x }}%; top: {{ token.y }}%" data-dialog="token-{{ token.id }}" aria-label="{{ token.name }}">
-                                <img src="{{ token.picture }}" alt="" draggable="false" onerror="this.onerror=null;this.src='/uploads/default.png'">
+                                <img src="{{ token.picture }}" alt="" draggable="false">
                                 <span>{{ token.name }}</span>
                             </button>
                         {% endfor %}

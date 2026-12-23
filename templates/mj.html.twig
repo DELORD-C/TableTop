@@ -66,19 +66,6 @@
 
                         <div class="sb-sidenav-menu-heading">Outils</div>
 
-                        <a class="nav-link collapsed{% if app.current_route starts with 'app_mj_token' %} active{% endif %}" href="#" data-bs-toggle="collapse" data-bs-target="#collapseToken" aria-expanded="false" aria-controls="collapseToken">
-                            <div class="sb-nav-link-icon"><i class="bi bi-person-bounding-box"></i></div>
-                            Tokens
-                            <div class="sb-sidenav-collapse-arrow"><i class="bi bi-caret-down-fill"></i></div>
-                        </a>
-                        <div class="collapse" id="collapseToken" aria-labelledby="headingOne" data-bs-parent="#sidenavAccordion">
-                            <nav class="sb-sidenav-menu-nested nav">
-                                <a class="nav-link" target="_blank" href="https://tools.2minutetabletop.com"><div class="sb-nav-link-icon"><i class="bi bi-person-bounding-box"></i></div>Edition</a>
-                                <a class="nav-link{% if app.current_route == 'app_mj_token_create' %} active{% endif %}" href="{{ path('app_mj_token_create') }}"><div class="sb-nav-link-icon"><i class="bi bi-plus-lg"></i></div>Création</a>
-                                <a class="nav-link{% if app.current_route == 'app_mj_token_list' %} active{% endif %}" href="{{ path('app_mj_token_list') }}"><div class="sb-nav-link-icon"><i class="bi bi-list-ul"></i></div>Liste</a>
-                            </nav>
-                        </div>
-
                         <a class="nav-link collapsed{% if app.current_route starts with 'app_mj_music' %} active{% endif %}" href="#" data-bs-toggle="collapse" data-bs-target="#collapseMusic" aria-expanded="false" aria-controls="collapseMusic">
                             <div class="sb-nav-link-icon"><i class="bi bi-music-note-beamed"></i></div>
                             Musiques

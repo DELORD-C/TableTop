@@ -7,8 +7,6 @@ use App\Entity\Music;
 use App\Entity\Player;
 use App\Entity\PNJ;
 use App\Entity\Sound;
-use App\Entity\Token;
-use App\Repository\TokenRepository;
 
 /** The MJ screens that create, edit and delete the game's content. */
 class MjCrudTest extends TableTestCase
@@ -27,7 +25,7 @@ class MjCrudTest extends TableTestCase
 
         $carol = $this->em->getRepository(Player::class)->findOneBy(['username' => 'carol']);
         self::assertSame($this->game->getId(), $carol->getGame()->getId());
-        self::assertSame('Défaut', $carol->getToken()->getName());
+        self::assertSame('/wow/inv_misc_questionmark.jpg', $carol->getPortrait()); // no class yet
         $hasher = static::getContainer()->get('security.user_password_hasher');
         self::assertTrue($hasher->isPasswordValid($carol, 'secret')); // players log in with the game password
 
@@ -46,18 +44,17 @@ class MjCrudTest extends TableTestCase
 
     public function testMjCreatesEditsAndDeletesPnjs(): void
     {
-        static::getContainer()->get(TokenRepository::class)->getDefault();
         $token = $this->as($this->mj);
 
         $crawler = $this->client->request('GET', '/mj/pnj/create');
         $form = $crawler->filter('form[name=pnj]')->form();
-        foreach (['name' => 'Gobelin', 'PVM' => 7, 'PV' => 7, 'dmgDice' => 6, 'dmgFixed' => 1, 'speed' => 35, 'strength' => 40, 'intel' => 20, 'social' => 10, 'perception' => 55] as $field => $value) {
+        foreach (['icon' => 'race_goblin_male', 'name' => 'Gobelin', 'PVM' => 7, 'PV' => 7, 'dmgDice' => 6, 'dmgFixed' => 1, 'speed' => 35, 'strength' => 40, 'intel' => 20, 'social' => 10, 'perception' => 55] as $field => $value) {
             $form['pnj[' . $field . ']'] = $value;
         }
         $this->client->submit($form);
         self::assertResponseRedirects('/mj/pnj/list');
         $goblin = $this->em->getRepository(PNJ::class)->findOneBy(['name' => 'Gobelin']);
-        self::assertSame([7, 35, 55], [$goblin->getPVM(), $goblin->getSpeed(), $goblin->getPerception()]);
+        self::assertSame([7, 35, 55, '/wow/race_goblin_male.jpg'], [$goblin->getPVM(), $goblin->getSpeed(), $goblin->getPerception(), $goblin->getPicture()]);
         self::assertSame($this->game->getId(), $goblin->getGame()->getId());
 
         $crawler = $this->client->request('GET', '/mj/pnj/edit/' . $goblin->getId());
@@ -102,34 +99,6 @@ class MjCrudTest extends TableTestCase
         self::assertResponseStatusCodeSame(403);
         $crawler = $this->client->request('GET', '/mj/pnj/list');
         self::assertStringNotContainsString('Orc', $crawler->filter('body')->text());
-    }
-
-    public function testDeletedTokensFallBackToTheDefault(): void
-    {
-        $default = static::getContainer()->get(TokenRepository::class)->getDefault();
-        $token = $this->as($this->mj);
-
-        $crawler = $this->client->request('GET', '/mj/token/create');
-        $form = $crawler->filter('form[name=token]')->form(['token[name]' => 'Elfe']);
-        $form['token[image]']->upload($this->upload('elfe.png'));
-        $this->client->submit($form);
-        self::assertResponseRedirects('/mj/token/list');
-        $elf = $this->em->getRepository(Token::class)->findOneBy(['name' => 'Elfe']);
-        self::assertFileExists($this->uploadDir() . '/' . $elf->getImage());
-
-        $alice = $this->reload($this->alice);
-        $alice->setToken($this->em->find(Token::class, $elf->getId()));
-        $this->em->flush();
-
-        $this->client->request('POST', '/mj/token/delete/' . $elf->getId(), ['_token' => $token]);
-        self::assertResponseRedirects('/mj/token/list');
-        self::assertFileDoesNotExist($this->uploadDir() . '/' . $elf->getImage());
-        self::assertSame($default->getId(), $this->reload($this->alice)->getToken()->getId());
-
-        $this->client->request('POST', '/mj/token/delete/' . $default->getId(), ['_token' => $token]);
-        $this->client->followRedirect();
-        self::assertSelectorTextContains('.alert-danger', 'ne peut pas être supprimé');
-        self::assertNotNull($this->em->find(Token::class, $default->getId()));
     }
 
     public function testMusicFeedsThePlaylists(): void

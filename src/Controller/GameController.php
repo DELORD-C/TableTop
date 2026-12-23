@@ -8,7 +8,6 @@ use App\Entity\Player;
 use App\Form\GameType;
 use App\Repository\EncounterRepository;
 use App\Repository\PNJRepository;
-use App\Service\TokenCreator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -41,7 +40,6 @@ class GameController extends AbstractController
         Request $request,
         UserPasswordHasherInterface $playerPasswordHasher,
         EntityManagerInterface $entityManager,
-        TokenCreator $tokenCreator,
         #[Autowire('%env(GAME_CREATE_PASSWORD)%')] string $accessPassword,
     ): Response
     {
@@ -73,7 +71,6 @@ class GameController extends AbstractController
             $entityManager->persist($inventory);
             $entityManager->persist($player);
             $entityManager->persist($game);
-            $tokenCreator->createBaseTokens();
             $entityManager->flush();
 
             return $this->redirectToRoute('app_player_login');

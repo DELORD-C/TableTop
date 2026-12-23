@@ -3,8 +3,8 @@
 namespace App\Form;
 
 use App\Entity\PNJ;
-use App\Entity\Token;
-use Symfony\Bridge\Doctrine\Form\Type\EntityType;
+use App\DataClass\WowIcons;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\IntegerType;
@@ -89,11 +89,12 @@ class PNJType extends AbstractType
                 ],
                 'required' => false
             ])
-            ->add('token', EntityType::class, [
-                'class' => Token::class,
-                'choice_label' => 'name',
-                'label' => 'Token',
-                'attr' => ['placeholder' => 'Token']
+            // WoW icons by family, previewed next to the select (assets/js/wow.js)
+            ->add('icon', ChoiceType::class, [
+                'label' => 'Image',
+                'choices' => WowIcons::PNJS,
+                'attr' => ['data-icon-preview' => ''],
+                'row_attr' => ['class' => 'form-floating mb-3'],
             ])
             ;
     }
