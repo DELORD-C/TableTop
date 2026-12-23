@@ -43,7 +43,14 @@
         {% for slot, choice in open|filter((v, k) => k != 'creation') %}
             <form class="abilities card" data-action-form action="/api/player/{{ p.id }}/pick">
                 <input type="hidden" name="slot" value="{{ slot }}">
-                {% if choice.kind == 'choose' %}
+                {% if choice.kind == 'spec' %}
+                    <div class="card-header">Niveau {{ choice.level }} : choisis ta spécialisation</div>
+                    <div class="d-flex flex-wrap gap-2 p-2">
+                        {% for spec in choice.value %}
+                            <button class="btn btn-sm btn-warning" name="spec" value="{{ spec }}" data-confirm="Prendre la spécialisation {{ spec }} ? Seul le MJ pourra la changer ensuite.">{{ spec }}</button>
+                        {% endfor %}
+                    </div>
+                {% elseif choice.kind == 'choose' %}
                     <div class="card-header">Niveau {{ choice.level }} : un choix à faire</div>
                     <ul class="ability-list">
                         {% for option in choice.value %}

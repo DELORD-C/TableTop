@@ -63,6 +63,7 @@ final class Progression
     /**
      * A level choice made on the sheet (Rules::openSlots). choose: "option" index; points: "strength", "intel", "social";
      * create: "type", "title", "description", "effects", waits for the MJ unless $mj;
+     * spec: "spec", one of the class's;
      * creation: "total" rolled for real and its share in "strength", "intel", "social", waits for the MJ unless $mj. Returns what to tell the MJ.
      */
     /** @param bool $mj applied at once (MJ or auto approval); $isMj: the MJ himself, who can also change accepted creation points */
@@ -79,6 +80,13 @@ final class Progression
                 $player->setPick($slot, $option);
                 $this->apply($player, $before);
                 return 'Choix niv. ' . $open['level'] . ' : ' . $chosen['title'];
+
+            case 'spec':
+                $spec = (string) ($data['spec'] ?? '');
+                \in_array($spec, $open['value'], true) || throw new BadRequestHttpException('Unknown spec');
+                $player->setSpec($spec);
+                $this->apply($player, $before);
+                return 'Spécialisation : ' . $spec;
 
             case 'points':
                 $shared = array_map(fn (string $stat) => max(0, (int) ($data[$stat] ?? 0)), array_combine(Rules::POINTS, Rules::POINTS));

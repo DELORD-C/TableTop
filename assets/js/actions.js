@@ -2,7 +2,7 @@ import { post } from './api';
 
 // Declarative actions for server-rendered pages: every action is a POST, then live.js re-renders the [data-live] regions.
 //   <button data-action="/api/..." data-params='{"k":1}' data-confirm="...">
-//   <form data-action-form action="/api/...">   (the clicked submit button's name/value is sent too)
+//   <form data-action-form action="/api/...">   (the clicked submit button's name/value is sent too, its data-confirm asked first)
 //   <input data-action-change="/api/..." name="value" data-params='{"k":1}'>
 //   <textarea data-action-input="/api/..." name="text">: autosaved 600 ms after typing stops
 //   <button data-action="/api/.../delete" data-undo="X supprimé">: hidden at once, sent after 5 s unless cancelled
@@ -56,6 +56,7 @@ document.addEventListener('submit', (e) => {
     const form = e.target.closest('form[data-action-form]');
     if (!form) return;
     e.preventDefault();
+    if (e.submitter?.dataset.confirm && !confirm(e.submitter.dataset.confirm)) return;
     document.activeElement?.blur(); // live.js leaves regions alone while an input has focus
     run(form.getAttribute('action'), new FormData(form, e.submitter));
     form.closest('details')?.removeAttribute('open');

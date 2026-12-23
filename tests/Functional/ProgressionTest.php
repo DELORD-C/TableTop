@@ -62,10 +62,18 @@ class ProgressionTest extends TableTestCase
         $alice = $this->reload($this->alice);
         self::assertSame([28, 25, 32, 1], [$alice->getPVM(), $alice->getSpeed(), $alice->getStrength(), $alice->getSocial()]);
 
-        // level 4: the spec joins with an ability to create, which waits for the MJ
+        // level 4: the player picks the spec once, it joins with an ability to create, which waits for the MJ
         $this->post('/mj/level-up', [], $this->as($this->mj));
-        $this->client->request('POST', '/mj/player/edit/' . $id, ['player_edit' => $this->sheet(['race' => 'Orc', 'class' => 'Guerrier', 'spec' => 'Armes'], $this->reload($this->alice))]);
+        $token = $this->as($this->reload($this->alice));
+        $this->client->request('GET', '/inventory');
+        self::assertSelectorTextContains('.choices-banner', 'Spécialisation à choisir');
+        $this->post('/api/player/' . $id . '/pick', ['slot' => 'spec', 'spec' => 'Givre'], $token);
+        self::assertResponseStatusCodeSame(400); // not a warrior spec
+        $this->post('/api/player/' . $id . '/pick', ['slot' => 'spec', 'spec' => 'Armes'], $token);
+        $this->post('/api/player/' . $id . '/pick', ['slot' => 'spec', 'spec' => 'Fureur'], $token);
+        self::assertResponseStatusCodeSame(400); // once, then it's the MJ's
         $alice = $this->reload($this->alice);
+        self::assertSame('Armes', $alice->getSpec());
         self::assertSame(28 + 2 + 3, $alice->getPVM()); // spec base + its level 4
         self::assertContains('execution', $this->refs($alice));
         $token = $this->as($alice);
