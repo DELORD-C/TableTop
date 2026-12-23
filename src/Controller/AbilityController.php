@@ -88,6 +88,9 @@ class AbilityController extends AbstractController
     #[IsGranted(GameVoter::EDIT, 'ability')]
     public function delete(Ability $ability): JsonResponse
     {
+        if (null !== $ability->getRef()) {
+            throw new BadRequestHttpException('An ability given by the levels stays'); // it goes with its level choice (Progression)
+        }
         if ($this->mj() || Ability::ADD === $ability->getPending()) {
             $this->em->remove($ability);
         } elseif ($ability->propose(Ability::REMOVE)) {

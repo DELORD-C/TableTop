@@ -93,6 +93,18 @@ class AbilityTest extends TableTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testLevelAbilitiesCantBeRemoved(): void
+    {
+        $ability = (new Ability($this->alice, 'passive', 'Rage', ''))->setRef('rage');
+        $this->em->persist($ability);
+        $this->em->flush();
+        foreach ([$this->mj, $this->alice] as $user) {
+            $this->post('/api/ability/' . $ability->getId() . '/delete', [], $this->as($user));
+            self::assertResponseStatusCodeSame(400);
+        }
+        self::assertNull($this->state($ability)[2]);
+    }
+
     public function testApprovedEditBringsItsEffects(): void
     {
         $ability = new Ability($this->alice, 'active', 'Soin', '', ['PM' => 1]);
