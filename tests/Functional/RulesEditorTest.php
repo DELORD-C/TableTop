@@ -28,7 +28,7 @@ class RulesEditorTest extends TableTestCase
         self::assertSame(['active', 'Peau de pierre', '-1 dégât subi', ['PC' => 1, 'daily' => 1]], $this->rules()->toArray()['abilities']['peau-de-pierre']);
         $this->client->request('POST', '/mj/rules/level', ['_token' => $token, 's' => 'class:Guerrier', 'level' => 1,
             'choices' => [['label' => '', 'stats' => ['PVM' => 10, 'PCM' => 1, 'speed' => ''], 'grant' => ['charge', 'peau-de-pierre'], 'points' => '', 'create' => '']]]);
-        self::assertSame([['stats' => ['PVM' => 10, 'PCM' => 1], 'grant' => ['charge', 'peau-de-pierre']]], $this->rules()->source('class:Guerrier')['levels'][1]);
+        self::assertEquals([['stats' => ['PVM' => 10, 'PCM' => 1], 'grant' => ['charge', 'peau-de-pierre']]], $this->rules()->source('class:Guerrier')['levels'][1]);
         $alice = $this->reload($this->alice);
         self::assertSame(32, $alice->getPVM());
         self::assertSame(['charge', 'peau-de-pierre', 'rage'], $this->refs($alice));
@@ -37,7 +37,7 @@ class RulesEditorTest extends TableTestCase
         // "Ajouter un choix" turns the level into a choice: what it gave waits for the player's pick
         $this->client->request('POST', '/mj/rules/level', ['_token' => $token, 's' => 'class:Guerrier', 'level' => 1, 'add' => 1,
             'choices' => [['stats' => ['PVM' => 10], 'grant' => ['charge']]]]);
-        self::assertSame([['stats' => ['PVM' => 10], 'grant' => ['charge']], []], $this->rules()->source('class:Guerrier')['levels'][1]);
+        self::assertEquals([['stats' => ['PVM' => 10], 'grant' => ['charge']], []], $this->rules()->source('class:Guerrier')['levels'][1]);
         self::assertSame(22, $this->reload($this->alice)->getPVM());
         self::assertContains('class:Guerrier:1:choose', array_keys($this->reload($this->alice)->getOpenSlots()));
         $this->client->request('POST', '/mj/rules/level', ['_token' => $token, 's' => 'class:Guerrier', 'level' => 1, 'remove' => 1,

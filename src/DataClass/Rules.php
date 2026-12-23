@@ -271,7 +271,7 @@ final class Rules
     public function openSlots(Player $player): array
     {
         $open = [];
-        $specs = $this->specsByClass()[$player->getClass()] ?? [];
+        $specs = $this->specsByClass()[$player->getClass() ?? ''] ?? [];
         if ($specs && !$player->getSpec() && ($player->getGame()?->getLevel() ?? 1) >= self::SPEC_LEVEL) {
             $icons = array_map(fn (string $spec) => ($icon = WowIcons::spec($player->getClass(), $spec)) ? WowIcons::path($icon) : null, $specs);
             $open['spec'] = ['level' => self::SPEC_LEVEL, 'kind' => 'spec', 'value' => array_combine($specs, $icons)];
