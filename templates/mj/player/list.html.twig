@@ -16,12 +16,13 @@
             <tbody>
                 {% for player in players %}
                     {% if 'ROLE_MJ' not in player.roles %}
-                        <tr>
+                        <tr{% if player.dead %} class="is-dead"{% endif %}>
                             <td>{{ icons.portrait(player) }}</td>
                             <td><p>{{ player.name }}</p></td>
                             <td><p>{{ player.username }}</p></td>
                             <td>
                                 <a href="{{ path('app_mj_player_edit', {'player': player.id}) }}" class="btn btn-primary">Voir</a>
+                                <a href="{{ path('app_mj_player_dead', {'player': player.id}) }}" class="btn btn-secondary" data-post{% if not player.dead %} data-confirm="Déclarer {{ player.username }} mort ?"{% endif %}><i class="bi bi-{{ player.dead ? 'heart-pulse' : 'heartbreak' }} me-1"></i>{{ player.dead ? 'Ressusciter' : 'Déclarer mort' }}</a>
                                 <a href="{{ path('app_mj_player_delete', {'player': player.id}) }}" class="btn btn-danger" data-post data-confirm="Voulez-vous vraiment supprimer {{ player.username }} ?">Supprimer</a>
                             </td>
                         </tr>

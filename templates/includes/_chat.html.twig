@@ -41,9 +41,9 @@
         <ol class="chat-messages" aria-live="polite"></ol>
         <div class="chat-typing" hidden><span></span><i></i><i></i><i></i></div>
         <form class="chat-form" autocomplete="off">
-            <textarea name="body" rows="1" maxlength="2000" placeholder="Écrire un message…" aria-label="Message" required></textarea>
+            <textarea name="body" rows="1" maxlength="2000" placeholder="{{ app.user.dead ? 'Les morts ne parlent pas' : 'Écrire un message…' }}" aria-label="Message" required{% if app.user.dead %} disabled{% endif %}></textarea>
             <button type="button" class="btn btn-outline-warning chat-mic" hidden aria-pressed="false" aria-label="Parler à Ptitar"><i class="bi bi-mic-fill"></i></button>
-            <button type="submit" class="btn btn-warning" aria-label="Envoyer"><i class="bi bi-send-fill"></i></button>
+            <button type="submit" class="btn btn-warning" aria-label="Envoyer"{% if app.user.dead %} disabled{% endif %}><i class="bi bi-send-fill"></i></button>
         </form>
     </div>
 </div>

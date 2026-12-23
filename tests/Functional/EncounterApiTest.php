@@ -56,6 +56,27 @@ class EncounterApiTest extends TableTestCase
         self::assertStringStartsWith('Combat du ', $this->em->getRepository(Encounter::class)->findOneBy([], ['id' => \SortDirection::Descending])->getName());
     }
 
+    public function testDeadPlayersStayOutOfFightsAndChat(): void
+    {
+        $this->post($this->url('/end'), [], $this->token);
+        $this->post('/mj/player/dead/' . $this->bob->getId(), ['_token' => $this->token], $this->token);
+        self::assertTrue($this->reload($this->bob)->isDead());
+
+        $this->post('/api/encounter/start', [], $this->token);
+        $this->encounter = $this->em->getRepository(Encounter::class)->findOneBy([], ['id' => \SortDirection::Descending]);
+        $this->post($this->url('/players'), ['player' => $this->bob->getId()], $this->token);
+        self::assertSame([$this->alice->getId()], array_values(array_filter(array_map(fn (Combatant $c) => $c->getPlayer()?->getId(), $this->combatants()))));
+
+        $bobToken = $this->as($this->bob);
+        self::assertSelectorExists('body.is-dead');
+        $this->post('/api/chat/send', ['channel' => 0, 'body' => 'Je reviendrai'], $bobToken);
+        self::assertResponseStatusCodeSame(403);
+
+        $this->as($this->mj);
+        $this->post('/mj/player/dead/' . $this->bob->getId(), ['_token' => $this->token], $this->token); // resurrected
+        self::assertFalse($this->reload($this->bob)->isDead());
+    }
+
     public function testMjFillsTheFightAndPlaysTheTurns(): void
     {
         $this->post($this->url('/players'), [], $this->token);

@@ -18,7 +18,7 @@ class EncounterManager
         $encounter = new Encounter($game, $name);
         $game->setAmbiance('combat');
         foreach ($game->getPlayers() as $player) {
-            if (!\in_array('ROLE_MJ', $player->getRoles(), true)) {
+            if (!$player->isDead() && !\in_array('ROLE_MJ', $player->getRoles(), true)) {
                 $encounter->addCombatant(Combatant::forPlayer($encounter, $player));
             }
         }
@@ -29,7 +29,7 @@ class EncounterManager
 
     public function addPlayer(Encounter $encounter, Player $player): void
     {
-        if (!$encounter->hasPlayer($player)) {
+        if (!$player->isDead() && !$encounter->hasPlayer($player)) {
             $this->insert($encounter, Combatant::forPlayer($encounter, $player));
         }
     }

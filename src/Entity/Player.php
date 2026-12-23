@@ -112,6 +112,21 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $temp = null;
 
+    /** Declared dead by the MJ: out of fights and chat, everything grey */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $dead = false;
+
+    public function isDead(): bool
+    {
+        return $this->dead;
+    }
+
+    public function setDead(bool $dead): static
+    {
+        $this->dead = $dead;
+        return $this;
+    }
+
     /** @var Collection<int, Ability> */
     #[ORM\OneToMany(targetEntity: Ability::class, mappedBy: 'player')]
     #[ORM\OrderBy(['id' => \SortDirection::Ascending])]

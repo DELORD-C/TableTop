@@ -29,7 +29,7 @@
             {{ encore_entry_script_tags('app') }}
         {% endblock %}
 </head>
-    <body>
+    <body{% if app.user and app.user.dead %} class="is-dead"{% endif %}>
         {% if is_granted('IS_AUTHENTICATED_REMEMBERED') %}
             {% include 'includes/_dice.html.twig' %}
             {% include 'includes/_notify.html.twig' %}

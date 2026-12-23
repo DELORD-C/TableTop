@@ -103,6 +103,9 @@ class ChatController extends AbstractController
     public function send(Request $request, PushNotifier $notifier): JsonResponse
     {
         $me = $this->me();
+        if ($me->isDead()) {
+            throw $this->createAccessDeniedException('The dead don\'t talk');
+        }
         $channel = $request->getPayload()->getInt('channel');
         $recipient = $this->recipient($me, $channel);
         $body = mb_substr(trim($request->getPayload()->getString('body')), 0, self::MAX_LENGTH);
@@ -124,7 +127,7 @@ class ChatController extends AbstractController
 
         // ponytail: pushes inline like the rest of the app, move to Messenger if a group gets slow to send
         $preview = mb_strlen($body) > 140 ? mb_substr($body, 0, 140) . '…' : $body;
-        $targets = $recipient ? [$recipient] : $me->getGame()->getPlayers()->filter(fn (Player $p) => $p !== $me && !$this->isMj($p));
+        $targets = $recipient ? [$recipient] : $me->getGame()->getPlayers()->filter(fn (Player $p) => $p !== $me && !$p->isDead() && !$this->isMj($p));
         foreach ($targets as $target) {
             $channel = $recipient ? $me->getId() : 0;
             $notifier->notify($target, $this->name($me) . ($recipient ? '' : ' · Groupe'), $preview, '/#chat=' . $channel, 'chat-' . $channel);

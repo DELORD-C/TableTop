@@ -100,7 +100,7 @@
                     <div class="card mb-4" data-live="fight-add">
                         <div class="card-header">Ajouter</div>
                         <div class="card-body">
-                            {% set missing = players|filter(p => 'ROLE_MJ' not in p.roles and not encounter.hasPlayer(p)) %}
+                            {% set missing = players|filter(p => 'ROLE_MJ' not in p.roles and not p.dead and not encounter.hasPlayer(p)) %}
                             {% if missing|length %}
                                 <div class="d-flex flex-wrap gap-2 mb-3">
                                     {% for player in missing %}

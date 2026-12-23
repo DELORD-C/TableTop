@@ -92,6 +92,19 @@ class PlayerController extends AbstractController
         ]);
     }
 
+    /** Toggles the player's death: out of new fights and chat, greyed everywhere */
+    #[Route('/dead/{player}', methods: ['POST'])]
+    #[IsCsrfTokenValid('api')]
+    #[IsGranted(GameVoter::EDIT, 'player')]
+    #[IsGranted('ROLE_MJ')]
+    function dead (Player $player, EntityManagerInterface $em): RedirectResponse
+    {
+        $player->setDead(!$player->isDead());
+        $em->flush();
+
+        return $this->redirectToRoute('app_mj_player_list');
+    }
+
     #[Route('/delete/{player}', methods: ['POST'])]
     #[IsCsrfTokenValid('api')]
     #[IsGranted(GameVoter::EDIT, 'player')]
