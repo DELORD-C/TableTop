@@ -42,7 +42,7 @@
                         {% for c in encounter.combatants %}
                             <li class="combatant{{ c is same as(encounter.current) ? ' current' }}{{ c.defeated ? ' defeated' }}{{ c.hidden ? ' is-hidden' }}" data-id="{{ c.id }}">
                                 <span class="handle bi bi-grip-vertical" title="Glisser pour réordonner"></span>
-                                <label class="init is-edit" title="Initiative">{{ icons.resource('speed') }}<input type="number" class="initiative" name="value" value="{{ c.initiative }}" data-action-change="/api/combatant/{{ c.id }}/initiative" title="Initiative" aria-label="Initiative de {{ c.name }}"></label>
+                                <span class="init" title="Initiative">{{ icons.resource('speed') }}{{ c.initiative }}</span>
                                 {% set sheet = c.player ? path('app_mj_player_edit', {player: c.player.id}) : (c.pnj ? path('app_mj_pnj_edit', {pnj: c.pnj.id}) : null) %}
                                 {% if sheet %}<a href="{{ sheet }}" target="_blank" title="Voir et modifier la fiche">{% endif %}{{ icons.fighter(c) }}{% if sheet %}</a>{% endif %}
                                 <div class="who">
@@ -86,9 +86,8 @@
                                         </div>
                                     {% endif %}
                                     <form data-action-form action="/api/combatant/{{ c.id }}/hp" class="hp-form">
-                                        <button class="hit" name="sign" value="-1" title="Dégâts">−</button>
-                                        <input name="amount" type="number" min="0" value="1" aria-label="Montant">
-                                        <button class="heal" name="sign" value="1" title="Soin">+</button>
+                                        <button class="hit" name="delta" value="-1" title="1 PV de dégâts">−</button>
+                                        <button class="heal" name="delta" value="1" title="Soigner 1 PV">+</button>
                                     </form>
                                 </div>
                                 <div class="actions">

@@ -211,31 +211,12 @@
   font-variant-numeric: tabular-nums;
 
   .res-icon { width: 14px; height: 14px; }
-
-  &.is-edit {
-    cursor: text;
-    &:focus-within { border-color: $brass; }
-  }
-
-  input {
-    width: 3ch;
-    field-sizing: content;
-    padding: 0;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    -moz-appearance: textfield;
-
-    &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-  }
 }
 
 .portrait.is-pnj { --class: #{$hp}; }
 .portrait.sm { --size: 32px; }
 
-// MJ: damage (−) or heal (+) by the amount
+// MJ: damage (−) or heal (+), 1 PV a click
 .hp-form {
   justify-self: end;
   display: inline-flex;
@@ -256,19 +237,6 @@
 
   .hit:hover { background: rgba($hp, .25); color: $hp; }
   .heal:hover { background: rgba($success, .25); color: $success; }
-
-  input {
-    width: 4ch;
-    field-sizing: content;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: $parchment;
-    text-align: center;
-    -moz-appearance: textfield;
-
-    &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-  }
 }
 
 .health-state {
