@@ -64,6 +64,7 @@ class EffectTest extends TableTestCase
 
         $this->post("/api/player/$id/effect", ['title' => 'Faiblesse', 'stats' => ['dmgFixed' => -5]], $this->as($this->mj));
         self::assertSame('3d6-2', $damage());
+        $this->as($this->alice); // /character is the sheet of whoever is logged in
         $crawler = $this->client->request('GET', '/character');
         self::assertStringContainsString('-5 Dégâts fixes', $crawler->filter('.sheet-effects')->text());
 
