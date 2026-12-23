@@ -2,7 +2,13 @@
 
 {% block main %}
     <div class="container-fluid px-4">
-        <h1>Demandes en attente</h1>
+        <div class="d-flex align-items-center gap-3 flex-wrap mb-2">
+            <h1 class="mb-0">Demandes en attente</h1>
+            <div class="form-check form-switch ms-auto">
+                <input class="form-check-input" type="checkbox" role="switch" id="auto-approve" data-action-change="/mj/requests/auto" {{ app.user.game.autoApprove ? 'checked' }}>
+                <label class="form-check-label" for="auto-approve">Tout accepter automatiquement</label>
+            </div>
+        </div>
         <div data-live="requests" class="requests">
             {% for request in requests %}
                 <div class="request card mb-2">

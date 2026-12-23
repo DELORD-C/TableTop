@@ -64,6 +64,10 @@ class Game
     #[ORM\Column(options: ['default' => 1])]
     private int $level = 1;
 
+    /** Players' requests apply at once, as if the MJ had made them (/mj/requests switch) */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $autoApprove = false;
+
     /** Bumped by GameVersionListener on every change, polled by assets/js/live.js. */
     #[ORM\Column(options: ['default' => 0])]
     private int $version = 0;
@@ -270,6 +274,18 @@ class Game
     public function getLevel(): int
     {
         return $this->level;
+    }
+
+    public function isAutoApprove(): bool
+    {
+        return $this->autoApprove;
+    }
+
+    public function setAutoApprove(bool $autoApprove): static
+    {
+        $this->autoApprove = $autoApprove;
+
+        return $this;
     }
 
     public function levelUp(): static

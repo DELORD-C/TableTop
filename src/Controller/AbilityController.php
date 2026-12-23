@@ -88,8 +88,9 @@ class AbilityController extends AbstractController
         return $this->json(true);
     }
 
+    /** The MJ, or anyone while the MJ accepts every request (Game::autoApprove) */
     private function mj(): bool
     {
-        return $this->isGranted('ROLE_MJ');
+        return $this->isGranted('ROLE_MJ') || $this->getUser()?->getGame()?->isAutoApprove();
     }
 }

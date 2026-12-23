@@ -31,6 +31,25 @@ class RequestController extends AbstractController
         ]);
     }
 
+    /** Switch on: every pending request is accepted now, and the next ones as soon as they come */
+    #[Route('/auto', methods: ['POST'])]
+    public function auto(ChangeRequestRepository $requests, AbilityRepository $abilities, EntityManagerInterface $em): JsonResponse
+    {
+        $game = $this->getUser()->getGame();
+        $game->setAutoApprove(!$game->isAutoApprove());
+        if ($game->isAutoApprove()) {
+            foreach ($requests->findForGame($game) as $request) {
+                $request->apply();
+                $em->remove($request);
+            }
+            foreach ($abilities->findPending($game) as $ability) {
+                $ability->approve() || $em->remove($ability);
+            }
+        }
+        $em->flush();
+        return $this->json(true);
+    }
+
     /** Ability line added / edited / removed by a player (App\Controller\AbilityController) */
     #[Route('/ability/{ability}/{outcome}', requirements: ['outcome' => 'approve|reject'], methods: ['POST'])]
     #[IsGranted(GameVoter::EDIT, 'ability')]

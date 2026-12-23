@@ -51,7 +51,7 @@ final class ChangeRequests
         $current = $request->getCurrent() ?? 0;
         $value = $request->getValue();
 
-        if ($this->security->isGranted('ROLE_MJ') || ($gainsOnly && $value < $current)) {
+        if ($this->security->isGranted('ROLE_MJ') || $request->getGame()?->isAutoApprove() || ($gainsOnly && $value < $current)) {
             $request->apply();
             $pending && $this->em->remove($pending);
         } elseif ($value === $current) {
