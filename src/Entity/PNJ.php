@@ -70,6 +70,15 @@ class PNJ implements GameAwareInterface
     public function getPerception(): int { return $this->perception; }
     public function setPerception(?int $value): self { $this->perception = (int) $value; return $this; }
 
+    /*
+     * The bestiary holds level 1 values, fights scale them to the group level (Game::getLevel):
+     * +15% PV, +2% to hit per level, +1 fixed damage every 2 levels.
+     * ponytail: linear factors, tune them here when the specs give the players more per level
+     */
+    public function scaledPVM(int $level): int { return (int) round(($this->PVM ?? 0) * (1 + 0.15 * max(0, $level - 1))); }
+    public function scaledHit(int $level): int { return min(95, ($this->hit ?? 50) + 2 * max(0, $level - 1)); }
+    public function scaledDmgFixed(int $level): int { return ($this->dmg_fixed ?? 0) + intdiv(max(0, $level - 1), 2); }
+
     /** @return array<string, array{label: string, target: int}> */
     public function getTests(): array
     {

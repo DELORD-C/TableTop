@@ -88,7 +88,7 @@
                                 </div>
                                 <div class="actions">
                                     {% if c.pnj %}
-                                        <button class="btn btn-sm btn-outline-light" data-action="/api/combatant/{{ c.id }}/attack" title="Attaque ({{ c.pnj.hit }}% · {{ c.pnj.dmgDice }}d6+{{ c.pnj.dmgFixed ?? 0 }})"><i class="bi bi-crosshair"></i></button>
+                                        <button class="btn btn-sm btn-outline-light" data-action="/api/combatant/{{ c.id }}/attack" title="Attaque ({{ c.hit }}% · {{ c.pnj.dmgDice }}d6+{{ c.dmgFixed }})"><i class="bi bi-crosshair"></i></button>
                                     {% endif %}
                                     {% if not c.player %}
                                         <button class="btn btn-sm btn-outline-light" data-action="/api/combatant/{{ c.id }}/hidden" title="{{ c.hidden ? 'Montrer aux joueurs' : 'Cacher aux joueurs' }}"><i class="bi bi-eye{{ c.hidden ? '' : '-slash' }}"></i></button>
@@ -125,7 +125,7 @@
                                     <li class="pnj-card">
                                         <img class="token" alt="" src="{{ asset('uploads/' ~ (pnj.token.image ?? 'default.png')) }}" onerror="this.onerror=null;this.src='/uploads/default.png'">
                                         <h6>{{ pnj.name }}</h6>
-                                        <small class="text-secondary text-nowrap">{{ pnj.PVM }} PV</small>
+                                        <small class="text-secondary text-nowrap">{{ pnj.scaledPVM(encounter.game.level) }} PV</small>
                                         <form data-action-form action="/api/encounter/{{ encounter.id }}/pnj/{{ pnj.id }}" class="d-flex gap-1">
                                             <input name="count" type="number" min="1" max="20" value="1" class="form-control form-control-sm" aria-label="Nombre de {{ pnj.name }}">
                                             <button class="btn btn-sm btn-outline-light" title="Ajouter au combat"><i class="bi bi-plus-lg"></i></button>

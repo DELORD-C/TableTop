@@ -149,14 +149,14 @@ class EncounterManager
     {
         $pnj = $attacker->getPnj();
         $roll = random_int(1, 100);
-        $hit = $roll <= ($pnj?->getHit() ?? 50);
-        $text = sprintf('%s attaque : %d/%d, %s', $attacker->getName(), $roll, $pnj?->getHit() ?? 50, $hit ? 'touché' : 'raté');
+        $hit = $roll <= $attacker->getHit();
+        $text = sprintf('%s attaque : %d/%d, %s', $attacker->getName(), $roll, $attacker->getHit(), $hit ? 'touché' : 'raté');
 
         if ($hit) {
             $dice = max(0, (int) $pnj?->getDmgDice());
             $rolls = $dice ? array_map(fn () => random_int(1, 6), range(1, $dice)) : [];
-            $damage = array_sum($rolls) + ($pnj?->getDmgFixed() ?? 0);
-            $text .= sprintf(', %d dégâts (%s%s)', $damage, $rolls ? implode('+', $rolls) : '0', $pnj?->getDmgFixed() ? ' +' . $pnj->getDmgFixed() : '');
+            $damage = array_sum($rolls) + $attacker->getDmgFixed();
+            $text .= sprintf(', %d dégâts (%s%s)', $damage, $rolls ? implode('+', $rolls) : '0', $attacker->getDmgFixed() ? ' +' . $attacker->getDmgFixed() : '');
         }
 
         $attacker->getEncounter()->addLog($text, $attacker->isHidden() ? null : '');

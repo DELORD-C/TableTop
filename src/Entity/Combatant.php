@@ -67,7 +67,7 @@ class Combatant implements GameAwareInterface
         $combatant = new self($encounter, $name);
         $combatant->pnj = $pnj;
         $combatant->initiative = $pnj->getSpeed() ?? 0;
-        $combatant->hpMax = $pnj->getPVM() ?? 0;
+        $combatant->hpMax = $pnj->scaledPVM($encounter->getGame()?->getLevel() ?? 1);
         $combatant->hp = $combatant->hpMax;
         return $combatant;
     }
@@ -98,6 +98,11 @@ class Combatant implements GameAwareInterface
     {
         return $this->player?->getPortrait() ?? '/uploads/' . ($this->pnj?->getToken()?->getImage() ?? 'default.png');
     }
+
+    /** PNJ attack stats at the group level (PNJ::scaledHit) */
+    public function getHit(): int { return $this->pnj?->scaledHit($this->getLevel()) ?? 50; }
+    public function getDmgFixed(): int { return $this->pnj?->scaledDmgFixed($this->getLevel()) ?? 0; }
+    private function getLevel(): int { return $this->getGame()?->getLevel() ?? 1; }
 
     public function getHp(): int
     {
