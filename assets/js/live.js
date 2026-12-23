@@ -67,7 +67,7 @@ async function refreshRegions() {
         const next = fresh.querySelector(`[data-live="${region.dataset.live}"]`);
         const editing = document.activeElement?.matches('input, textarea, select') && region.contains(document.activeElement);
         if (!next || next.innerHTML === region.innerHTML) continue;
-        if (editing || region.querySelector('[data-pending], details[open], dialog[open], .sortable-chosen')) {
+        if (editing || region.querySelector('[data-pending], details[open]:not([data-fold]), dialog[open], .sortable-chosen')) {
             stale = true; // ponytail: refetches the page every tick while it stays open, fine for a few players
             continue;
         }

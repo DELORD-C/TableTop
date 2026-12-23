@@ -499,7 +499,9 @@ details > summary.card-header {
     &::after { content: '\F282'; margin-left: auto; font-family: bootstrap-icons; color: $muted; transition: transform .2s; }
   }
 
-  details[open] summary::after { transform: rotate(180deg); }
+  summary.card-header { display: flex; align-items: center; }
+  details[open] > summary::after { transform: rotate(180deg); }
+  .is-unaffordable summary { opacity: .45; filter: grayscale(1); }
   .ability-desc { padding: 0 .6rem .6rem; }
 }
 

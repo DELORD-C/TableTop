@@ -1,13 +1,14 @@
-{# The player's abilities on the fight page, read only (edited on the sheet, includes/_abilities.html.twig): tap one for its description. #}
+{# The player's abilities on the fight page, read only (edited on the sheet, includes/_abilities.html.twig): tap one for its description.
+   Each block and line folds (data-fold, assets/js/fight.js keeps it). What can't be paid right now is greyed and listed last. #}
 <div class="fight-abilities" data-live="fight-abilities">
     {% for type, label in constant('App\\Entity\\Ability::TYPES') %}
-        <div class="card abilities">
-            <div class="card-header">{{ label }}</div>
+        <details class="card abilities" data-fold="{{ type }}" open>
+            <summary class="card-header">{{ label }}</summary>
             <ul class="ability-list">
-                {% for a in app.user.abilities(type)|filter(a => a.pending != 'add') %}
-                    <li class="ability">
-                        <details>
-                            <summary class="ability-head">
+                {% for a in app.user.abilities(type)|filter(a => a.pending != 'add')|sort((a, b) => b.affordable <=> a.affordable) %}
+                    <li class="ability{{ a.affordable ? '' : ' is-unaffordable' }}">
+                        <details data-fold="ability-{{ a.id }}">
+                            <summary class="ability-head"{% if not a.affordable %} title="Pas assez pour payer le coût"{% endif %}>
                                 {% if a.icon %}<img class="ability-icon" src="/wow/{{ a.icon }}.jpg" alt="">{% endif %}
                                 <span class="ability-name">{{ a.title }}</span>
                                 {% include 'includes/_ability-effects.html.twig' with {fx: a.effects} only %}
@@ -19,6 +20,6 @@
                     <li class="text-secondary small">Aucune.</li>
                 {% endfor %}
             </ul>
-        </div>
+        </details>
     {% endfor %}
 </div>

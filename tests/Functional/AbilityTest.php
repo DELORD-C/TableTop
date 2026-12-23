@@ -135,6 +135,19 @@ class AbilityTest extends TableTestCase
         self::assertSame(['active', 'Éclair', ''], $this->em->find(\App\Entity\Game::class, $this->alice->getGame()->getId())->getRules()->toArray()['abilities']['eclair']);
     }
 
+    public function testWhatCantBePaidIsGreyedAndListedLast(): void
+    {
+        $this->alice->setPM(1);
+        $this->em->persist(new Ability($this->alice, 'active', 'Cher', '', ['PM' => 2]));
+        $this->em->persist(new Ability($this->alice, 'active', 'Juste', '', ['PM' => 1]));
+        $this->em->flush();
+
+        $this->as($this->alice);
+        $crawler = $this->client->request('GET', '/');
+        self::assertSame(['Juste', 'Cher'], $crawler->filter('.fight-abilities .ability-name')->each(fn ($name) => $name->text()));
+        self::assertSame('Cher', $crawler->filter('.fight-abilities .is-unaffordable .ability-name')->text());
+    }
+
     private function state(Ability $ability): array
     {
         $this->em->clear();

@@ -56,12 +56,36 @@ function beep() {
     }
 }
 
+// Blocks marked [data-fold] keep what the player folded or unfolded, across live refreshes and visits.
+// live.js re-renders them even while open.
+function folds() {
+    try { return JSON.parse(localStorage.getItem('folds')) ?? {}; } catch (e) { return {}; }
+}
+
+function restoreFolds() {
+    const saved = folds();
+    for (const block of document.querySelectorAll('details[data-fold]')) {
+        block.open = saved[block.dataset.fold] ?? block.open;
+    }
+}
+
+// On click rather than "toggle", which also fires for the server's own open attribute.
+document.addEventListener('click', (e) => {
+    const block = e.target.closest('summary')?.parentElement;
+    if (!block?.dataset.fold) return;
+    try {
+        localStorage.setItem('folds', JSON.stringify({ ...folds(), [block.dataset.fold]: !block.open }));
+    } catch (err) { /* private mode: not remembered */ }
+});
+
 document.addEventListener('turbo:load', () => {
+    restoreFolds();
     initSortable();
     checkTurn(false);
 });
 
 document.addEventListener('live:replaced', (e) => {
+    if (e.target.dataset.live === 'fight-abilities') restoreFolds();
     if (e.target.dataset.live === 'fight-order') initSortable();
     if (e.target.dataset.live === 'fight-turn') checkTurn(true);
 });

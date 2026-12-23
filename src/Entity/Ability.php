@@ -127,6 +127,17 @@ class Ability implements GameAwareInterface
     public function getShownTitle(): string { return self::EDIT === $this->pending ? $this->pendingTitle : $this->title; }
     public function getShownDescription(): string { return self::EDIT === $this->pending ? $this->pendingDescription : $this->description; }
     public function getEffects(): array { return 'passive' === $this->type ? [] : $this->effects; }
+    /** Whether its cost (PV / PM / PC) fits in what the character has right now */
+    public function isAffordable(): bool
+    {
+        foreach (['PV', 'PM', 'PC'] as $stat) {
+            if (($this->getEffects()[$stat] ?? 0) > ($this->player->{'get' . $stat}() ?? 0)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public function getIcon(): ?string { return $this->icon; }
     public function getShownIcon(): ?string { return self::EDIT === $this->pending ? $this->pendingIcon : $this->icon; }
     public function setIcon(?string $icon): self { $this->icon = WowIcons::ability($icon); return $this; }
