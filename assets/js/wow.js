@@ -15,6 +15,8 @@ function sync(form) {
 }
 
 document.addEventListener('change', (e) => e.target.matches('[data-wow]') && sync(e.target.form), true);
+// A select keeps the focus once picked and live.js leaves a region alone while it has it: let go, so the sheet's head refreshes (icons, portrait).
+document.addEventListener('change', (e) => e.target.matches('.sheet-head select') && e.target.blur());
 document.addEventListener('turbo:load', () => document.querySelectorAll('form:has([data-wow])').forEach(sync));
 document.addEventListener('live:replaced', () => document.querySelectorAll('form:has([data-wow])').forEach(sync));
 

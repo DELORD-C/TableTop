@@ -47,21 +47,28 @@
             <div class="wow-chips">
                 {% if p.raceIcon %}
                     <label class="wow-chip job-input" title="Race · choisis la variation de l'icône">
-                        <img class="icon-preview" src="{{ p.raceIcon }}" alt="">{{ p.race }}
+                        <img class="icon-preview" src="{{ p.raceIcon }}" alt="">{% if mj %}{{ form_widget(form.race, {attr: {'aria-label': 'Race'}}) }}{% else %}{{ p.race }}{% endif %}
                         {{ form_widget(form.raceVariant, {attr: {'aria-label': 'Variation de la race'}}) }}
                     </label>
                 {% else %}
                     {% do form.raceVariant.setRendered %}
                 {% endif %}
                 {% for chip in [
-                    {icon: null, name: p.raceIcon ? null : p.race, what: 'Race'},
-                    {icon: p.classIcon, name: p.class, what: 'Classe'},
-                    {icon: p.specIcon, name: p.spec, what: 'Spécialisation'}
+                    {icon: null, name: p.raceIcon ? null : p.race, what: 'Race', field: p.raceIcon ? null : form.race},
+                    {icon: p.classIcon, name: p.class, what: 'Classe', field: form.class},
+                    {icon: p.specIcon, name: p.spec, what: 'Spécialisation', field: form.spec}
                 ] %}
-                    {% if chip.name %}
+                    {# the MJ picks race, class and spec right in the chips; the player only sees them (the spec is picked once in the level choices) #}
+                    {% if mj and chip.field and not chip.field.vars.disabled %}
+                        <label class="wow-chip job-input" title="{{ chip.what }}">
+                            {% if chip.icon %}<img src="{{ chip.icon }}" alt="">{% endif %}
+                            {{ form_widget(chip.field, {placeholder: '+ ' ~ chip.what, attr: {'aria-label': chip.what}}) }}
+                        </label>
+                    {% elseif chip.name %}
                         <span class="wow-chip" title="{{ chip.what }}">{% if chip.icon %}<img src="{{ chip.icon }}" alt="">{% endif %}{{ chip.name }}</span>
                     {% endif %}
                 {% endfor %}
+                {% do form.race.setRendered %}{% do form.class.setRendered %}{% do form.spec.setRendered %}
                 {% if not p.spec and p.class and p.game.level < constant('App\\DataClass\\Rules::SPEC_LEVEL') %}
                     <span class="wow-chip is-locked">Spé au niveau {{ constant('App\\DataClass\\Rules::SPEC_LEVEL') }}</span>
                 {% endif %}
@@ -72,13 +79,6 @@
                     {% if jobPending %}<i class="bi bi-hourglass-split"></i>{% endif %}
                 </label>
             </div>
-            {% if mj %}
-                <div class="wow-selects">
-                    {% for f in [form.race, form.class, form.spec] %}{{ form_row(f) }}{% endfor %}
-                </div>
-            {% else %}
-                {% do form.race.setRendered %}{% do form.class.setRendered %}{% do form.spec.setRendered %}
-            {% endif %}
         </div>
     </div>
 </section>

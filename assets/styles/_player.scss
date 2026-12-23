@@ -136,12 +136,6 @@
     }
     option { background: $ink-deep; color: $parchment; }
   }
-
-  .wow-selects {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: .5rem;
-  }
 }
 
 .sheet-resources {
