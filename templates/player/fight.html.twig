@@ -14,7 +14,7 @@
                 {% if me %}
                     <div class="turn-banner">
                         <strong>C'est ton tour !</strong>
-                        {% if encounter.current.slow %}<span class="condition-slow">{{ encounter.current.slow >= 100 ? 'Tu ne peux pas te déplacer' : 'Déplacement réduit de ' ~ encounter.current.slow ~ ' %' }}</span>{% endif %}
+                        {% if encounter.current.slowed %}<span class="condition-slow">Déplacement réduit</span>{% endif %}
                         <button class="btn btn-warning btn-lg" data-action="/api/encounter/{{ encounter.id }}/end-turn" data-params="{{ {expected: encounter.current.id}|json_encode }}">
                             <i class="bi bi-check2-circle me-1"></i>Fin de tour
                         </button>
@@ -53,7 +53,6 @@
                                         {% for condition in c.conditions %}
                                             {{ icons.condition(condition) }}
                                         {% endfor %}
-                                        {% if c.slow %}<span class="condition-slow" title="Déplacement">{{ c.slow >= 100 ? 'Immobile' : 'Déplacement -' ~ c.slow ~ ' %' }}</span>{% endif %}
                                         {% if not encounter.endedAt %}{{ icons.addCondition(c, states) }}{% endif %}
                                     </div>
                                 </div>

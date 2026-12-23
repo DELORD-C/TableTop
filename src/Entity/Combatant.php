@@ -99,10 +99,10 @@ class Combatant implements GameAwareInterface
         return array_map(fn (array $c) => $c + ['lines' => Conditions::describe($c)], $this->conditions);
     }
 
-    /** Movement cut in % by its states, the strongest counts */
-    public function getSlow(): int
+    /** One of its states reduces its movement */
+    public function isSlowed(): bool
     {
-        return max([0, ...array_map(fn (array $c) => $c['slow'] ?? 0, $this->conditions)]);
+        return (bool) array_filter(array_column($this->conditions, 'slow'));
     }
 
     /** PNJ tests (PNJ::getTests) with what its states add or take away */

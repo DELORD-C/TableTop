@@ -157,12 +157,12 @@ class EncounterApiTest extends TableTestCase
     public function testMjSetsUpStatesThatEndWithTheFight(): void
     {
         $this->client->request('POST', '/mj/rules/condition', ['_token' => $this->token, 'key' => '', 'name' => 'Maudit', 'icon' => 'magic',
-            'color' => '#AA00FF', 'rounds' => 4, 'stats' => ['strength' => -5, 'intel' => ''], 'turn' => ['PV' => -1], 'slow' => 30]);
+            'color' => '#AA00FF', 'rounds' => 4, 'stats' => ['strength' => -5, 'intel' => ''], 'turn' => ['PV' => -1], 'slow' => 1]);
         self::assertResponseRedirects('/mj/rules/conditions');
         $states = $this->reload($this->game)->getConditions();
         $key = array_key_last($states);
         self::assertArrayNotHasKey('rounds', $states[$key]); // the length is given when the state is put on someone
-        self::assertSame(['Maudit', 'magic', '#aa00ff', ['strength' => -5], ['PV' => -1], 30], [$states[$key]['name'], $states[$key]['icon'], $states[$key]['color'], $states[$key]['stats'], $states[$key]['turn'], $states[$key]['slow']]);
+        self::assertSame(['Maudit', 'magic', '#aa00ff', ['strength' => -5], ['PV' => -1], true], [$states[$key]['name'], $states[$key]['icon'], $states[$key]['color'], $states[$key]['stats'], $states[$key]['turn'], $states[$key]['slow']]);
         $this->client->request('GET', '/mj/rules/conditions');
         self::assertResponseIsSuccessful();
 

@@ -6,7 +6,7 @@ namespace App\DataClass;
  * Fight states (Game::getConditions, edited by the MJ on /mj/rules/conditions), put on a combatant for a number of turns given then (Combatant::addCondition).
  * A state: name, icon (Bootstrap Icons name of ICONS), color (#rrggbb), description,
  * stats (Rules::STATS => gain while it lasts), turn (PV / PM / PC => gain at the start of each turn of its target),
- * skip (the target passes its turns), slow (movement cut in %, 100: can't move).
+ * skip (the target passes its turns), slow (its movement is reduced).
  */
 final class Conditions
 {
@@ -25,9 +25,9 @@ final class Conditions
         'burn' => ['name' => 'Brûlé', 'icon' => 'fire', 'color' => '#ff5722', 'turn' => ['PV' => -3]],
         'bleed' => ['name' => 'Saignement', 'icon' => 'droplet-half', 'color' => '#c62828', 'turn' => ['PV' => -1]],
         'frozen' => ['name' => 'Gelé', 'icon' => 'snow', 'color' => '#4fc3f7', 'skip' => true],
-        'slowed' => ['name' => 'Ralenti', 'icon' => 'hourglass-split', 'color' => '#90a4ae', 'slow' => 50, 'stats' => ['speed' => -10]],
-        'rooted' => ['name' => 'Entravé', 'icon' => 'link-45deg', 'color' => '#8d6e63', 'slow' => 100],
-        'paralyzed' => ['name' => 'Paralysé', 'icon' => 'lightning-charge-fill', 'color' => '#fdd835', 'skip' => true, 'slow' => 100],
+        'slowed' => ['name' => 'Ralenti', 'icon' => 'hourglass-split', 'color' => '#90a4ae', 'slow' => true, 'stats' => ['speed' => -10]],
+        'rooted' => ['name' => 'Entravé', 'icon' => 'link-45deg', 'color' => '#8d6e63', 'slow' => true],
+        'paralyzed' => ['name' => 'Paralysé', 'icon' => 'lightning-charge-fill', 'color' => '#fdd835', 'skip' => true],
         'stunned' => ['name' => 'Étourdi', 'icon' => 'stars', 'color' => '#ffb300', 'skip' => true],
         'blinded' => ['name' => 'Aveuglé', 'icon' => 'eye-slash-fill', 'color' => '#607d8b', 'stats' => ['perception' => -20]],
         'weakened' => ['name' => 'Affaibli', 'icon' => 'arrow-down-circle-fill', 'color' => '#9c27b0', 'stats' => ['strength' => -10]],
@@ -52,7 +52,7 @@ final class Conditions
             'stats' => $numbers($data['stats'] ?? [], Rules::STATS, 999),
             'turn' => $numbers($data['turn'] ?? [], self::TURN, 999),
             'skip' => (bool) ($data['skip'] ?? false),
-            'slow' => max(0, min(100, (int) ($data['slow'] ?? 0))),
+            'slow' => (bool) ($data['slow'] ?? false),
         ];
     }
 
@@ -68,7 +68,7 @@ final class Conditions
             $lines[] = (Rules::STATS[$stat] ?? $stat) . ' ' . $signed($gain);
         }
         ($state['skip'] ?? false) && $lines[] = 'Passe son tour';
-        ($slow = $state['slow'] ?? 0) && $lines[] = $slow >= 100 ? 'Ne peut pas se déplacer' : "Déplacement -$slow %";
+        ($state['slow'] ?? false) && $lines[] = 'Déplacement réduit';
         return $lines;
     }
 }

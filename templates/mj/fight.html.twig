@@ -56,7 +56,6 @@
                                         {% for condition in c.conditions %}
                                             {{ icons.condition(condition, '/api/combatant/' ~ c.id ~ '/condition/' ~ loop.index0 ~ '/remove') }}
                                         {% endfor %}
-                                        {% if c.slow %}<span class="condition-slow" title="Déplacement">{{ c.slow >= 100 ? 'Immobile' : 'Déplacement -' ~ c.slow ~ ' %' }}</span>{% endif %}
                                         {{ icons.addCondition(c, states) }}
                                     </div>
                                     {% if c.pnj %}
