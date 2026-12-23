@@ -152,6 +152,13 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
         return $this->picks;
     }
 
+    /** Choices the player has to make on their sheet (creation points waiting for the MJ don't count) */
+    #[Ignore]
+    public function getWaitingChoices(): int
+    {
+        return \count(array_filter($this->getOpenSlots(), fn (array $slot) => 'creation' !== $slot['kind'] || !$slot['pending']));
+    }
+
     /** @return array|null creation points waiting for the MJ */
     #[Ignore]
     public function getPendingCreation(): ?array

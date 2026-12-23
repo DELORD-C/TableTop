@@ -109,7 +109,7 @@ class TableController extends AbstractController
         $em->flush();
         foreach ($game->getPlayers() as $player) {
             if (!\in_array('ROLE_MJ', $player->getRoles(), true)) {
-                $push->notify($player, 'Niveau ' . $game->getLevel() . ' !', 'Le groupe gagne un niveau.', '/character', 'tabletop-level');
+                $push->notify($player, 'Niveau ' . $game->getLevel() . ' !', 'Le groupe gagne un niveau.' . ($player->getWaitingChoices() ? ' Choix en attente sur ta fiche.' : ''), '/character', 'tabletop-level');
             }
         }
 

@@ -89,6 +89,9 @@ class ProgressionTest extends TableTestCase
     {
         $id = $this->alice->getId();
         $token = $this->as($this->alice);
+        $this->client->request('GET', '/inventory');
+        self::assertSelectorTextContains('.choices-banner', '1 choix à faire');
+        self::assertSelectorTextContains('[data-live=choices-badge]', '1');
         $this->client->request('GET', '/character');
         self::assertSelectorExists('form input[name=slot][value=creation]');
         foreach ([['total' => 80, 'strength' => 50, 'intel' => 30], ['total' => 60, 'strength' => 55, 'intel' => 5], ['total' => 60, 'strength' => 30]] as $wrong) {
@@ -99,6 +102,8 @@ class ProgressionTest extends TableTestCase
         // a request: nothing on the sheet until the MJ accepts
         $this->post('/api/player/' . $id . '/pick', ['slot' => 'creation', 'total' => 60, 'strength' => 40, 'intel' => 15, 'social' => 5], $token);
         self::assertSame(0, $this->reload($this->alice)->getStrength());
+        $this->client->request('GET', '/inventory');
+        self::assertSelectorNotExists('.choices-banner'); // the MJ's turn now
         $mjToken = $this->as($this->mj);
         self::assertSelectorTextContains('[data-live=requests-badge]', '1');
         $this->client->request('GET', '/mj/requests');

@@ -3,7 +3,7 @@
   Vars: p (Player), mj (bool). A player sees their proposal while it waits for the MJ; the MJ sees the current text.
 #}
 {% set waiting = {add: 'Ajout', edit: 'Modification', remove: 'Retrait'} %}
-<section class="sheet-abilities">
+<section class="sheet-abilities" id="level-slots">
     {# Level choices of the rules (data/rules/, App\DataClass\Rules::openSlots), always rendered so live refresh finds it #}
     <div class="level-slots" data-live="level-slots-{{ p.id }}">
         {# Creation points (Rules::CREATION_*): open for a new character, then the MJ can still change them (characters made before have none) #}

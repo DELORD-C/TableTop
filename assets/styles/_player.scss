@@ -387,3 +387,31 @@
 
 // open level choices sit in the abilities grid like the other cards, an empty list takes no cell
 .sheet-abilities .level-slots { display: contents; }
+
+// "Choix en attente" on every player page (templates/player.html.twig)
+.choices-banner {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  flex-wrap: wrap;
+  margin: 1rem 1rem 0;
+  padding: .7rem 1rem;
+  border: 1px solid $brass;
+  border-radius: $border-radius;
+  background: linear-gradient(90deg, rgba($brass, .18), rgba($brass, .04));
+  color: $parchment;
+  text-decoration: none;
+  animation: choices-glow 2.4s ease-in-out infinite;
+
+  > .bi-stars { color: $brass; font-size: 1.2rem; }
+  strong { color: $brass; }
+  &:hover { color: $parchment; background: rgba($brass, .25); }
+}
+
+@keyframes choices-glow {
+  50% { box-shadow: 0 0 .9rem rgba($brass, .35); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choices-banner { animation: none; }
+}

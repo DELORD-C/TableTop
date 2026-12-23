@@ -18,6 +18,7 @@
                         <a class="nav-link{% if app.current_route == 'app_player_character' %} active{% endif %}" href="{{ path('app_player_character') }}">
                             <div class="sb-nav-link-icon"><i class="bi bi-person-fill"></i></div>
                             Personnage
+                            <span class="badge rounded-pill text-bg-warning ms-2" data-live="choices-badge" title="Choix en attente">{{ app.user.waitingChoices ?: '' }}</span>
                         </a>
                         <a class="nav-link{% if app.current_route == 'app_game_inventory' %} active{% endif %}" href="{{ path('app_game_inventory') }}">
                             <div class="sb-nav-link-icon"><i class="bi bi-handbag-fill"></i></div>
@@ -53,6 +54,18 @@
                     {% endfor %}
                 {% endfor %}
                 {% include 'includes/_loot.html.twig' %}
+                {# Level / creation choices left on the sheet (Player::getWaitingChoices) #}
+                <div data-live="choices-banner">
+                    {% set waiting = app.user.waitingChoices %}
+                    {% if waiting %}
+                        <a class="choices-banner" href="{{ path('app_player_character') }}#level-slots">
+                            <i class="bi bi-stars"></i>
+                            <strong>Choix en attente</strong>
+                            <span>{{ waiting > 1 ? waiting ~ ' choix à faire' : '1 choix à faire' }} sur ta fiche</span>
+                            <i class="bi bi-chevron-right ms-auto"></i>
+                        </a>
+                    {% endif %}
+                </div>
                 {% block main %}{% endblock %}
             </main>
         </div>
@@ -70,6 +83,7 @@
         ] %}
             <a href="{{ path(tab.route) }}" class="{{ route == tab.route ? 'active' }}" {% if route == tab.route %}aria-current="page"{% endif %}>
                 <i class="bi bi-{{ tab.icon }}"></i><span>{{ tab.label }}</span>
+                {% if tab.route == 'app_player_character' %}<span class="chat-badge" data-live="choices-tab-badge" {{ app.user.waitingChoices ? '' : 'hidden' }}>{{ app.user.waitingChoices }}</span>{% endif %}
             </a>
         {% endfor %}
         <button type="button" data-bs-toggle="offcanvas" data-bs-target="#chat" aria-controls="chat"><i class="bi bi-chat-dots-fill"></i><span>Chat</span><span class="chat-badge" data-chat-total hidden></span></button>
