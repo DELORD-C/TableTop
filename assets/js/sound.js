@@ -39,7 +39,7 @@ function renderSpecials() {
     }));
 }
 
-// Bound once: #music-player and #sound-effects are kept between pages (data-turbo-permanent)
+// Bound once: #music-player is kept between pages (data-turbo-permanent)
 const once = (el) => el && !el.dataset.bound && (el.dataset.bound = '1');
 
 // The fight switches the game's ambiance (combat on start, chill on end): follow it without a page load

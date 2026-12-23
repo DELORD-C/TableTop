@@ -63,6 +63,28 @@ class SoundController extends AbstractController
         ]);
     }
 
+    /** New file for a default sound (Sound::DEFAULTS): the app keeps playing it under its code */
+    #[Route('/replace/{sound}', methods: ['POST'])]
+    #[IsCsrfTokenValid('api')]
+    #[IsGranted(GameVoter::EDIT, 'sound')]
+    function replace (Sound $sound, Request $request, EntityManagerInterface $em, FileUploader $uploader, SoundRepository $rep): RedirectResponse
+    {
+        $file = $request->files->get('file');
+        if (!$file || !str_starts_with((string) $file->getMimeType(), 'audio/')) {
+            $this->addFlash('danger', 'Fichier audio attendu.');
+            return $this->redirectToRoute('app_mj_sound_list');
+        }
+        $old = $sound->getFile();
+        $sound->setFile($uploader->upload($file, null, 'sound'));
+        $em->flush();
+        // the file of a default sound may be shared by other games (migration Version20261223120000)
+        if (!$rep->count(['file' => $old])) {
+            $uploader->remove($old, 'sound');
+        }
+
+        return $this->redirectToRoute('app_mj_sound_list');
+    }
+
     #[Route('/delete/{sound}', methods: ['POST'])]
     #[IsCsrfTokenValid('api')]
     #[IsGranted(GameVoter::EDIT, 'sound')]
