@@ -62,11 +62,14 @@ final class Progression
 
     /**
      * A level choice made on the sheet (Rules::openSlots). choose: "option" index; points: "strength", "intel", "social";
-     * create: "type", "title", "description", "effects", waits for the MJ unless $mj. Returns what to tell the MJ.
+     * create: "type", "title", "description", "effects", waits for the MJ unless $mj;
+     * creation: "total" rolled for real and its share in "strength", "intel", "social", waits for the MJ unless $mj. Returns what to tell the MJ.
      */
-    public function pick(Player $player, string $slot, array $data, bool $mj): string
+    /** @param bool $mj applied at once (MJ or auto approval); $isMj: the MJ himself, who can also change accepted creation points */
+    public function pick(Player $player, string $slot, array $data, bool $mj, bool $isMj = false): string
     {
-        $open = Rules::of($player->getGame())->openSlots($player)[$slot] ?? throw new BadRequestHttpException('Not an open choice');
+        $open = Rules::of($player->getGame())->openSlots($player)[$slot]
+            ?? ($isMj && 'creation' === $slot && ($player->getPicks()['creation'] ?? false) ? ['kind' => 'creation', 'level' => 1] : throw new BadRequestHttpException('Not an open choice'));
         $before = $this->snapshot($player);
 
         switch ($open['kind']) {
@@ -86,6 +89,16 @@ final class Progression
                 $this->apply($player, $before);
                 return 'Points niv. ' . $open['level'] . ' : ' . implode(', ', Rules::get()->describe(['stats' => array_filter($shared)])['lines']);
 
+            case 'creation':
+                $total = (int) ($data['total'] ?? 0);
+                $shared = array_map(fn (string $stat) => max(0, (int) ($data[$stat] ?? 0)), array_combine(Rules::POINTS, Rules::POINTS));
+                if ($total < Rules::CREATION_MIN || $total > Rules::CREATION_MAX || array_sum($shared) !== $total || max($shared) > Rules::CREATION_CAP) {
+                    throw new BadRequestHttpException(sprintf('Share the %d to %d points rolled, at most %d by stat', Rules::CREATION_MIN, Rules::CREATION_MAX, Rules::CREATION_CAP));
+                }
+                $player->setPick('creation', $shared + ['total' => $total, 'ok' => $mj]);
+                $this->apply($player, $before);
+                return sprintf('Création : %d points, Force %d, Intelligence %d, Social %d', $total, ...array_values($shared));
+
             default: // create
                 $title = trim((string) ($data['title'] ?? ''));
                 if ('' === $title || !isset(Ability::TYPES[$data['type'] ?? ''])) {
@@ -97,6 +110,14 @@ final class Progression
                 $this->em->persist($ability);
                 return 'Capacité créée niv. ' . $open['level'] . ' « ' . $ability->getTitle() . ' »';
         }
+    }
+
+    /** The MJ accepts (stats given) or refuses (to share again) the creation points */
+    public function resolveCreation(Player $player, bool $accept): void
+    {
+        $before = $this->snapshot($player);
+        $player->setPick('creation', $accept ? ['ok' => true] + $player->getPendingCreation() : null);
+        $this->apply($player, $before);
     }
 
     /** The catalog changed: abilities of the characters that come from it take its new text (not while a change waits) */

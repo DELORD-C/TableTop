@@ -52,7 +52,7 @@ class AbilityController extends AbstractController
     public function pick(Player $player, Request $request, Progression $progression): JsonResponse
     {
         $data = $request->getPayload()->all();
-        $text = $progression->pick($player, (string) ($data['slot'] ?? ''), $data, $this->mj());
+        $text = $progression->pick($player, (string) ($data['slot'] ?? ''), $data, $this->mj(), $this->isGranted('ROLE_MJ'));
         $this->isGranted('ROLE_MJ') || $this->changes->notify($player->getGame(), $text);
         $this->em->flush();
         return $this->json(true);

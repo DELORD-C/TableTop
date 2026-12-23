@@ -27,7 +27,7 @@ class ProgressionTest extends TableTestCase
         $alice = $this->reload($this->alice);
         self::assertSame([28, 28, 2], [$alice->getPVM(), $alice->getPV(), $alice->getPCM()]);
         self::assertSame(['charge'], $this->refs($alice));
-        self::assertSame(['race:Orc:1:choose'], array_keys($alice->getOpenSlots()));
+        self::assertSame(['creation', 'race:Orc:1:choose'], array_keys($alice->getOpenSlots()));
 
         // the player picks the second choice of the race: applied at once, only once
         $token = $this->as($alice);
@@ -46,7 +46,7 @@ class ProgressionTest extends TableTestCase
         $this->post('/mj/level-up', [], $mjToken);
         $token = $this->as($this->reload($this->alice));
         $crawler = $this->client->request('GET', '/character');
-        self::assertCount(2, $crawler->filter('.level-slots form'));
+        self::assertCount(3, $crawler->filter('.level-slots form')); // with the creation points
         self::assertSelectorTextContains('.level-slots', 'Brute');
         self::assertSelectorExists('.level-slots input[name=social]');
         $this->post('/api/player/' . $id . '/pick', ['slot' => 'class:Guerrier:2:choose', 'option' => 1], $token);
@@ -65,7 +65,7 @@ class ProgressionTest extends TableTestCase
         $token = $this->as($alice);
         $this->post('/api/player/' . $id . '/pick', ['slot' => 'spec:Guerrier/Armes:4:create', 'type' => 'active', 'title' => 'Tourbillon'], $token);
         self::assertSame(Ability::ADD, $this->em->getRepository(Ability::class)->findOneBy(['title' => 'Tourbillon'])->getPending());
-        self::assertSame([], $this->reload($this->alice)->getOpenSlots());
+        self::assertSame(['creation'], array_keys($this->reload($this->alice)->getOpenSlots()));
 
         // leaving the class undoes what it gave and what was picked in it; the race stays
         $this->as($this->mj);
@@ -73,7 +73,47 @@ class ProgressionTest extends TableTestCase
         $alice = $this->reload($this->alice);
         self::assertSame([14, 0, 30, 0, 5], [$alice->getPVM(), $alice->getSpeed(), $alice->getStrength(), $alice->getSocial(), $alice->getPerception()]);
         self::assertSame([], $this->refs($alice));
-        self::assertSame(['race:Orc:1:choose'], array_keys($alice->getPicks()));
+        self::assertSame(['creation', 'race:Orc:1:choose'], array_keys($alice->getPicks()));
+    }
+
+    public function testCreationPointsWaitForTheMjWhoCanChangeThem(): void
+    {
+        $id = $this->alice->getId();
+        $token = $this->as($this->alice);
+        $this->client->request('GET', '/character');
+        self::assertSelectorExists('form input[name=slot][value=creation]');
+        foreach ([['total' => 80, 'strength' => 50, 'intel' => 30], ['total' => 60, 'strength' => 55, 'intel' => 5], ['total' => 60, 'strength' => 30]] as $wrong) {
+            $this->post('/api/player/' . $id . '/pick', ['slot' => 'creation'] + $wrong, $token);
+            self::assertResponseStatusCodeSame(400); // out of 30-70, over 50 in a stat, not the total
+        }
+
+        // a request: nothing on the sheet until the MJ accepts
+        $this->post('/api/player/' . $id . '/pick', ['slot' => 'creation', 'total' => 60, 'strength' => 40, 'intel' => 15, 'social' => 5], $token);
+        self::assertSame(0, $this->reload($this->alice)->getStrength());
+        $mjToken = $this->as($this->mj);
+        self::assertSelectorTextContains('[data-live=requests-badge]', '1');
+        $this->client->request('GET', '/mj/requests');
+        self::assertSelectorTextContains('.requests', 'points de création');
+        $this->post('/mj/requests/creation/' . $id . '/approve', [], $mjToken);
+        $alice = $this->reload($this->alice);
+        self::assertSame([40, 15, 5], [$alice->getStrength(), $alice->getIntel(), $alice->getSocial()]);
+
+        // the player is done, the MJ can still change the share
+        $token = $this->as($alice);
+        $this->post('/api/player/' . $id . '/pick', ['slot' => 'creation', 'total' => 60, 'strength' => 20, 'intel' => 20, 'social' => 20], $token);
+        self::assertResponseStatusCodeSame(400);
+        $mjToken = $this->as($this->mj);
+        $this->post('/api/player/' . $id . '/pick', ['slot' => 'creation', 'total' => 65, 'strength' => 30, 'intel' => 30, 'social' => 5], $mjToken);
+        $alice = $this->reload($this->alice);
+        self::assertSame([30, 30, 5], [$alice->getStrength(), $alice->getIntel(), $alice->getSocial()]);
+
+        // refused: shared again
+        $bobToken = $this->as($this->bob);
+        $this->post('/api/player/' . $this->bob->getId() . '/pick', ['slot' => 'creation', 'total' => 30, 'strength' => 30], $bobToken);
+        $this->post('/mj/requests/creation/' . $this->bob->getId() . '/reject', [], $this->as($this->mj));
+        $bob = $this->reload($this->bob);
+        self::assertSame(0, $bob->getStrength());
+        self::assertSame(['creation'], array_keys($bob->getOpenSlots()));
     }
 
     /** The sheet form as the autosave sends it */

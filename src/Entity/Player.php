@@ -152,6 +152,14 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
         return $this->picks;
     }
 
+    /** @return array|null creation points waiting for the MJ */
+    #[Ignore]
+    public function getPendingCreation(): ?array
+    {
+        $creation = $this->picks['creation'] ?? null;
+        return $creation && !$creation['ok'] ? $creation : null;
+    }
+
     public function setPick(string $slot, mixed $value): void
     {
         $this->picks[$slot] = $value;
@@ -198,6 +206,7 @@ class Player implements UserInterface, PasswordAuthenticatedUserInterface, GameA
 
     public function __construct() {
         $this->abilities = new ArrayCollection();
+        $this->picks = ['creation' => null]; // creation points to share (App\DataClass\Rules::gives)
         PlayerClass::setDefaultStats($this);
     }
 

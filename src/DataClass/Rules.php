@@ -28,6 +28,10 @@ final class Rules
     /** A maximum raised raises the current value as much */
     public const CURRENT = ['PVM' => 'PV', 'PMM' => 'PM', 'PCM' => 'PC'];
     public const POINTS = ['strength', 'intel', 'social'];
+    /** Creation of a new character (Player::$picks['creation']): the total rolled for real, shared between POINTS, each at most CREATION_CAP */
+    public const CREATION_MIN = 30;
+    public const CREATION_MAX = 70;
+    public const CREATION_CAP = 50;
     /** Characters play their class alone up to the level before */
     public const SPEC_LEVEL = 4;
     private const KEYS = ['label', 'stats', 'grant', 'points', 'create'];
@@ -180,6 +184,16 @@ final class Rules
                 isset($stats[$stat]) && $stats[$stat] += $gain;
             }
         };
+        // creation points: only for characters made with them (the key exists), counted once the MJ accepted
+        if (\array_key_exists('creation', $picks)) {
+            $used[] = 'creation';
+            $creation = $picks['creation'];
+            if ($creation['ok'] ?? false) {
+                $add(array_intersect_key($creation, array_flip(self::POINTS)));
+            } else {
+                $slots['creation'] = ['level' => 1, 'kind' => 'creation', 'value' => self::CREATION_MAX, 'pending' => $creation];
+            }
+        }
         foreach ($this->sources($race, $class, $spec, $level) as $rules) {
             $add($rules['stats'] ?? []);
         }

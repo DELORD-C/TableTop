@@ -4,9 +4,11 @@ namespace App\Controller\MJ;
 
 use App\Entity\Ability;
 use App\Entity\ChangeRequest;
+use App\Entity\Player;
 use App\Repository\AbilityRepository;
 use App\Repository\ChangeRequestRepository;
 use App\Security\GameVoter;
+use App\Service\Progression;
 use App\Service\PushNotifier;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -28,12 +30,13 @@ class RequestController extends AbstractController
         return $this->render('mj/requests.html.twig', [
             'requests' => $requests->findForGame($this->getUser()->getGame()),
             'abilities' => $abilities->findPending($this->getUser()->getGame()),
+            'creations' => $this->creations(),
         ]);
     }
 
     /** Switch on: every pending request is accepted now, and the next ones as soon as they come */
     #[Route('/auto', methods: ['POST'])]
-    public function auto(ChangeRequestRepository $requests, AbilityRepository $abilities, EntityManagerInterface $em): JsonResponse
+    public function auto(ChangeRequestRepository $requests, AbilityRepository $abilities, EntityManagerInterface $em, Progression $progression): JsonResponse
     {
         $game = $this->getUser()->getGame();
         $game->setAutoApprove(!$game->isAutoApprove());
@@ -45,9 +48,31 @@ class RequestController extends AbstractController
             foreach ($abilities->findPending($game) as $ability) {
                 $ability->approve() || $em->remove($ability);
             }
+            foreach ($this->creations() as $player) {
+                $progression->resolveCreation($player, true);
+            }
         }
         $em->flush();
         return $this->json(true);
+    }
+
+    /** Creation points shared by a new character (App\Service\Progression::pick) */
+    #[Route('/creation/{player}/{outcome}', requirements: ['outcome' => 'approve|reject'], methods: ['POST'])]
+    #[IsGranted(GameVoter::EDIT, 'player')]
+    public function creation(Player $player, string $outcome, EntityManagerInterface $em, Progression $progression, PushNotifier $notifier): JsonResponse
+    {
+        if ($player->getPendingCreation()) {
+            $progression->resolveCreation($player, 'approve' === $outcome);
+            $em->flush();
+            $notifier->notify($player, 'Création ' . ('approve' === $outcome ? 'acceptée' : 'refusée'), 'Répartition des points de création', '/character');
+        }
+        return $this->json(true);
+    }
+
+    /** @return Player[] characters of the game whose creation points wait for the MJ */
+    private function creations(): array
+    {
+        return array_values($this->getUser()->getGame()->getPlayers()->filter(fn (Player $p) => null !== $p->getPendingCreation())->toArray());
     }
 
     /** Ability line added / edited / removed by a player (App\Controller\AbilityController) */
