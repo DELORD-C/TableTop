@@ -1,0 +1,9 @@
+{#
+  Ability icon picker (App\DataClass\WowIcons::ABILITIES), sent as "icon": the button opens the page's .icon-dialog (_icon-dialog.html.twig, assets/js/wow.js). Var: icon (string|null).
+#}
+<span class="icon-field">
+    <input type="hidden" name="icon" value="{{ icon }}">
+    <button type="button" class="icon-pick" data-icon-pick aria-label="Choisir une icône" title="Icône">
+        <img src="{{ icon ? '/wow/' ~ icon ~ '.jpg' }}" alt="" {{ icon ? '' : 'hidden' }}><i class="bi bi-image" {{ icon ? 'hidden' }}></i>
+    </button>
+</span>

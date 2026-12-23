@@ -58,7 +58,7 @@
                                 <strong>{{ option.title }}</strong>
                                 {% for a in option.abilities %}
                                     <div class="ability-grant">
-                                        <div class="ability-head"><span class="ability-name">{{ a.title }}</span>{% if a.type == 'passive' %}<small class="text-secondary">passive</small>{% endif %}{% include 'includes/_ability-effects.html.twig' with {fx: a.effects} only %}</div>
+                                        <div class="ability-head">{% if a.icon %}<img class="ability-icon" src="/wow/{{ a.icon }}.jpg" alt="">{% endif %}<span class="ability-name">{{ a.title }}</span>{% if a.type == 'passive' %}<small class="text-secondary">passive</small>{% endif %}{% include 'includes/_ability-effects.html.twig' with {fx: a.effects} only %}</div>
                                         {% if a.description %}<p class="ability-desc">{{ a.description|nl2br }}</p>{% endif %}
                                     </div>
                                 {% endfor %}
@@ -84,7 +84,7 @@
                         <select class="form-select" name="type" aria-label="Type">
                             {% for type, label in constant('App\\Entity\\Ability::TYPES') %}<option value="{{ type }}">{{ label }}</option>{% endfor %}
                         </select>
-                        <input class="form-control" name="title" placeholder="Titre" maxlength="120" required aria-label="Titre">
+                        <div class="d-flex gap-2">{% include 'includes/_icon-field.html.twig' with {icon: null} only %}<input class="form-control" name="title" placeholder="Titre" maxlength="120" required aria-label="Titre"></div>
                         <textarea class="form-control" name="description" rows="2" placeholder="Description" aria-label="Description"></textarea>
                         {% include 'includes/_ability-fields.html.twig' with {fx: [], uid: slot} only %}
                         <div><button class="btn btn-sm btn-warning">{{ mj ? 'Ajouter' : 'Proposer au MJ' }}</button></div>
@@ -101,8 +101,10 @@
                     {% set title = mj ? a.title : a.shownTitle %}
                     {% set description = mj ? a.description : a.shownDescription %}
                     {% set effects = mj ? a.effects : a.shownEffects %}
+                    {% set icon = mj ? a.icon : a.shownIcon %}
                     <li class="ability{{ a.pending ? ' is-pending' }}{{ a.pending == 'remove' ? ' is-removed' }}">
                         <div class="ability-head">
+                            {% if icon %}<img class="ability-icon" src="/wow/{{ icon }}.jpg" alt="">{% endif %}
                             <span class="ability-name">{{ title }}</span>
                             {% include 'includes/_ability-effects.html.twig' with {fx: effects} only %}
                         </div>
@@ -118,7 +120,7 @@
                                 <details class="edit-ability">
                                     <summary class="btn btn-sm btn-outline-light" aria-label="Modifier {{ title }}"><i class="bi bi-pencil"></i></summary>
                                     <form data-action-form action="/api/ability/{{ a.id }}/update">
-                                        <input class="form-control" name="title" value="{{ title }}" maxlength="120" required aria-label="Titre">
+                                        <div class="d-flex gap-2">{% include 'includes/_icon-field.html.twig' with {icon: icon} only %}<input class="form-control" name="title" value="{{ title }}" maxlength="120" required aria-label="Titre"></div>
                                         <textarea class="form-control" name="description" rows="3" aria-label="Description">{{ description }}</textarea>
                                         {% if a.type != 'passive' %}{% include 'includes/_ability-fields.html.twig' with {fx: effects, uid: 'a' ~ a.id} only %}{% endif %}
                                         <div><button class="btn btn-sm btn-warning">{{ mj ? 'Enregistrer' : 'Proposer au MJ' }}</button></div>
@@ -136,7 +138,7 @@
                 <summary class="btn btn-sm btn-outline-light"><i class="bi bi-plus-lg"></i> Ajouter une ligne</summary>
                 <form data-action-form action="/api/player/{{ p.id }}/ability">
                     <input type="hidden" name="type" value="{{ type }}">
-                    <input class="form-control" name="title" placeholder="Titre" maxlength="120" required aria-label="Titre">
+                    <div class="d-flex gap-2">{% include 'includes/_icon-field.html.twig' with {icon: null} only %}<input class="form-control" name="title" placeholder="Titre" maxlength="120" required aria-label="Titre"></div>
                     <textarea class="form-control" name="description" rows="2" placeholder="Description" aria-label="Description"></textarea>
                     {% if type != 'passive' %}{% include 'includes/_ability-fields.html.twig' with {fx: [], uid: 'new-' ~ type ~ p.id} only %}{% endif %}
                     <button class="btn btn-sm btn-warning">{{ mj ? 'Ajouter' : 'Proposer au MJ' }}</button>
@@ -144,4 +146,5 @@
             </details>
         </div>
     {% endfor %}
+    {% include 'includes/_icon-dialog.html.twig' %}
 </section>

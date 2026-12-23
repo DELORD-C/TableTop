@@ -68,6 +68,122 @@ final class WowIcons
         'Pêche' => 'trade_fishing', 'Secourisme' => 'spell_holy_sealofsacrifice', 'Travail du cuir' => 'trade_leatherworking',
     ];
 
+    /** Ability icons the MJ and players pick from (catalog of the rules, sheet), by family: files in public/wow/ */
+    public const ABILITIES = [
+        'Guerrier' => [
+            'ability_warrior_charge', 'ability_warrior_bladestorm', 'ability_warrior_cleave', 'ability_warrior_shieldwall', 'ability_warrior_shieldbash', 'ability_warrior_revenge',
+            'ability_warrior_sunder', 'ability_warrior_warcry', 'ability_warrior_rampage', 'ability_warrior_decisivestrike', 'ability_warrior_punishingblow', 'ability_warrior_trauma',
+            'ability_warrior_endlessrage', 'ability_warrior_challange', 'ability_warrior_disarm', 'ability_warrior_intervene', 'ability_warrior_shieldreflection', 'ability_warrior_victoryrush',
+            'ability_whirlwind', 'ability_thunderclap', 'ability_rogue_ambush', 'ability_warrior_colossussmash', 'ability_heroicleap', 'ability_shockwave',
+            'ability_warrior_innerrage', 'ability_warrior_battleshout', 'ability_warrior_savageblow', 'ability_warrior_defensivestance',
+        ],
+        'Paladin' => [
+            'spell_holy_crusaderstrike', 'spell_holy_righteousfury', 'spell_holy_divineshield', 'spell_holy_layonhands', 'spell_holy_sealofmight', 'spell_holy_flashheal',
+            'spell_holy_avengersshield', 'spell_holy_blessingofprotection', 'spell_holy_sealofwrath', 'spell_holy_avenginewrath', 'spell_holy_devotionaura', 'spell_holy_retributionaura',
+            'spell_holy_fistofjustice', 'spell_holy_divinepurpose', 'ability_paladin_hammeroftherighteous', 'ability_paladin_divinestorm', 'ability_paladin_beaconoflight', 'ability_paladin_judgementofthepure',
+            'spell_paladin_lightofdawn', 'spell_holy_innerfire', 'spell_holy_heal02',
+        ],
+        'Chasseur' => [
+            'ability_hunter_aimedshot', 'ability_hunter_snipershot', 'ability_hunter_killcommand', 'ability_hunter_beastcall', 'ability_hunter_mendpet', 'ability_hunter_steadyshot',
+            'ability_hunter_explosiveshot', 'ability_hunter_chimerashot2', 'ability_hunter_rapidkilling', 'ability_hunter_snaketrap', 'ability_hunter_markedfordeath', 'ability_hunter_beastwithin',
+            'ability_hunter_pet_wolf', 'ability_impalingbolt', 'ability_upgrademoonglaive', 'ability_hunter_displacement', 'spell_frost_stun', 'ability_hunter_raptorstrike',
+            'ability_hunter_mongoosebite', 'inv_weapon_bow_07', 'inv_weapon_rifle_01', 'ability_trueshot', 'ability_hunter_runningshot',
+        ],
+        'Voleur' => [
+            'ability_backstab', 'ability_rogue_eviscerate', 'ability_rogue_kidneyshot', 'ability_gouge', 'ability_sap', 'ability_vanish',
+            'ability_stealth', 'ability_rogue_sprint', 'ability_rogue_feint', 'ability_rogue_shadowstep', 'ability_rogue_fanofknives', 'ability_rogue_dualweild',
+            'ability_rogue_rupture', 'ability_rogue_garrote', 'ability_poisons', 'ability_rogue_deadlybrew', 'ability_rogue_cheatdeath', 'ability_rogue_shadowdance',
+            'ability_rogue_disguise', 'ability_rogue_waylay', 'spell_shadow_nethercloak', 'ability_cheapshot', 'ability_rogue_pistolshot', 'ability_rogue_rollthebones',
+        ],
+        'Prêtre' => [
+            'spell_holy_powerwordshield', 'spell_holy_renew', 'spell_holy_greaterheal', 'spell_holy_prayerofhealing02', 'spell_holy_guardianspirit', 'spell_holy_penance',
+            'spell_holy_holynova', 'spell_holy_dispelmagic', 'spell_holy_wordfortitude', 'spell_shadow_shadowwordpain', 'spell_shadow_unholyfrenzy', 'spell_shadow_siphonmana',
+            'spell_shadow_psychicscream', 'spell_shadow_shadowform', 'spell_shadow_requiem', 'spell_shadow_painspike', 'spell_holy_painsupression', 'spell_holy_searinglight',
+            'spell_holy_resurrection', 'spell_holy_mindvision', 'spell_holy_holysmite', 'spell_shadow_shadowfiend',
+        ],
+        'Chevalier de la mort' => [
+            'spell_deathknight_deathstrike', 'spell_deathknight_icetouch', 'spell_deathknight_plaguestrike', 'spell_deathknight_bloodboil', 'spell_deathknight_armyofthedead', 'spell_deathknight_strangulate',
+            'spell_deathknight_runetap', 'spell_deathknight_explode_ghoul', 'spell_deathknight_empowerruneblade', 'spell_deathknight_frozenruneweapon', 'spell_deathknight_iceboundfortitude', 'spell_shadow_deathcoil',
+            'spell_shadow_antimagicshell', 'spell_shadow_raisedead', 'spell_shadow_deathanddecay', 'spell_frost_chainsofice', 'spell_frost_arcticwinds', 'spell_deathknight_classicon',
+            'spell_deathknight_bloodpresence', 'spell_deathknight_frostpresence', 'spell_deathknight_unholypresence', 'inv_sword_122', 'spell_deathknight_scourgestrike', 'ability_deathknight_marrowrend',
+        ],
+        'Chaman' => [
+            'spell_nature_lightning', 'spell_nature_chainlightning', 'spell_fire_flameshock', 'spell_nature_earthshock', 'spell_frost_frostshock', 'spell_nature_lightningshield',
+            'spell_nature_healingwavegreater', 'spell_nature_healingwavelesser', 'spell_nature_riptide', 'spell_nature_bloodlust', 'spell_nature_earthquake', 'spell_nature_stoneskintotem',
+            'spell_nature_tremortotem', 'spell_nature_spiritwolf', 'spell_shaman_lavaburst', 'spell_shaman_improvedstormstrike', 'spell_nature_purge', 'spell_nature_cyclone',
+            'spell_nature_windfury', 'spell_shaman_unleashweapon_flame', 'spell_fire_searingtotem', 'spell_nature_manaregentotem', 'spell_nature_magicimmunity',
+        ],
+        'Mage' => [
+            'spell_frost_frostbolt02', 'spell_fire_fireball02', 'spell_fire_flamebolt', 'spell_holy_magicalsentry', 'spell_nature_starfall', 'spell_arcane_blast',
+            'spell_arcane_arcanetorrent', 'spell_arcane_blink', 'spell_frost_frostnova', 'spell_frost_icestorm', 'spell_frost_glacier', 'spell_frost_frozencore',
+            'spell_frost_iceshock', 'spell_fire_sealoffire', 'spell_fire_selfdestruct', 'spell_fire_soulburn', 'spell_nature_polymorph', 'spell_arcane_portaldalaran',
+            'spell_arcane_teleportstormwind', 'spell_holy_arcaneintellect', 'spell_magic_lesserinvisibilty', 'spell_frost_frostarmor02', 'spell_arcane_arcane04', 'spell_fire_fire',
+            'spell_frost_frostbolt',
+        ],
+        'Démoniste' => [
+            'spell_shadow_shadowbolt', 'spell_shadow_curseofsargeras', 'spell_shadow_abominationexplosion', 'spell_shadow_lifedrain02', 'spell_shadow_haunting', 'spell_shadow_possession',
+            'spell_shadow_soulleech_3', 'spell_shadow_metamorphosis', 'spell_shadow_rainoffire', 'spell_shadow_deathcoil', 'spell_shadow_scourgebuild', 'spell_fire_immolation',
+            'spell_fire_fireball', 'spell_shadow_burningspirit', 'spell_shadow_summonimp', 'spell_shadow_summonfelhunter', 'spell_shadow_summonvoidwalker', 'spell_shadow_summoninfernal',
+            'spell_shadow_twilight', 'spell_shadow_curseofmannoroth', 'spell_shadow_unstableaffliction_3', 'spell_shadow_soulgem', 'spell_fire_felflamering', 'ability_warlock_chaosbolt',
+            'spell_shadow_demonicfortitude',
+        ],
+        'Moine' => [
+            'monk_ability_cherrymanatea', 'ability_monk_roundhousekick', 'ability_monk_jab', 'ability_monk_tigerpalm', 'ability_monk_risingsunkick', 'ability_monk_legsweep',
+            'ability_monk_roll', 'ability_monk_flyingdragonkick', 'ability_monk_touchofdeath', 'ability_monk_paralysis', 'ability_monk_dampenharm', 'ability_monk_breathoffire',
+            'ability_monk_fortifyingale_new', 'ability_monk_renewingmists', 'ability_monk_soothingmists', 'ability_monk_vivify', 'ability_monk_chiwave', 'ability_monk_expelharm',
+            'spell_monk_brewmaster_spec', 'spell_monk_mistweaver_spec', 'spell_monk_windwalker_spec',
+        ],
+        'Druide' => [
+            'spell_nature_starfall', 'spell_nature_wrathv2', 'spell_nature_insectswarm', 'spell_nature_rejuvenation', 'spell_nature_resistnature', 'spell_nature_healingtouch',
+            'spell_nature_regeneration', 'spell_nature_tranquility', 'spell_nature_stranglevines', 'spell_nature_thorns', 'spell_nature_ravenform', 'spell_nature_forceofnature',
+            'ability_druid_catform', 'ability_racial_bearform', 'ability_druid_travelform', 'ability_druid_mangle2', 'ability_druid_disembowel', 'ability_druid_ferociousbite',
+            'ability_druid_maul', 'ability_druid_bash', 'ability_druid_dash', 'ability_druid_flourish', 'ability_druid_treeoflife',
+        ],
+        'Chasseur de démons' => [
+            'ability_demonhunter_chaosstrike', 'ability_demonhunter_eyebeam', 'ability_demonhunter_bladedance', 'ability_demonhunter_felrush', 'ability_demonhunter_vengefulretreat', 'ability_demonhunter_immolation',
+            'ability_demonhunter_spectralsight', 'ability_demonhunter_throwglaive', 'ability_demonhunter_imprison', 'ability_demonhunter_soulcleave', 'ability_demonhunter_demonspikes', 'ability_demonhunter_sigilofinquisition',
+            'ability_demonhunter_fierybrand', 'ability_demonhunter_darkness', 'ability_demonhunter_blur', 'ability_demonhunter_chaosnova', 'ability_demonhunter_specdps', 'ability_demonhunter_spectank',
+        ],
+        'Évocateur' => [
+            'ability_evoker_livingflame', 'ability_evoker_firebreath', 'ability_evoker_disintegrate', 'ability_evoker_dragonrage', 'ability_evoker_eternitysurge', 'ability_evoker_deepbreath',
+            'ability_evoker_azurestrike', 'ability_evoker_pyre', 'ability_evoker_emeraldblossom', 'ability_evoker_dreambreath', 'ability_evoker_spiritbloom', 'ability_evoker_reversion',
+            'ability_evoker_rewind', 'ability_evoker_hover', 'ability_evoker_quell', 'ability_evoker_ebonmight', 'ability_evoker_prescience', 'classicon_evoker_devastation',
+            'classicon_evoker_preservation', 'classicon_evoker_augmentation',
+        ],
+        'Armes' => [
+            'inv_sword_04', 'inv_sword_27', 'inv_sword_39', 'inv_axe_09', 'inv_axe_04', 'inv_mace_01',
+            'inv_hammer_16', 'inv_staff_08', 'inv_staff_13', 'inv_wand_01', 'inv_weapon_shortblade_05', 'inv_spear_06',
+            'inv_weapon_bow_07', 'inv_weapon_crossbow_01', 'inv_weapon_rifle_01', 'inv_shield_05', 'inv_shield_06', 'inv_throwingknife_02',
+            'inv_throwingaxe_01', 'inv_misc_bomb_04', 'inv_misc_bomb_05', 'ability_throw', 'ability_meleedamage', 'ability_parry',
+            'ability_dualwield',
+        ],
+        'Objets et soins' => [
+            'inv_potion_51', 'inv_potion_54', 'inv_potion_93', 'inv_potion_137', 'inv_potion_23', 'inv_misc_bandage_15',
+            'inv_misc_food_15', 'inv_drink_05', 'inv_misc_bag_08', 'inv_misc_coin_01', 'inv_misc_key_03', 'inv_misc_book_09',
+            'inv_scroll_03', 'inv_misc_rune_01', 'inv_misc_orb_01', 'inv_misc_gem_01', 'inv_jewelry_ring_03', 'inv_jewelry_necklace_07',
+            'inv_misc_head_dragon_01', 'inv_misc_bone_humanskull_01', 'inv_misc_map_01', 'inv_misc_spyglass_03', 'inv_torch_lit',
+        ],
+        'Éléments et magie' => [
+            'spell_fire_fire', 'spell_fire_firearmor', 'spell_fire_incinerate', 'spell_frost_frostward', 'spell_frost_iceclaw', 'spell_nature_lightningoverload',
+            'spell_nature_cyclone', 'spell_nature_earthbind', 'spell_nature_protectionformnature', 'spell_arcane_arcane01', 'spell_arcane_arcane02', 'spell_arcane_starfire',
+            'spell_shadow_shadowward', 'spell_shadow_darksummoning', 'spell_shadow_charm', 'spell_shadow_gathershadows', 'spell_holy_holybolt', 'spell_holy_surgeoflight',
+            'spell_holy_powerinfusion', 'spell_holy_sealofsacrifice', 'spell_nature_sleep', 'spell_nature_slow', 'spell_nature_invisibilty', 'spell_magic_magearmor',
+            'spell_nature_astralrecal',
+        ],
+        'Postures et combat' => [
+            'ability_defend', 'ability_warrior_defensivestance', 'ability_racial_bloodrage', 'ability_racial_shadowmeld', 'ability_racial_cannibalize', 'ability_golemthunderclap',
+            'ability_kick', 'ability_dualwieldspecialization', 'ability_criticalstrike', 'ability_searingarrow', 'ability_tracking', 'ability_eyeoftheowl',
+            'ability_hunter_pathfinding', 'ability_mount_ridinghorse', 'ability_rogue_sprint', 'spell_nature_swiftness', 'ability_warstomp', 'achievement_bg_winwsg',
+            'inv_banner_01', 'ability_hunter_camouflage', 'ability_ambush', 'spell_misc_drink',
+        ],
+    ];
+
+    /** The icon if it is one of ABILITIES, else none (an ability's icon comes from a form) */
+    public static function ability(?string $icon): ?string
+    {
+        return $icon && \in_array($icon, array_merge(...array_values(self::ABILITIES)), true) ? $icon : null;
+    }
+
     public const UNKNOWN = 'inv_misc_questionmark';
 
     /** PNJ pictures the MJ picks from (PNJType), by family */

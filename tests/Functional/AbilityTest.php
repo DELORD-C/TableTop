@@ -67,7 +67,7 @@ class AbilityTest extends TableTestCase
         $ability = $this->em->getRepository(Ability::class)->findOneBy(['title' => 'Frappe']);
         $rules = fn () => $this->em->find(\App\Entity\Game::class, $this->alice->getGame()->getId())->getRules();
         $this->em->clear();
-        self::assertSame(['active', 'Frappe', '', ['PM' => 1]], $rules()->ability('frappe'));
+        self::assertSame(['active', 'Frappe', '', ['PM' => 1], null], $rules()->ability('frappe'));
 
         // a player's edit reaches the catalog once approved
         $this->post('/api/ability/' . $ability->getId() . '/update', ['title' => 'Grosse frappe', 'description' => 'Aïe'], $this->as($this->alice));
@@ -75,7 +75,7 @@ class AbilityTest extends TableTestCase
         self::assertSame('Frappe', $rules()->ability('frappe')[1]);
         $this->post('/mj/requests/ability/' . $ability->getId() . '/approve', [], $this->as($this->mj));
         $this->em->clear();
-        self::assertSame(['active', 'Grosse frappe', 'Aïe', ['PM' => 1]], $rules()->ability('frappe'));
+        self::assertSame(['active', 'Grosse frappe', 'Aïe', ['PM' => 1], null], $rules()->ability('frappe'));
         self::assertNull($rules()->ability('grosse-frappe'));
     }
 
@@ -101,6 +101,26 @@ class AbilityTest extends TableTestCase
         $ability->approve();
         self::assertSame(['PM' => 2, 'daily' => 1], $ability->getEffects());
         self::assertFalse($ability->propose(Ability::EDIT, 'Soin', '', ['daily' => 1, 'PM' => 2])); // same as now: nothing to ask
+    }
+
+    public function testIconWaitsForTheMjThenReachesTheCatalog(): void
+    {
+        $this->post('/api/player/' . $this->alice->getId() . '/ability', ['type' => 'active', 'title' => 'Éclair', 'icon' => 'spell_nature_lightning'], $this->as($this->mj));
+        $ability = $this->em->getRepository(Ability::class)->findOneBy(['title' => 'Éclair']);
+        self::assertSame('spell_nature_lightning', $ability->getIcon());
+        $rules = fn () => $this->em->find(\App\Entity\Game::class, $this->alice->getGame()->getId())->getRules();
+        self::assertSame(['active', 'Éclair', '', [], 'spell_nature_lightning'], $rules()->ability('eclair'));
+
+        // a player's new icon waits, an unknown one is dropped
+        $this->post('/api/ability/' . $ability->getId() . '/update', ['icon' => 'spell_frost_frostbolt02'], $this->as($this->alice));
+        $ability = $this->reload($ability);
+        self::assertSame(['spell_nature_lightning', 'spell_frost_frostbolt02'], [$ability->getIcon(), $ability->getShownIcon()]);
+        $this->post('/mj/requests/ability/' . $ability->getId() . '/approve', [], $this->as($this->mj));
+        $this->em->clear();
+        self::assertSame('spell_frost_frostbolt02', $rules()->ability('eclair')[4]);
+        $this->post('/api/ability/' . $ability->getId() . '/update', ['icon' => '../../etc/passwd'], $this->as($this->mj));
+        self::assertNull($this->reload($ability)->getIcon());
+        self::assertSame(['active', 'Éclair', ''], $this->em->find(\App\Entity\Game::class, $this->alice->getGame()->getId())->getRules()->toArray()['abilities']['eclair']);
     }
 
     private function state(Ability $ability): array

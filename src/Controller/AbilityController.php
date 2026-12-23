@@ -36,7 +36,7 @@ class AbilityController extends AbstractController
         if ('' === $title || !isset(Ability::TYPES[$payload->getString('type')])) {
             throw new BadRequestHttpException('Title and type required');
         }
-        $ability = new Ability($player, $payload->getString('type'), $title, $payload->getString('description'), $payload->has('effects') ? $payload->all('effects') : []);
+        $ability = new Ability($player, $payload->getString('type'), $title, $payload->getString('description'), $payload->has('effects') ? $payload->all('effects') : [], $payload->getString('icon'));
         $player->addAbility($ability);
         $this->em->persist($ability);
         if ($this->mj()) {
@@ -61,7 +61,7 @@ class AbilityController extends AbstractController
         return $this->json(true);
     }
 
-    /** "title", "description", "effects" (Ability::EFFECTS), each optional: what is not sent stays */
+    /** "title", "description", "effects" (Ability::EFFECTS), "icon" (WowIcons::ABILITIES), each optional: what is not sent stays */
     #[Route('/ability/{ability}/update', methods: ['POST'])]
     #[IsGranted(GameVoter::EDIT, 'ability')]
     public function update(Ability $ability, Request $request): JsonResponse
@@ -73,10 +73,11 @@ class AbilityController extends AbstractController
             throw new BadRequestHttpException('Title required');
         }
         $effects = $payload->has('effects') ? $payload->all('effects') : null;
+        $icon = $payload->has('icon') ? $payload->getString('icon') : $ability->getShownIcon();
         if ($this->mj()) {
-            $ability->setText($title, $description, $effects);
+            $ability->setText($title, $description, $effects)->setIcon($icon);
             $ability->getPending() || $this->progression->toCatalog($ability);
-        } elseif ($ability->propose(Ability::EDIT, $title, $description, $effects)) {
+        } elseif ($ability->propose(Ability::EDIT, $title, $description, $effects, $icon)) {
             $this->changes->notify($ability->getGame(), 'Capacité modifiée « ' . $ability->getTitle() . ' »');
         }
         $this->em->flush();

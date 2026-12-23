@@ -1,0 +1,16 @@
+{#
+  Grid of the ability icons (App\DataClass\WowIcons::ABILITIES) the [data-icon-pick] buttons open, once per page (assets/js/wow.js).
+#}
+<dialog class="icon-dialog">
+    <div class="d-flex gap-2 mb-2">
+        <input class="form-control form-control-sm" type="search" placeholder="Filtrer (fire, frost, heal…)" aria-label="Filtrer les icônes" data-icon-filter>
+        <button type="button" class="btn btn-sm btn-outline-light" value="">Aucune</button>
+        <button type="button" class="btn btn-sm btn-outline-light" data-icon-close aria-label="Fermer"><i class="bi bi-x-lg"></i></button>
+    </div>
+    {% for family, icons in constant('App\\DataClass\\WowIcons::ABILITIES') %}
+        <h6 class="icon-family">{{ family }}</h6>
+        <div class="icon-grid">
+            {% for icon in icons %}<button type="button" value="{{ icon }}" title="{{ icon }}"><img src="/wow/{{ icon }}.jpg" alt="{{ icon }}" loading="lazy"></button>{% endfor %}
+        </div>
+    {% endfor %}
+</dialog>

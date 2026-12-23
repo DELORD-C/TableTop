@@ -62,7 +62,7 @@ final class Progression
 
     /**
      * A level choice made on the sheet (Rules::openSlots). choose: "option" index; points: "strength", "intel", "social";
-     * create: "type", "title", "description", "effects", waits for the MJ unless $mj;
+     * create: "type", "title", "description", "effects", "icon", waits for the MJ unless $mj;
      * spec: "spec", one of the class's;
      * creation: "total" rolled for real and its share in "strength", "intel", "social", waits for the MJ unless $mj. Returns what to tell the MJ.
      */
@@ -112,7 +112,7 @@ final class Progression
                 if ('' === $title || !isset(Ability::TYPES[$data['type'] ?? ''])) {
                     throw new BadRequestHttpException('Title and type required');
                 }
-                $ability = (new Ability($player, $data['type'], $title, (string) ($data['description'] ?? ''), (array) ($data['effects'] ?? [])))->setRef($slot);
+                $ability = (new Ability($player, $data['type'], $title, (string) ($data['description'] ?? ''), (array) ($data['effects'] ?? []), (string) ($data['icon'] ?? '')))->setRef($slot);
                 $player->addAbility($ability);
                 $this->em->persist($ability);
                 $mj ? $this->toCatalog($ability) : $ability->markAdded();
@@ -135,7 +135,7 @@ final class Progression
         foreach ($player->getAllAbilities() as $ability) {
             $text = ($key = $ability->catalogKey($rules)) ? $rules->ability($key) : null;
             if ($text && !$ability->getPending()) {
-                $ability->setText($text[1], $text[2], $text[3]);
+                $ability->setText($text[1], $text[2], $text[3])->setIcon($text[4]);
             }
         }
     }
@@ -147,7 +147,7 @@ final class Progression
         $rules = $game->getRules();
         $abilities = $rules->toArray()['abilities'];
         $key = $ability->catalogKey($rules) ?? $rules->newAbilityKey($ability->getTitle());
-        $abilities[$key] = array_filter([$ability->getType(), $ability->getTitle(), $ability->getDescription(), $ability->getEffects()], fn ($v, $i) => $i < 3 || $v, ARRAY_FILTER_USE_BOTH);
+        $abilities[$key] = Rules::entry($ability->getType(), $ability->getTitle(), $ability->getDescription(), $ability->getEffects(), $ability->getIcon());
         $key === $ability->getRef() || $ability->setCatalog($key);
         $game->setRules($rules->withAbilities($abilities));
         foreach ($game->getPlayers() as $player) {
@@ -169,8 +169,8 @@ final class Progression
 
     private function give(Player $player, string $key): void
     {
-        [$type, $title, $description, $effects] = Rules::of($player->getGame())->ability($key);
-        $player->addAbility($ability = (new Ability($player, $type, $title, $description, $effects))->setRef($key));
+        [$type, $title, $description, $effects, $icon] = Rules::of($player->getGame())->ability($key);
+        $player->addAbility($ability = (new Ability($player, $type, $title, $description, $effects, $icon))->setRef($key));
         $this->em->persist($ability);
     }
 }

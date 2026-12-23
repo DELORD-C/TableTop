@@ -33,3 +33,34 @@ function preview(select) {
 document.addEventListener('change', (e) => e.target.matches('[data-icon-preview]') && preview(e.target));
 document.addEventListener('turbo:load', () => document.querySelectorAll('[data-icon-preview]').forEach(preview));
 document.addEventListener('live:replaced', () => document.querySelectorAll('[data-icon-preview]').forEach(preview));
+
+// Ability icon (_icon-field.html.twig): the button opens the page's grid (_icon-dialog.html.twig), the icon clicked fills its hidden input.
+let picking = null;
+document.addEventListener('click', (e) => {
+    const pick = e.target.closest('[data-icon-pick]');
+    const dialog = document.querySelector('.icon-dialog');
+    if (pick && dialog) {
+        picking = pick.parentElement;
+        dialog.showModal();
+        return;
+    }
+    if (!e.target.closest('.icon-dialog')) return;
+    if (e.target.closest('[data-icon-close]')) return e.target.closest('dialog').close();
+    const choice = e.target.closest('button[value]');
+    if (!choice || !picking) return;
+    const icon = choice.value;
+    picking.querySelector('input').value = icon;
+    const [img, placeholder] = picking.querySelectorAll('img, i');
+    img.src = icon ? '/wow/' + icon + '.jpg' : '';
+    img.hidden = !icon;
+    placeholder.hidden = !!icon;
+    choice.closest('dialog').close();
+});
+document.addEventListener('input', (e) => {
+    if (!e.target.matches('[data-icon-filter]')) return;
+    const text = e.target.value.trim().toLowerCase();
+    e.target.closest('dialog').querySelectorAll('.icon-grid').forEach((grid) => {
+        grid.querySelectorAll('button').forEach((b) => { b.hidden = !b.value.includes(text); });
+        grid.hidden = grid.previousElementSibling.hidden = !grid.querySelector('button:not([hidden])'); // a family left empty hides with its title
+    });
+});

@@ -3,6 +3,7 @@
 namespace App\Controller\MJ;
 
 use App\DataClass\Rules;
+use App\DataClass\WowIcons;
 use App\Entity\Ability;
 use App\Entity\Game;
 use App\Service\Progression;
@@ -128,8 +129,8 @@ class RulesController extends AbstractController
             return $this->redirectToRoute('app_mj_rules_abilities');
         } else {
             '' === $key && $key = $this->game()->getRules()->newAbilityKey($title);
-            $abilities[$key] = [$request->request->getString('type'), $title, trim($request->request->getString('description'))];
-            ($effects = Ability::cleanEffects($request->request->all('effects'), $abilities[$key][0])) && $abilities[$key][] = $effects;
+            $type = $request->request->getString('type');
+            $abilities[$key] = Rules::entry($type, $title, trim($request->request->getString('description')), Ability::cleanEffects($request->request->all('effects'), $type), WowIcons::ability($request->request->getString('icon')));
             $done = 'Capacité « ' . $title . ' » enregistrée.';
         }
 

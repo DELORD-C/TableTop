@@ -185,10 +185,16 @@ final class Rules
             && (!$class || !$spec || isset($this->classes[$class]['specs'][$spec]));
     }
 
-    /** @return array{string, string, string, array}|null [type, title, description, effects] */
+    /** @return array{string, string, string, array, ?string}|null [type, title, description, effects, icon] */
     public function ability(string $key): ?array
     {
-        return isset($this->abilities[$key]) ? $this->abilities[$key] + [3 => []] : null;
+        return isset($this->abilities[$key]) ? $this->abilities[$key] + [3 => [], 4 => null] : null;
+    }
+
+    /** A catalog entry, without its trailing empty parts: [type, title, description, effects?, icon?] */
+    public static function entry(string $type, string $title, string $description, array $effects = [], ?string $icon = null): array
+    {
+        return $icon ? [$type, $title, $description, $effects, $icon] : ($effects ? [$type, $title, $description, $effects] : [$type, $title, $description]);
     }
 
     /**
@@ -282,13 +288,13 @@ final class Rules
         return $open;
     }
 
-    /** @return array{title: string, abilities: list<array{type: string, title: string, description: string, effects: array}>, lines: list<string>} a choice, for the sheet */
+    /** @return array{title: string, abilities: list<array{type: string, title: string, description: string, effects: array, icon: ?string}>, lines: list<string>} a choice, for the sheet */
     public function describe(array $choice): array
     {
         $abilities = $lines = [];
         foreach ($choice['grant'] ?? [] as $key) {
-            [$type, $title, $description, $effects] = $this->ability($key) ?? ['active', $key, '', []];
-            $abilities[] = ['type' => $type, 'title' => $title, 'description' => $description, 'effects' => $effects];
+            [$type, $title, $description, $effects, $icon] = $this->ability($key) ?? ['active', $key, '', [], null];
+            $abilities[] = ['type' => $type, 'title' => $title, 'description' => $description, 'effects' => $effects, 'icon' => $icon];
         }
         $gains = [];
         foreach ($choice['stats'] ?? [] as $stat => $gain) {
@@ -360,7 +366,8 @@ final class Rules
         }
         foreach ($this->abilities as $key => $ability) {
             str_contains($key, ':') && $errors[] = "Compétence « $key » : pas de « : » dans une clé";
-            (\in_array(\count($ability), [3, 4], true) && isset(Ability::TYPES[$ability[0]])) || $errors[] = "Compétence « $key » : [active|passive, titre, description, effets] attendu";
+            (\in_array(\count($ability), [3, 4, 5], true) && isset(Ability::TYPES[$ability[0]])) || $errors[] = "Compétence « $key » : [active|passive, titre, description, effets, icône] attendu";
+            isset($ability[4]) && !WowIcons::ability($ability[4]) && $errors[] = "Compétence « $key » : icône inconnue « $ability[4] »";
             foreach (array_diff_key($ability[3] ?? [], Ability::EFFECTS) as $effect => $_) {
                 $errors[] = "Compétence « $key » : effet inconnu « $effect » (" . implode(', ', array_keys(Ability::EFFECTS)) . ')';
             }

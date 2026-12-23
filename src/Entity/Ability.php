@@ -2,6 +2,7 @@
 
 namespace App\Entity;
 
+use App\DataClass\WowIcons;
 use App\Repository\AbilityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -47,6 +48,10 @@ class Ability implements GameAwareInterface
     #[ORM\Column(length: 120, nullable: true)]
     private ?string $catalog = null;
 
+    /** WoW icon (WowIcons::ABILITIES), none shows no picture */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $icon = null;
+
     /** @var array<string, int> see EFFECTS, only what is set */
     #[ORM\Column(type: Types::JSON)]
     private array $effects = [];
@@ -63,10 +68,13 @@ class Ability implements GameAwareInterface
     #[ORM\Column(type: Types::JSON, nullable: true)]
     private ?array $pendingEffects = null;
 
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $pendingIcon = null;
+
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $pendingAt = null;
 
-    public function __construct(Player $player, string $type, string $title = '', string $description = '', array $effects = [])
+    public function __construct(Player $player, string $type, string $title = '', string $description = '', array $effects = [], ?string $icon = null)
     {
         if (!isset(self::TYPES[$type])) {
             throw new \InvalidArgumentException('Unknown ability type ' . $type);
@@ -74,6 +82,7 @@ class Ability implements GameAwareInterface
         $this->player = $player;
         $this->type = $type;
         $this->setText($title, $description, $effects);
+        $this->setIcon($icon);
     }
 
     /** @return array<string, int> effects of a form or of the catalog, cleaned: known keys, 0 to 99, only what is set; none for a passive */
@@ -118,6 +127,9 @@ class Ability implements GameAwareInterface
     public function getShownTitle(): string { return self::EDIT === $this->pending ? $this->pendingTitle : $this->title; }
     public function getShownDescription(): string { return self::EDIT === $this->pending ? $this->pendingDescription : $this->description; }
     public function getEffects(): array { return 'passive' === $this->type ? [] : $this->effects; }
+    public function getIcon(): ?string { return $this->icon; }
+    public function getShownIcon(): ?string { return self::EDIT === $this->pending ? $this->pendingIcon : $this->icon; }
+    public function setIcon(?string $icon): self { $this->icon = WowIcons::ability($icon); return $this; }
     public function getShownEffects(): array { return self::EDIT === $this->pending ? self::cleanEffects($this->pendingEffects ?? [], $this->type) : $this->getEffects(); }
 
     /** @param array|null $effects null keeps the current ones */
@@ -130,17 +142,18 @@ class Ability implements GameAwareInterface
     }
 
     /** A player's change. Returns true when a new request starts (to notify the MJ). */
-    public function propose(string $pending, ?string $title = null, ?string $description = null, ?array $effects = null): bool
+    public function propose(string $pending, ?string $title = null, ?string $description = null, ?array $effects = null, ?string $icon = null): bool
     {
         $new = null === $this->pending;
+        $icon = WowIcons::ability($icon);
         if (self::ADD === $this->pending) {
             if (self::EDIT === $pending) {
-                $this->setText($title, $description, $effects); // still an addition, with its new text
+                $this->setText($title, $description, $effects)->setIcon($icon); // still an addition, with its new text
             }
             return false; // REMOVE of an addition: the caller deletes it
         }
         $effects = self::cleanEffects($effects ?? $this->getShownEffects(), $this->type);
-        if (self::EDIT === $pending && mb_substr(trim($title), 0, 120) === $this->title && trim($description) === $this->description && $effects === $this->getEffects()) {
+        if (self::EDIT === $pending && mb_substr(trim($title), 0, 120) === $this->title && trim($description) === $this->description && $effects === $this->getEffects() && $icon === $this->icon) {
             $this->clearPending(); // typed back the current text: request withdrawn
             return false;
         }
@@ -148,6 +161,7 @@ class Ability implements GameAwareInterface
         $this->pendingTitle = self::EDIT === $pending ? mb_substr(trim($title), 0, 120) : null;
         $this->pendingDescription = self::EDIT === $pending ? trim($description) : null;
         $this->pendingEffects = self::EDIT === $pending ? $effects : null;
+        $this->pendingIcon = self::EDIT === $pending ? $icon : null;
         $this->pendingAt = new \DateTimeImmutable();
         return $new;
     }
@@ -166,7 +180,7 @@ class Ability implements GameAwareInterface
             return false;
         }
         if (self::EDIT === $this->pending) {
-            $this->setText($this->pendingTitle, $this->pendingDescription, $this->pendingEffects ?? []);
+            $this->setText($this->pendingTitle, $this->pendingDescription, $this->pendingEffects ?? [])->setIcon($this->pendingIcon);
         }
         $this->clearPending();
         return true;
@@ -182,7 +196,7 @@ class Ability implements GameAwareInterface
 
     public function clearPending(): void
     {
-        $this->pending = $this->pendingTitle = $this->pendingDescription = $this->pendingEffects = null;
+        $this->pending = $this->pendingTitle = $this->pendingDescription = $this->pendingEffects = $this->pendingIcon = null;
         $this->pendingAt = null;
     }
 }
