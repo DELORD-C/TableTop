@@ -113,9 +113,9 @@ final class Progression
                     throw new BadRequestHttpException('Title and type required');
                 }
                 $ability = (new Ability($player, $data['type'], $title, (string) ($data['description'] ?? ''), (array) ($data['effects'] ?? [])))->setRef($slot);
-                $mj || $ability->markAdded();
                 $player->addAbility($ability);
                 $this->em->persist($ability);
+                $mj ? $this->toCatalog($ability) : $ability->markAdded();
                 return 'Capacité créée niv. ' . $open['level'] . ' « ' . $ability->getTitle() . ' »';
         }
     }
@@ -133,10 +133,25 @@ final class Progression
     {
         $rules = Rules::of($player->getGame());
         foreach ($player->getAllAbilities() as $ability) {
-            $text = $ability->getRef() ? $rules->ability($ability->getRef()) : null;
+            $text = ($key = $ability->catalogKey($rules)) ? $rules->ability($key) : null;
             if ($text && !$ability->getPending()) {
                 $ability->setText($text[1], $text[2], $text[3]);
             }
+        }
+    }
+
+    /** A line created or edited on a sheet, now applied: it becomes (or updates) its catalog entry, the other sheets that share it follow */
+    public function toCatalog(Ability $ability): void
+    {
+        $game = $ability->getGame();
+        $rules = $game->getRules();
+        $abilities = $rules->toArray()['abilities'];
+        $key = $ability->catalogKey($rules) ?? $rules->newAbilityKey($ability->getTitle());
+        $abilities[$key] = array_filter([$ability->getType(), $ability->getTitle(), $ability->getDescription(), $ability->getEffects()], fn ($v, $i) => $i < 3 || $v, ARRAY_FILTER_USE_BOTH);
+        $key === $ability->getRef() || $ability->setCatalog($key);
+        $game->setRules($rules->withAbilities($abilities));
+        foreach ($game->getPlayers() as $player) {
+            $this->refreshTexts($player);
         }
     }
 

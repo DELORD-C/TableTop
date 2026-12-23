@@ -60,6 +60,25 @@ class AbilityTest extends TableTestCase
         self::assertCount(0, $this->em->getRepository(Ability::class)->findAll());
     }
 
+    public function testSheetChangesGoToTheCatalog(): void
+    {
+        $mjToken = $this->as($this->mj);
+        $this->post('/api/player/' . $this->alice->getId() . '/ability', ['type' => 'active', 'title' => 'Frappe', 'effects' => ['PM' => 1]], $mjToken);
+        $ability = $this->em->getRepository(Ability::class)->findOneBy(['title' => 'Frappe']);
+        $rules = fn () => $this->em->find(\App\Entity\Game::class, $this->alice->getGame()->getId())->getRules();
+        $this->em->clear();
+        self::assertSame(['active', 'Frappe', '', ['PM' => 1]], $rules()->ability('frappe'));
+
+        // a player's edit reaches the catalog once approved
+        $this->post('/api/ability/' . $ability->getId() . '/update', ['title' => 'Grosse frappe', 'description' => 'Aïe'], $this->as($this->alice));
+        $this->em->clear();
+        self::assertSame('Frappe', $rules()->ability('frappe')[1]);
+        $this->post('/mj/requests/ability/' . $ability->getId() . '/approve', [], $this->as($this->mj));
+        $this->em->clear();
+        self::assertSame(['active', 'Grosse frappe', 'Aïe', ['PM' => 1]], $rules()->ability('frappe'));
+        self::assertNull($rules()->ability('grosse-frappe'));
+    }
+
     public function testMjChangesApplyAtOnceAndOthersAreOffLimits(): void
     {
         $mjToken = $this->as($this->mj);

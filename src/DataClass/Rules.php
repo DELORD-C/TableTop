@@ -75,6 +75,16 @@ final class Rules
         return ['races' => $this->races, 'classes' => $this->classes, 'abilities' => $this->abilities];
     }
 
+    /** A catalog key not taken yet, from a title */
+    public function newAbilityKey(string $title): string
+    {
+        $key = $base = (string) (new \Symfony\Component\String\Slugger\AsciiSlugger('fr'))->slug($title)->lower();
+        for ($i = 2; isset($this->abilities[$key]); ++$i) {
+            $key = $base . '-' . $i;
+        }
+        return $key;
+    }
+
     /** @return list<string> abilities of the catalog by title */
     public function abilityKeys(): array
     {

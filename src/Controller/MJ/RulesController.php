@@ -15,7 +15,6 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Symfony\Component\String\Slugger\AsciiSlugger;
 
 /**
  * The MJ writes the character rules of the game (App\DataClass\Rules, stored on Game::$rules): what each level of a race,
@@ -128,12 +127,7 @@ class RulesController extends AbstractController
             $this->addFlash('danger', 'Titre et type obligatoires.');
             return $this->redirectToRoute('app_mj_rules_abilities');
         } else {
-            if ('' === $key) {
-                $key = $base = (string) (new AsciiSlugger('fr'))->slug($title)->lower();
-                for ($i = 2; isset($abilities[$key]); ++$i) {
-                    $key = $base . '-' . $i;
-                }
-            }
+            '' === $key && $key = $this->game()->getRules()->newAbilityKey($title);
             $abilities[$key] = [$request->request->getString('type'), $title, trim($request->request->getString('description'))];
             ($effects = Ability::cleanEffects($request->request->all('effects'), $abilities[$key][0])) && $abilities[$key][] = $effects;
             $done = 'Capacité « ' . $title . ' » enregistrée.';

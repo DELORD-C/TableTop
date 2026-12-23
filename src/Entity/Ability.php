@@ -43,6 +43,10 @@ class Ability implements GameAwareInterface
     #[ORM\Column(length: 120, nullable: true)]
     private ?string $ref = null;
 
+    /** Key of the catalog entry a line the player wrote was copied to (the granted ones use $ref), see catalogKey() */
+    #[ORM\Column(length: 120, nullable: true)]
+    private ?string $catalog = null;
+
     /** @var array<string, int> see EFFECTS, only what is set */
     #[ORM\Column(type: Types::JSON)]
     private array $effects = [];
@@ -96,6 +100,18 @@ class Ability implements GameAwareInterface
     public function getPending(): ?string { return $this->pending; }
     public function getRef(): ?string { return $this->ref; }
     public function setRef(?string $ref): self { $this->ref = $ref; return $this; }
+    public function setCatalog(?string $catalog): self { $this->catalog = $catalog; return $this; }
+
+    /** The catalog entry this line mirrors, if it still exists in these rules */
+    public function catalogKey(\App\DataClass\Rules $rules): ?string
+    {
+        foreach ([$this->catalog, $this->ref] as $key) {
+            if (null !== $key && $rules->ability($key)) {
+                return $key;
+            }
+        }
+        return null;
+    }
     public function getPendingAt(): ?\DateTimeImmutable { return $this->pendingAt; }
 
     /** What the player sees: their proposal while it waits */

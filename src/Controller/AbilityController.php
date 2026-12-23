@@ -25,7 +25,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsCsrfTokenValid('api', tokenKey: 'X-CSRF-Token', methods: ['POST'], tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
 class AbilityController extends AbstractController
 {
-    public function __construct(private readonly EntityManagerInterface $em, private readonly ChangeRequests $changes) {}
+    public function __construct(private readonly EntityManagerInterface $em, private readonly ChangeRequests $changes, private readonly Progression $progression) {}
 
     #[Route('/player/{player}/ability', methods: ['POST'])]
     #[IsGranted(GameVoter::EDIT, 'player')]
@@ -37,8 +37,11 @@ class AbilityController extends AbstractController
             throw new BadRequestHttpException('Title and type required');
         }
         $ability = new Ability($player, $payload->getString('type'), $title, $payload->getString('description'), $payload->has('effects') ? $payload->all('effects') : []);
+        $player->addAbility($ability);
         $this->em->persist($ability);
-        if (!$this->mj()) {
+        if ($this->mj()) {
+            $this->progression->toCatalog($ability);
+        } else {
             $ability->markAdded();
             $this->changes->notify($player->getGame(), 'Nouvelle capacité « ' . $ability->getTitle() . ' »');
         }
@@ -49,10 +52,10 @@ class AbilityController extends AbstractController
     /** A level choice of the rules (App\Service\Progression::pick): "slot" plus what it needs */
     #[Route('/player/{player}/pick', methods: ['POST'])]
     #[IsGranted(GameVoter::EDIT, 'player')]
-    public function pick(Player $player, Request $request, Progression $progression): JsonResponse
+    public function pick(Player $player, Request $request): JsonResponse
     {
         $data = $request->getPayload()->all();
-        $text = $progression->pick($player, (string) ($data['slot'] ?? ''), $data, $this->mj(), $this->isGranted('ROLE_MJ'));
+        $text = $this->progression->pick($player, (string) ($data['slot'] ?? ''), $data, $this->mj(), $this->isGranted('ROLE_MJ'));
         $this->isGranted('ROLE_MJ') || $this->changes->notify($player->getGame(), $text);
         $this->em->flush();
         return $this->json(true);
@@ -72,6 +75,7 @@ class AbilityController extends AbstractController
         $effects = $payload->has('effects') ? $payload->all('effects') : null;
         if ($this->mj()) {
             $ability->setText($title, $description, $effects);
+            $ability->getPending() || $this->progression->toCatalog($ability);
         } elseif ($ability->propose(Ability::EDIT, $title, $description, $effects)) {
             $this->changes->notify($ability->getGame(), 'Capacité modifiée « ' . $ability->getTitle() . ' »');
         }

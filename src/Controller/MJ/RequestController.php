@@ -46,7 +46,7 @@ class RequestController extends AbstractController
                 $em->remove($request);
             }
             foreach ($abilities->findPending($game) as $ability) {
-                $ability->approve() || $em->remove($ability);
+                $ability->approve() ? $progression->toCatalog($ability) : $em->remove($ability);
             }
             foreach ($this->creations() as $player) {
                 $progression->resolveCreation($player, true);
@@ -78,7 +78,7 @@ class RequestController extends AbstractController
     /** Ability line added / edited / removed by a player (App\Controller\AbilityController) */
     #[Route('/ability/{ability}/{outcome}', requirements: ['outcome' => 'approve|reject'], methods: ['POST'])]
     #[IsGranted(GameVoter::EDIT, 'ability')]
-    public function ability(Ability $ability, string $outcome, EntityManagerInterface $em, PushNotifier $notifier): JsonResponse
+    public function ability(Ability $ability, string $outcome, EntityManagerInterface $em, PushNotifier $notifier, Progression $progression): JsonResponse
     {
         $what = [Ability::ADD => 'Ajout', Ability::EDIT => 'Modification', Ability::REMOVE => 'Retrait'][$ability->getPending()] ?? null;
         if (null === $what) {
@@ -86,7 +86,7 @@ class RequestController extends AbstractController
         }
         $title = $ability->getTitle();
         $keep = 'approve' === $outcome ? $ability->approve() : $ability->reject();
-        $keep || $em->remove($ability);
+        $keep ? 'approve' === $outcome && $progression->toCatalog($ability) : $em->remove($ability);
         $em->flush();
         $notifier->notify($ability->getPlayer(), $what . ('approve' === $outcome ? ' accepté' : ' refusé'), '« ' . $title . ' »', '/character');
         return $this->json(true);
