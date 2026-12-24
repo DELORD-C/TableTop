@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Pour Billie 🎄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:opsz,wght@9..144,400;9..144,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #1b1f3b; --night2: #2b2550; --cream: #fbf4e9; --ink: #2a2140;
+    --rose: #e88ca6; --gold: #f2c46d; --mint: #8fd3c1; --muted: #8a7f99;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: radial-gradient(ellipse at top, var(--night2), var(--night) 70%) fixed;
+    color: var(--ink); font-family: 'Fraunces', Georgia, serif;
+    display: flex; justify-content: center; padding: 24px 16px 48px; min-height: 100vh;
+  }
+  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  main { position: relative; z-index: 1; width: 100%; max-width: 460px; }
+  h1 { font-family: 'Caveat', cursive; color: var(--cream); font-size: 2.6rem; text-align: center; margin: 4px 0 16px; font-weight: 700; }
+  h1 span { color: var(--gold); }
+
+  .canvas {
+    background: var(--cream); border-radius: 20px; padding: 10px; margin-bottom: 16px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.35); position: relative;
+  }
+  .canvas svg { width: 100%; height: auto; display: block; }
+  .canvas .hidden-label {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-family: 'Caveat', cursive; font-size: 1.5rem; color: var(--muted); transition: opacity .8s;
+  }
+  .ink { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: stroke-dashoffset 2.2s ease-in-out, fill 1.5s; }
+  .ink.dot { fill: transparent; }
+  .done .ink.dot { fill: var(--ink); }
+  .done .wing-up { fill: #f6b8c9; }
+  .done .wing-low { fill: #c9b6f2; }
+  .done .owl { fill: #e9cfa8; }
+  .done .disc { fill: #fff8ee; }
+  .done .moon { fill: var(--gold); }
+  .done .leaf { fill: var(--mint); }
+
+  .card {
+    background: var(--cream); border-radius: 20px; padding: 22px 20px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.35);
+  }
+  .step { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .dots { display: flex; gap: 6px; margin-bottom: 14px; }
+  .dots i { flex: 1; height: 5px; border-radius: 3px; background: #e6dccd; transition: background .5s; }
+  .dots i.on { background: var(--rose); }
+  .riddle { font-size: 1.12rem; line-height: 1.5; margin: 0 0 16px; }
+  form { display: flex; gap: 8px; }
+  input {
+    flex: 1; min-width: 0; font: inherit; font-size: 1.05rem; padding: 12px 14px;
+    border: 2px solid #e2d6c4; border-radius: 12px; background: #fff; color: var(--ink);
+  }
+  input:focus { outline: none; border-color: var(--rose); }
+  button {
+    font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 12px 18px;
+    background: var(--rose); color: #fff; cursor: pointer;
+  }
+  button:active { transform: scale(.97); }
+  .link { background: none; color: var(--muted); padding: 6px 0; font-weight: 400; text-decoration: underline; font-size: .9rem; }
+  .feedback { min-height: 1.6em; margin: 12px 0 0; font-family: 'Caveat', cursive; font-size: 1.4rem; color: var(--rose); }
+  .feedback.ok { color: #3b9a7f; }
+  .hint { font-size: .95rem; color: var(--muted); font-style: italic; margin-top: 6px; }
+  .shake { animation: shake .4s; }
+  @keyframes shake { 20%,60% { transform: translateX(-6px); } 40%,80% { transform: translateX(6px); } }
+
+  .ticket {
+    border: 2px dashed var(--rose); border-radius: 16px; padding: 18px; text-align: center; margin: 4px 0 16px;
+    background: #fff;
+  }
+  .ticket .big { font-family: 'Caveat', cursive; font-size: 2.3rem; line-height: 1.05; color: var(--ink); margin: 4px 0 12px; }
+  .ticket dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; text-align: left; margin: 0; font-size: .98rem; }
+  .ticket dt { color: var(--muted); }
+  .ticket dd { margin: 0; }
+  .letter { font-family: 'Caveat', cursive; font-size: 1.45rem; line-height: 1.3; white-space: pre-line; }
+  .fade-in { animation: fade 1s ease both; }
+  @keyframes fade { from { opacity: 0; transform: translateY(10px); } }
+
+  .confetti { position: fixed; top: -40px; z-index: 5; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .ink { transition: none; } .confetti { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<main>
+  <h1>Joyeux Noël <span>Billie</span> ✨</h1>
+
+  <div class="canvas" id="canvas">
+    <svg viewBox="0 0 400 290" aria-label="Un dessin qui apparaît au fil des énigmes">
+      <!-- 1. branche -->
+      <g data-step="1">
+        <path class="ink" d="M10 252 C 110 240, 200 258, 390 244"/>
+        <path class="ink" d="M200 251 C 214 238, 226 232, 244 230"/>
+        <path class="ink leaf" d="M244 230 C 254 220, 268 222, 272 230 C 262 238, 252 236, 244 230 Z"/>
+        <path class="ink leaf" d="M60 248 C 56 234, 64 224, 74 222 C 76 234, 70 244, 60 248 Z"/>
+        <path class="ink leaf" d="M330 247 C 338 236, 352 236, 356 244 C 348 252, 338 252, 330 247 Z"/>
+      </g>
+      <!-- 2. lune et étoiles -->
+      <g data-step="2">
+        <path class="ink moon" d="M362 22 A 26 26 0 1 0 362 74 A 21 21 0 1 1 362 22 Z"/>
+        <path class="ink" d="M40 40 l0 12 M34 46 l12 0"/>
+        <path class="ink" d="M210 28 l0 10 M205 33 l10 0"/>
+        <path class="ink" d="M380 120 l0 10 M375 125 l10 0"/>
+        <path class="ink" d="M70 120 l0 8 M66 124 l8 0"/>
+      </g>
+      <!-- 3. papillon -->
+      <g data-step="3">
+        <path class="ink wing-up" d="M290 118 C 270 88, 232 90, 238 120 C 242 140, 274 142, 290 130"/>
+        <path class="ink wing-up" d="M290 118 C 310 88, 348 90, 342 120 C 338 140, 306 142, 290 130"/>
+        <path class="ink wing-low" d="M290 134 C 270 140, 252 160, 265 173 C 278 182, 288 162, 290 146"/>
+        <path class="ink wing-low" d="M290 134 C 310 140, 328 160, 315 173 C 302 182, 292 162, 290 146"/>
+        <path class="ink" d="M290 108 L290 160" style="stroke-width:4"/>
+        <path class="ink" d="M290 109 C 286 96, 280 90, 273 88"/>
+        <path class="ink" d="M290 109 C 294 96, 300 90, 307 88"/>
+      </g>
+      <!-- 4. chouette -->
+      <g data-step="4">
+        <path class="ink owl" d="M100 245 C 84 220, 84 184, 96 166 C 106 148, 154 148, 164 166 C 176 184, 176 220, 160 245 Z"/>
+        <path class="ink disc" d="M130 166 C 120 156, 100 160, 102 180 C 104 196, 122 198, 130 191 C 138 198, 156 196, 158 180 C 160 160, 140 156, 130 166 Z"/>
+        <path class="ink" d="M100 192 C 110 206, 112 226, 113 243"/>
+        <path class="ink" d="M160 192 C 150 206, 148 226, 147 243"/>
+        <path class="ink" d="M118 245 l-4 7 M123 245 l0 8 M137 245 l0 8 M142 245 l4 7"/>
+      </g>
+      <!-- 5. les détails à l'encre -->
+      <g data-step="5">
+        <circle class="ink" cx="117" cy="179" r="8"/>
+        <circle class="ink" cx="143" cy="179" r="8"/>
+        <circle class="ink dot" cx="118" cy="180" r="3.5"/>
+        <circle class="ink dot" cx="142" cy="180" r="3.5"/>
+        <path class="ink dot" d="M126 189 L130 197 L134 189 Z"/>
+        <path class="ink" d="M119 212 q4 4 8 0 M133 212 q4 4 8 0 M126 224 q4 4 8 0"/>
+        <circle class="ink dot" cx="258" cy="116" r="5"/>
+        <circle class="ink dot" cx="322" cy="116" r="5"/>
+        <circle class="ink" cx="272" cy="160" r="3"/>
+        <circle class="ink" cx="308" cy="160" r="3"/>
+      </g>
+    </svg>
+    <div class="hidden-label" id="hiddenLabel">un dessin se cache ici…</div>
+  </div>
+
+  <section class="card" id="card"></section>
+</main>
+
+<script>
+// ── À personnaliser ─────────────────────────────────────────────
+const LETTER = `Billie,
+
+Ce dessin, tu vas pouvoir le porter pour de vrai.
+Papillon, chouette, ou les deux : c'est toi qui choisis, moi je t'accompagne.
+
+Joyeux Noël, je t'aime ❤️`;
+
+const RIDDLES = [
+  { q: "Avant tout, vérifions que c'est bien toi.<br>Complète : <b>Billie ……</b>",
+    a: ['prout'], hint: "Ça commence par un P et ça ne sent pas la rose 💨" },
+  { q: "Je tombe sans jamais me faire mal, je suis toute blanche et je disparais dans ta main. Qui suis-je ?",
+    a: ['neige', 'flocon', 'flocons', 'flocondeneige'], hint: "Il en faudrait un peu pour un vrai Noël ❄️" },
+  { q: "Je commence ma vie en rampant et je la finis en volant, avec des ailes plus jolies que tes pulls de Noël. Qui suis-je ?",
+    a: ['papillon', 'papillons'], hint: "Avant, j'étais une chenille 🐛" },
+  { q: "Je veille la nuit, je tourne la tête presque à 360°, on me dit sage… et contrairement à mon cousin, je n'ai pas d'aigrettes sur la tête. Qui suis-je ?",
+    a: ['chouette', 'chouettes'], hint: "Mon cousin, c'est le hibou. Moi, je suis sa cousine 🦉",
+    near: { hibou: "Presque ! Ça, c'est mon cousin à aigrettes 😉" } },
+  { q: "Je suis souvent noire, je coule, on me trouve dans les stylos… et parfois sous la peau, pour toujours. Qui suis-je ?",
+    a: ['encre', 'lencre'], hint: "Les poulpes en crachent quand ils ont peur 🐙" },
+  { q: "Dernière énigme ! Je suis le premier mois de l'année, celui des bonnes résolutions et de la galette. C'est aussi le mois de ton cadeau. Qui suis-je ?",
+    a: ['janvier'], hint: "Juste après décembre 📅" },
+];
+// ────────────────────────────────────────────────────────────────
+
+const TEASES = ["Hmm, non 😏", "Billie Prout, concentre-toi !", "Presque… ou pas du tout", "Essaie encore, je crois en toi", "Tu chauffes ? Non, tu gèles ❄️"];
+const KEY = 'billie-noel-step';
+const card = document.getElementById('card');
+const canvas = document.getElementById('canvas');
+const svg = canvas.querySelector('svg');
+let step = 0, fails = 0;
+try { step = Math.min(+localStorage.getItem(KEY) || 0, RIDDLES.length); } catch (e) {}
+
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  .trim().replace(/^(?:(?:le|la|les|un|une|des|du|de la)\s+|l')/, '').replace(/[^a-z]/g, '');
+
+// Prépare chaque trait pour qu'il se dessine
+svg.querySelectorAll('.ink').forEach(el => {
+  const len = Math.ceil(el.getTotalLength()) + 1;
+  el.style.strokeDasharray = len;
+  el.style.strokeDashoffset = len;
+});
+
+function draw(upTo, instant) {
+  svg.querySelectorAll('g[data-step]').forEach(g => {
+    if (+g.dataset.step > upTo) return;
+    g.querySelectorAll('.ink').forEach((el, i) => {
+      el.style.transitionDelay = instant ? '0s' : (i * 0.25) + 's';
+      if (instant) el.style.transition = 'none';
+      el.style.strokeDashoffset = 0;
+    });
+  });
+  if (upTo > 0) document.getElementById('hiddenLabel').style.opacity = 0;
+}
+
+function save() { try { localStorage.setItem(KEY, step); } catch (e) {} }
+
+function render() {
+  if (step >= RIDDLES.length) return finale();
+  fails = 0;
+  const r = RIDDLES[step];
+  const dots = RIDDLES.map((_, i) => `<i class="${i < step ? 'on' : ''}"></i>`).join('');
+  card.innerHTML = `
+    <div class="fade-in">
+      <div class="step">Énigme ${step + 1} / ${RIDDLES.length}</div>
+      <div class="dots">${dots}</div>
+      <p class="riddle">${r.q}</p>
+      <form id="f" autocomplete="off">
+        <input id="ans" placeholder="Ta réponse…" aria-label="Ta réponse" autocapitalize="off">
+        <button>Valider</button>
+      </form>
+      <p class="feedback" id="fb"></p>
+      <div id="hintBox"></div>
+    </div>`;
+  document.getElementById('f').onsubmit = check;
+}
+
+function check(e) {
+  e.preventDefault();
+  const r = RIDDLES[step], input = document.getElementById('ans'), fb = document.getElementById('fb');
+  const v = norm(input.value);
+  if (!v) return;
+  if (r.a.includes(v)) {
+    fb.className = 'feedback ok';
+    fb.textContent = step === RIDDLES.length - 1 ? "Bravo !! Regarde bien… ✨" : "Oui !! 💖";
+    input.disabled = true;
+    step++; save();
+    draw(Math.min(step, 5));
+    setTimeout(render, step >= RIDDLES.length ? 2600 : 1600);
+    return;
+  }
+  fails++;
+  fb.className = 'feedback';
+  fb.textContent = (r.near && r.near[v]) || TEASES[Math.floor(Math.random() * TEASES.length)];
+  input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
+  if (fails >= 2 && !document.getElementById('hintBtn') && !document.querySelector('.hint')) {
+    document.getElementById('hintBox').innerHTML = '<button class="link" id="hintBtn" type="button">Un petit indice ?</button>';
+    document.getElementById('hintBtn').onclick = () => {
+      document.getElementById('hintBox').innerHTML = `<p class="hint">${r.hint}</p>`;
+    };
+  }
+}
+
+function finale() {
+  draw(5, true);
+  setTimeout(() => canvas.classList.add('done'), 100);
+  card.innerHTML = `
+    <div class="fade-in">
+      <div class="ticket">
+        <div class="step">Bon cadeau</div>
+        <div class="big">Bon pour un tatouage 🦋🦉</div>
+        <dl>
+          <dt>Pour</dt><dd>Billie (Prout)</dd>
+          <dt>Motif</dt><dd>Papillon, chouette… ou les deux</dd>
+          <dt>Quand</dt><dd>Janvier 2027</dd>
+          <dt>Valable</dt><dd>Pour toujours, comme l'encre</dd>
+        </dl>
+      </div>
+      <p class="letter">${LETTER}</p>
+      <button class="link" id="again" type="button">Recommencer la chasse</button>
+    </div>`;
+  document.getElementById('again').onclick = () => {
+    step = 0; save(); location.reload();
+  };
+  confetti();
+}
+
+function confetti() {
+  const items = ['🦋', '🦉', '❤️', '✨', '💖'];
+  for (let i = 0; i < 45; i++) {
+    const s = document.createElement('span');
+    s.className = 'confetti';
+    s.textContent = items[i % items.length];
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.fontSize = (16 + Math.random() * 18) + 'px';
+    s.style.animationDuration = (3 + Math.random() * 3) + 's';
+    s.style.animationDelay = (Math.random() * 2) + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 9000);
+  }
+}
+
+// Neige
+(() => {
+  const c = document.getElementById('snow'), ctx = c.getContext('2d');
+  let flakes = [];
+  const resize = () => {
+    c.width = innerWidth; c.height = innerHeight;
+    flakes = Array.from({ length: Math.round(innerWidth / 12) }, () => ({
+      x: Math.random() * c.width, y: Math.random() * c.height,
+      r: 1 + Math.random() * 2.5, s: .3 + Math.random() * .9, d: Math.random() * 6.28,
+    }));
+  };
+  resize(); addEventListener('resize', resize);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  (function loop() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.fillStyle = 'rgba(255,255,255,.8)';
+    for (const f of flakes) {
+      f.y += f.s; f.d += .01; f.x += Math.sin(f.d) * .4;
+      if (f.y > c.height) { f.y = -5; f.x = Math.random() * c.width; }
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.28); ctx.fill();
+    }
+    requestAnimationFrame(loop);
+  })();
+})();
+
+// Démarrage
+if (step === 0) {
+  card.innerHTML = `
+    <div class="fade-in">
+      <p class="riddle">Un cadeau se cache derrière ce dessin.<br>Pour le révéler, il va falloir résoudre <b>${RIDDLES.length} énigmes</b>. Chaque bonne réponse ajoute un bout du dessin.</p>
+      <button id="go">C'est parti 🎁</button>
+    </div>`;
+  document.getElementById('go').onclick = render;
+} else {
+  draw(Math.min(step, 5), true);
+  render();
+}
+</script>
+</body>
+</html>
