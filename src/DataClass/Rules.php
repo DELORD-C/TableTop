@@ -35,7 +35,7 @@ final class Rules
     /** Creation of a new character (Player::$picks['creation']): the total rolled for real, shared between POINTS, each at most CREATION_CAP */
     public const CREATION_MIN = 30;
     public const CREATION_MAX = 70;
-    public const CREATION_CAP = 50;
+    public const CREATION_CAP = 40;
     /** Characters play their class alone up to the level before */
     public const SPEC_LEVEL = 4;
     private const KEYS = ['label', 'stats', 'grant', 'points', 'create'];
