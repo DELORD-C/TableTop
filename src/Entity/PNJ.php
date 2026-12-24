@@ -75,7 +75,7 @@ class PNJ implements GameAwareInterface
     /*
      * The bestiary holds level 1 values for 4 characters, fights scale them to the group (Game::getLevel, Game::getHeroCount):
      * +25% PV per level (a level 10 boss takes 10 hits or more), +20% PV per character above 4 (-20% below, x0.6 at least, none yet: 4),
-     * +2% to hit per level, +1 fixed damage every 2 levels.
+     * +2% to hit per level, +1 fixed damage every 2 levels, which the note's "+N" damage takes too (scaledNote).
      * ponytail: linear factors, tune them here when the specs give the players more per level
      */
     public function scaledPVM(int $level, int $players = 4): int
@@ -84,6 +84,13 @@ class PNJ implements GameAwareInterface
     }
     public function scaledHit(int $level): int { return min(95, ($this->hit ?? 50) + 2 * max(0, $level - 1)); }
     public function scaledDmgFixed(int $level): int { return ($this->dmg_fixed ?? 0) + intdiv(max(0, $level - 1), 2); }
+
+    /** The note with its damage written "1d6+N" or "2d6+4+N" at the group level: N is the same bonus as the fixed damage (scaledDmgFixed) */
+    public function scaledNote(int $level): string
+    {
+        $bonus = intdiv(max(0, $level - 1), 2);
+        return preg_replace_callback('/(\d+d\d+)(?:\+(\d+))?\+N\b/', fn (array $m) => $m[1] . (($n = (int) ($m[2] ?? 0) + $bonus) ? '+' . $n : ''), $this->note ?? '');
+    }
 
     /** @return array<string, array{label: string, target: int}> */
     public function getTests(): array

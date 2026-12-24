@@ -11,6 +11,7 @@
  *   Boss  40-60 PV, 2d6+2, 55 %, une capacité de zone tous les 2-3 rounds.
  * Les combats montent ces valeurs au groupe (PNJ::scaledPVM) : +25 % de PV par niveau au-dessus de 1, +20 % par joueur
  * au-delà de 4 (-20 % en dessous), +2 % pour toucher par niveau, +1 dégât fixe tous les 2 niveaux.
+ * Dans les notes, « +N » marque les dégâts qui suivent ce même bonus (1d6+N à tous) : la fiche du PNJ affiche la valeur du groupe.
  */
 
 return [
@@ -35,7 +36,7 @@ return [
         ['Élémentaire de magma', 10, 25, 1, 0, 45, 50, 15, 5, 30, "Soldat · Rivage de l'Éveil. Coulée de roche fondue. Toucher à mains nues : 1 dégât de brûlure à l'attaquant."],
         ["Fragment d'obsidienne", 8, 40, 1, 0, 45, 45, 10, 5, 35, "Soldat · Rivage de l'Éveil. Éclat tranchant animé. Les armes contondantes lui font +2 dégâts."],
         ['Colosse de basalte', 16, 15, 1, 2, 40, 70, 5, 5, 20, "Brute · Rivage de l'Éveil. Lent et massif : agit en dernier quoi qu'il arrive."],
-        ['Élémentaire de feu déchaîné', 20, 50, 2, 0, 45, 40, 40, 5, 40, "Élite · Rivage de l'Éveil. Tous les 3 rounds, vague de chaleur : 1d4 dégâts à tous les joueurs proches."],
+        ['Élémentaire de feu déchaîné', 20, 50, 2, 0, 45, 40, 40, 5, 40, "Élite · Rivage de l'Éveil. Tous les 3 rounds, vague de chaleur : 1d4+N dégâts à tous les joueurs proches."],
 
         // Rivage de l'Éveil : gorlocs de la côte
         ['Crabe des marées', 5, 35, 1, 0, 35, 40, 5, 5, 35, "Sbire · Côtes. Carapace dure, pinces sèches."],
@@ -98,7 +99,7 @@ return [
         ['Élémentaire de glace', 10, 30, 1, 0, 45, 50, 20, 5, 35, "Soldat · Travée d'Azur. Son toucher ralentit : la cible agit en dernier au round suivant."],
         ['Lieur de givre primaliste', 9, 35, 1, 0, 45, 25, 50, 25, 40, "Soldat · Travée d'Azur. Prison de glace : une fois par combat, un joueur perd son tour."],
         ['Géant de givre', 16, 20, 1, 2, 40, 70, 15, 10, 30, "Brute · Travée d'Azur. Le feu lui fait +2 dégâts."],
-        ["Matriarche de l'hiver", 21, 40, 2, 0, 50, 40, 60, 40, 45, "Élite · Travée d'Azur. Tous les 3 rounds, blizzard : 1d4 dégâts à tous et -10 % de toucher pour les joueurs ce round."],
+        ["Matriarche de l'hiver", 21, 40, 2, 0, 50, 40, 60, 40, 45, "Élite · Travée d'Azur. Tous les 3 rounds, blizzard : 1d4+N dégâts à tous et -10 % de toucher pour les joueurs ce round."],
 
         // Thaldraszus : vol de l'Infini
         ['Dragonnet infini', 5, 55, 1, 0, 35, 25, 30, 5, 45, "Sbire · Thaldraszus. Petit dragon de bronze terni, aux écailles qui scintillent hors du temps."],
@@ -119,14 +120,14 @@ return [
         ['Mécanisme de garde', 9, 35, 1, 0, 45, 50, 25, 5, 40, "Soldat · Thaldraszus. Répète « Intrus » en titanique. Un test de Mental à -20 peut le remettre en veille."],
         ['Tourelle titanique', 8, 45, 1, 0, 45, 30, 30, 5, 60, "Soldat · Thaldraszus. Fixe, tire à distance. Désactivable par un test de Mental sur son socle."],
         ['Construct de pierre', 16, 20, 1, 2, 40, 70, 10, 5, 30, "Brute · Thaldraszus. Insensible au poison et au saignement."],
-        ['Sentinelle titanique déréglée', 22, 35, 2, 0, 50, 60, 45, 5, 50, "Élite · Thaldraszus. Rayon de purge : tous les 3 rounds, 2d6 sur un joueur, la moitié en réussissant un test de Physique."],
+        ['Sentinelle titanique déréglée', 22, 35, 2, 0, 50, 60, 45, 5, 50, "Élite · Thaldraszus. Rayon de purge : tous les 3 rounds, 2d6+N sur un joueur, la moitié en réussissant un test de Physique."],
 
         // Valdrakken : bas-fonds et tavernes
         ['Tire-laine', 4, 60, 0, 2, 35, 25, 25, 40, 55, "Sbire · Valdrakken. Préfère voler une bourse (1d6 po) que se battre."],
         ['Bagarreur de taverne', 9, 30, 1, 0, 45, 55, 10, 25, 25, "Soldat · Valdrakken. Ivre, se bat aux poings et à la chaise. Ne cherche pas à tuer."],
-        ['Mercenaire gobelin', 8, 50, 1, 1, 45, 35, 35, 40, 45, "Soldat · Valdrakken. Tromblon : 1d6+1 à distance. Change de camp contre 20 po (test Social)."],
+        ['Mercenaire gobelin', 8, 50, 1, 1, 45, 35, 35, 40, 45, "Soldat · Valdrakken. Tromblon : 1d6+1+N à distance. Change de camp contre 20 po (test Social)."],
         ['Videur ogre', 16, 20, 1, 2, 40, 75, 5, 15, 25, "Brute · Valdrakken. Attrape un joueur et le jette dehors : il quitte le combat 1 round."],
-        ['Duelliste dracthyr renégat', 21, 55, 2, 0, 50, 55, 40, 35, 50, "Élite · Valdrakken. Riposte : une fois par round, quand un joueur le rate au corps à corps, il le frappe aussitôt (1d6)."],
+        ['Duelliste dracthyr renégat', 21, 55, 2, 0, 50, 55, 40, 35, 50, "Élite · Valdrakken. Riposte : une fois par round, quand un joueur le rate au corps à corps, il le frappe aussitôt (1d6+N)."],
 
         // Confins Interdits : ruines dracthyres
         ['Esprit dracthyr égaré', 5, 50, 0, 2, 40, 15, 35, 20, 45, "Sbire · Confins Interdits. Murmure des noms oubliés de l'Éveil."],
@@ -140,33 +141,33 @@ return [
         ['Niffen fouisseur', 9, 35, 1, 0, 45, 50, 20, 20, 45, "Soldat · Gouffre de Zaralek. Creuse : peut disparaître sous terre 1 round et ressortir derrière un joueur."],
         ['Niffen lance-pierres', 8, 45, 1, 0, 45, 35, 20, 20, 55, "Soldat · Gouffre de Zaralek. Tire des cailloux de lave refroidie à distance."],
         ['Contremaître niffen', 15, 30, 1, 2, 40, 55, 35, 40, 40, "Brute · Gouffre de Zaralek. Pioche géante. Négocie volontiers (test Social) si on lui laisse son butin."],
-        ['Chef de tunnel niffen', 20, 40, 2, 0, 50, 50, 45, 45, 50, "Élite · Gouffre de Zaralek. Peut provoquer un éboulement une fois : 1d6 à tous, test de Physique pour éviter."],
+        ['Chef de tunnel niffen', 20, 40, 2, 0, 50, 50, 45, 45, 50, "Élite · Gouffre de Zaralek. Peut provoquer un éboulement une fois : 1d6+N à tous, test de Physique pour éviter."],
 
         // Gouffre de Zaralek : bêtes des profondeurs
         ['Papillon cendré', 4, 60, 0, 2, 35, 10, 10, 5, 50, "Sbire · Gouffre de Zaralek. Ses écailles brûlent les yeux : -5 de toucher à la cible."],
         ['Escargot de lave', 10, 15, 1, 0, 45, 45, 5, 5, 25, "Soldat · Gouffre de Zaralek. Lent. Sa trace brûle : 1 dégât à qui passe derrière lui."],
         ['Rampeur des profondeurs', 8, 45, 1, 0, 45, 45, 10, 5, 50, "Soldat · Gouffre de Zaralek. Insecte géant à multiples pattes. Grimpe aux parois."],
         ['Scarabée de feu', 15, 30, 1, 2, 40, 60, 5, 5, 35, "Brute · Gouffre de Zaralek, grottes. Même espèce que ceux de la grotte de la Ligue, en plus gros."],
-        ['Ver des cavernes géant', 22, 25, 2, 0, 45, 70, 5, 5, 40, "Élite · Gouffre de Zaralek. Surgit du sol : attaque surprise. Avale un joueur sur un 01-05 (2d6 de plus au round suivant s'il n'est pas libéré)."],
+        ['Ver des cavernes géant', 22, 25, 2, 0, 45, 70, 5, 5, 40, "Élite · Gouffre de Zaralek. Surgit du sol : attaque surprise. Avale un joueur sur un 01-05 (2d6+N de plus au round suivant s'il n'est pas libéré)."],
 
         // Toutes zones : fidèles de la Flamme (cultes de Fyrakk)
         ['Acolyte de la Flamme', 5, 40, 1, 0, 35, 30, 30, 20, 35, "Sbire · Toutes zones. Cultiste encapuchonné, marque d'une flamme noire sur la main."],
-        ['Pyromancien de la Flamme', 8, 40, 1, 1, 45, 25, 55, 30, 40, "Soldat · Toutes zones. Boule de feu : 1d6+1 à distance."],
+        ['Pyromancien de la Flamme', 8, 40, 1, 1, 45, 25, 55, 30, 40, "Soldat · Toutes zones. Boule de feu : 1d6+1+N à distance."],
         ['Dragonide de la Flamme', 10, 40, 1, 0, 45, 55, 20, 15, 40, "Soldat · Toutes zones. Dragonide enflammé, sert le culte par la peur."],
         ['Écorce-brûlée', 16, 20, 1, 2, 40, 65, 20, 5, 35, "Brute · Toutes zones. Ancien protecteur sylvestre corrompu par la flamme. Le givre lui fait +2 dégâts."],
-        ['Porte-flamme', 21, 45, 2, 0, 50, 45, 55, 40, 45, "Élite · Toutes zones. Tous les 3 rounds, enflamme le sol : 1d4 à tous les joueurs au contact."],
+        ['Porte-flamme', 21, 45, 2, 0, 50, 45, 55, 40, 45, "Élite · Toutes zones. Tous les 3 rounds, enflamme le sol : 1d4+N à tous les joueurs au contact."],
 
         // Rencontres uniques : boss
-        ['Seigneur de guerre Sargha', 50, 40, 2, 2, 55, 70, 40, 40, 50, "Boss · Rivage de l'Éveil. Cheffe djaradine qui pille les œufs de dragons. Tous les 3 rounds, Fléau de lave : 1d6 à tous. À la moitié de ses PV, appelle 1d2 Chien de lave. Butin : Hache de Sargha."],
-        ['Balakar Khan', 55, 50, 2, 2, 55, 70, 35, 50, 55, "Boss · Plaines d'Ohn'ahra. Khan du clan Nokhud, a juré de soumettre les centaures. Charge (round 1 et sous 50 % PV) : 2d6+4. Défi du khan : si un joueur l'affronte seul 2 rounds, les lanciers reculent."],
-        ['Erkhart Veine-d\'orage', 45, 50, 2, 2, 55, 40, 70, 45, 55, "Boss · Plaines d'Ohn'ahra. Haut primaliste de la tempête. Tous les 2 rounds, Chaîne d'éclairs : 1d6 sur 3 joueurs. Bouclier d'orage tant qu'un Élémentaire de foudre est en vie : -2 dégâts reçus."],
+        ['Seigneur de guerre Sargha', 50, 40, 2, 2, 55, 70, 40, 40, 50, "Boss · Rivage de l'Éveil. Cheffe djaradine qui pille les œufs de dragons. Tous les 3 rounds, Fléau de lave : 1d6+N à tous. À la moitié de ses PV, appelle 1d2 Chien de lave. Butin : Hache de Sargha."],
+        ['Balakar Khan', 55, 50, 2, 2, 55, 70, 35, 50, 55, "Boss · Plaines d'Ohn'ahra. Khan du clan Nokhud, a juré de soumettre les centaures. Charge (round 1 et sous 50 % PV) : 2d6+4+N. Défi du khan : si un joueur l'affronte seul 2 rounds, les lanciers reculent."],
+        ['Erkhart Veine-d\'orage', 45, 50, 2, 2, 55, 40, 70, 45, 55, "Boss · Plaines d'Ohn'ahra. Haut primaliste de la tempête. Tous les 2 rounds, Chaîne d'éclairs : 1d6+N sur 3 joueurs. Bouclier d'orage tant qu'un Élémentaire de foudre est en vie : -2 dégâts reçus."],
         ['Kragg Croc-Noir', 50, 45, 2, 2, 55, 70, 25, 30, 50, "Boss · Travée d'Azur. Roi de guerre des gnolls Rohzor. Hurlement (1 fois par combat) : les gnolls rejouent leur tour. Sous 15 PV, fuit si un chemin est libre."],
-        ['Écho de Leymor', 45, 35, 2, 2, 55, 50, 70, 5, 50, "Boss · Travée d'Azur. Reflet corrompu de l'antique gardien des lignes telluriques du Caveau d'Azur. Tous les 3 rounds, Explosion tellurique : 1d6 à tous. Chaque Fragment arcanique en vie lui rend 2 PV par round."],
+        ['Écho de Leymor', 45, 35, 2, 2, 55, 50, 70, 5, 50, "Boss · Travée d'Azur. Reflet corrompu de l'antique gardien des lignes telluriques du Caveau d'Azur. Tous les 3 rounds, Explosion tellurique : 1d6+N à tous. Chaque Fragment arcanique en vie lui rend 2 PV par round."],
         ['Chronikar', 55, 55, 2, 2, 55, 55, 75, 30, 60, "Boss · Thaldraszus. Dragonne du vol de l'Infini qui veut réécrire l'Éveil. Tous les 3 rounds, Sable du temps : un joueur rejoue le round précédent (ses PV reviennent à leur valeur d'alors). Butin : Sablier fêlé de l'Infini."],
-        ['Vexmoor, maître-espion de la Cabale', 45, 60, 2, 2, 55, 50, 55, 70, 70, "Boss · Valdrakken. Tête visible de la Cabale. Fumigène (1 fois) : disparaît 1 round et revient derrière le joueur le plus faible, +2d6. Parle beaucoup : un test Social réussi lui arrache une information sur les commanditaires."],
-        ['Kurog Totem-Sinistre', 60, 45, 2, 3, 55, 75, 65, 40, 50, "Boss · Thaldraszus, fin d'acte. Tauren primaliste qui a dérobé le pouvoir des quatre éléments. Change d'élément tous les 2 rounds (1d4) : 1 Feu (1d6 à tous), 2 Givre (un joueur perd son tour), 3 Terre (-2 dégâts reçus), 4 Foudre (2d6 sur un joueur). Prévu pour un groupe de niveau 3+."],
-        ['Grondeterre, le ver ancien', 60, 25, 2, 3, 55, 80, 10, 5, 45, "Boss · Gouffre de Zaralek. Ver millénaire qui creuse les tunnels du Gouffre. Tous les 2 rounds, s'enfouit puis ressurgit : 2d6 au joueur le plus proche, test de Physique pour moitié. Ses Rampeurs viennent de ses œufs."],
-        ['Hydre des Confins', 60, 40, 2, 2, 55, 70, 20, 5, 55, "Boss · Confins Interdits. Hydre noire à trois têtes, résultat d'une expérience de Neltharion. Attaque 3 fois par round (une par tête, 1d6+2 chacune) : chaque tête a 20 PV, l'hydre meurt quand les trois tombent. Une tête tranchée par une arme de feu ne repousse pas, sinon elle repousse avec 10 PV au bout de 2 rounds."],
+        ['Vexmoor, maître-espion de la Cabale', 45, 60, 2, 2, 55, 50, 55, 70, 70, "Boss · Valdrakken. Tête visible de la Cabale. Fumigène (1 fois) : disparaît 1 round et revient derrière le joueur le plus faible, +2d6+N. Parle beaucoup : un test Social réussi lui arrache une information sur les commanditaires."],
+        ['Kurog Totem-Sinistre', 60, 45, 2, 3, 55, 75, 65, 40, 50, "Boss · Thaldraszus, fin d'acte. Tauren primaliste qui a dérobé le pouvoir des quatre éléments. Change d'élément tous les 2 rounds (1d4) : 1 Feu (1d6+N à tous), 2 Givre (un joueur perd son tour), 3 Terre (-2 dégâts reçus), 4 Foudre (2d6+N sur un joueur). Prévu pour un groupe de niveau 3+."],
+        ['Grondeterre, le ver ancien', 60, 25, 2, 3, 55, 80, 10, 5, 45, "Boss · Gouffre de Zaralek. Ver millénaire qui creuse les tunnels du Gouffre. Tous les 2 rounds, s'enfouit puis ressurgit : 2d6+N au joueur le plus proche, test de Physique pour moitié. Ses Rampeurs viennent de ses œufs."],
+        ['Hydre des Confins', 60, 40, 2, 2, 55, 70, 20, 5, 55, "Boss · Confins Interdits. Hydre noire à trois têtes, résultat d'une expérience de Neltharion. Attaque 3 fois par round (une par tête, 1d6+2+N chacune) : chaque tête a 20 PV, l'hydre meurt quand les trois tombent. Une tête tranchée par une arme de feu ne repousse pas, sinon elle repousse avec 10 PV au bout de 2 rounds."],
     ],
 
     // nom, rareté (1-5), tags, composition, description [, disposition, menace par défaut]

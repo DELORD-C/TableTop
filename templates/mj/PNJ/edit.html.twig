@@ -3,6 +3,18 @@
 {% block main %}
     <div class="container-fluid px-4 d-flex align-items-center flex-column">
         <h1>Modifier un PNJ</h1>
+        {% set pnj = form.vars.value %}
+        {% set game = app.user.game %}
+        {% if game %}
+            {# what the fights make of it (PNJ::scaled*): the sheet below holds the level 1 values for 4 characters #}
+            <div class="alert alert-secondary w-100" style="max-width: 50rem">
+                <strong>Au niveau {{ game.level }}, à {{ game.heroCount ?: 4 }} joueurs :</strong>
+                {{ pnj.scaledPVM(game.level, game.heroCount) }} PV, {{ pnj.scaledHit(game.level) }} % pour toucher,
+                {{ pnj.dmgDice ? pnj.dmgDice ~ 'd6+' }}{{ pnj.scaledDmgFixed(game.level) }} de dégâts.
+                {% if pnj.note %}<br>{{ pnj.scaledNote(game.level) }}{% endif %}
+                <div class="small text-secondary mt-1">Dans la note, écrire les dégâts qui suivent le niveau avec « +N » (1d6+N, 2d6+4+N) : N vaut +1 tous les 2 niveaux.</div>
+            </div>
+        {% endif %}
         {{ form(form) }}
     </div>
 {% endblock %}

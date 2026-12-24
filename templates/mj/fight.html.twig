@@ -111,7 +111,7 @@
                             <input id="pnj-search" class="form-control form-control-sm mb-2" placeholder="Rechercher dans le bestiaire" aria-label="Rechercher un PNJ">
                             <ul class="bestiary">
                                 {% for pnj in pnjs %}
-                                    <li class="pnj-card">
+                                    <li class="pnj-card" title="{{ pnj.scaledNote(encounter.game.level) }}">
                                         <span class="portrait is-pnj sm"><img src="{{ pnj.picture }}" alt="" loading="lazy"></span>
                                         <h6><a href="{{ path('app_mj_pnj_edit', {pnj: pnj.id}) }}" target="_blank" title="Voir et modifier la fiche">{{ pnj.name }}</a></h6>
                                         <small class="text-secondary text-nowrap">{{ pnj.scaledPVM(encounter.game.level, encounter.game.heroCount) }} PV</small>
