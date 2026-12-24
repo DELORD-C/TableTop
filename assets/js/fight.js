@@ -56,6 +56,28 @@ function beep() {
     }
 }
 
+// A fight is running (MJ or player page): keep the screen on. The browser drops the lock when the tab is hidden,
+// so it is taken again when the page comes back; leaving the fight page releases it.
+let wakeLock = null;
+
+async function keepAwake() {
+    if (!document.querySelector('[data-live="fight-header"]')) {
+        wakeLock?.release();
+        wakeLock = null;
+        return;
+    }
+    if ((wakeLock && !wakeLock.released) || document.hidden || !navigator.wakeLock) return;
+    try {
+        wakeLock = await navigator.wakeLock.request('screen');
+    } catch (e) {
+        // refused (battery saver, no user gesture yet on some browsers): the screen just sleeps as before
+    }
+}
+
+// My own PV dropped from someone else's action (MJ, enemy hit): a long buzz. My own −/+ already changed the
+// previous region, so they don't buzz.
+const myHp = (root) => parseInt(root.querySelector('.stat-controls.hp span')?.textContent, 10);
+
 // Blocks marked [data-fold] keep what the player folded or unfolded, across live refreshes and visits.
 // live.js re-renders them even while open.
 function folds() {
@@ -82,10 +104,14 @@ document.addEventListener('turbo:load', () => {
     restoreFolds();
     initSortable();
     checkTurn(false);
+    keepAwake();
 });
+
+document.addEventListener('visibilitychange', keepAwake);
 
 document.addEventListener('live:replaced', (e) => {
     if (e.target.dataset.live === 'fight-abilities') restoreFolds();
     if (e.target.dataset.live === 'fight-order') initSortable();
     if (e.target.dataset.live === 'fight-turn') checkTurn(true);
+    if (e.target.dataset.live === 'fight-me' && myHp(e.target) < myHp(e.detail.previous)) navigator.vibrate?.(400);
 });
