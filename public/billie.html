@@ -128,13 +128,16 @@
         <path class="ink" d="M160 192 C 150 206, 148 226, 147 243"/>
         <path class="ink" d="M118 245 l-4 7 M123 245 l0 8 M137 245 l0 8 M142 245 l4 7"/>
       </g>
-      <!-- 5. les détails à l'encre -->
+      <!-- 5. le visage de la chouette -->
       <g data-step="5">
         <circle class="ink" cx="117" cy="179" r="8"/>
         <circle class="ink" cx="143" cy="179" r="8"/>
         <circle class="ink dot" cx="118" cy="180" r="3.5"/>
         <circle class="ink dot" cx="142" cy="180" r="3.5"/>
         <path class="ink dot" d="M126 189 L130 197 L134 189 Z"/>
+      </g>
+      <!-- 6. les derniers détails -->
+      <g data-step="6">
         <path class="ink" d="M119 212 q4 4 8 0 M133 212 q4 4 8 0 M126 224 q4 4 8 0"/>
         <circle class="ink dot" cx="258" cy="116" r="5"/>
         <circle class="ink dot" cx="322" cy="116" r="5"/>
@@ -152,33 +155,36 @@
 // ── À personnaliser ─────────────────────────────────────────────
 const LETTER = `Billie,
 
-Ce dessin, tu vas pouvoir le porter pour de vrai.
-Papillon, chouette, ou les deux : c'est toi qui choisis, moi je t'accompagne.
+Toi qui casses tout ce que tu touches, voilà enfin un truc incassable : un dessin sous la peau, pour toujours.
+Papillon, chouette, ou les deux : c'est toi qui choisis. Moi je te tiens la main (et promis, je ne te lance rien pendant la séance).
 
 Joyeux Noël, je t'aime ❤️`;
 
+// a = réponses exactes acceptées, has = il suffit que la réponse contienne ce mot
 const RIDDLES = [
   { q: "Avant tout, vérifions que c'est bien toi.<br>Complète : <b>Billie ……</b>",
     a: ['prout'], hint: "Ça commence par un P et ça ne sent pas la rose 💨" },
-  { q: "Je tombe sans jamais me faire mal, je suis toute blanche et je disparais dans ta main. Qui suis-je ?",
-    a: ['neige', 'flocon', 'flocons', 'flocondeneige'], hint: "Il en faudrait un peu pour un vrai Noël ❄️" },
-  { q: "Je commence ma vie en rampant et je la finis en volant, avec des ailes plus jolies que tes pulls de Noël. Qui suis-je ?",
-    a: ['papillon', 'papillons'], hint: "Avant, j'étais une chenille 🐛" },
-  { q: "Je veille la nuit, je tourne la tête presque à 360°, on me dit sage… et contrairement à mon cousin, je n'ai pas d'aigrettes sur la tête. Qui suis-je ?",
-    a: ['chouette', 'chouettes'], hint: "Mon cousin, c'est le hibou. Moi, je suis sa cousine 🦉",
-    near: { hibou: "Presque ! Ça, c'est mon cousin à aigrettes 😉" } },
-  { q: "Je suis souvent noire, je coule, on me trouve dans les stylos… et parfois sous la peau, pour toujours. Qui suis-je ?",
-    a: ['encre', 'lencre'], hint: "Les poulpes en crachent quand ils ont peur 🐙" },
-  { q: "Dernière énigme ! Je suis le premier mois de l'année, celui des bonnes résolutions et de la galette. C'est aussi le mois de ton cadeau. Qui suis-je ?",
+  { q: "Souviens-toi : un bar gaming, quelques shooters… et toi qui te fais détruire. C'était à quel jeu ?",
+    a: ['ssb', 'ssbu'], has: 'smash', hint: "Mario, Pikachu et Link qui se tapent dessus 👊" },
+  { q: "Elle chasse surtout… ses croquettes, et elle ne supporte pas les inconnus. Comment s'appelle la reine de la maison ?",
+    a: ['artemis'], hint: "Une déesse grecque de la chasse 🏹 (ironique, vu ses talents)" },
+  { q: "Tu casses tout ce que tu touches, ton propre corps compris. Qu'est-ce que tu as réussi à te fêler… juste en toussant ?",
+    a: [], has: 'cote', hint: "Tu en as 24, tu en as abîmé 2 🫁" },
+  { q: "Moi je passe des heures à essayer de les attraper, toi tu voudrais qu'on les laisse tranquilles. Qui sont-ils ?",
+    a: [], has: 'poisson', hint: "Ils font des bulles 🫧" },
+  { q: "Grande nouvelle de l'année : tu viens d'entrer dans un groupe de punk/metal. Ton rôle ?",
+    a: ['voix', 'vocaliste'], has: 'chant', hint: "🎤🤘 (et ce n'est pas la batterie)" },
+  { q: "Dernière énigme ! Premier mois de l'année, celui des bonnes résolutions et de la galette (que tu vas engloutir comme un porcine dragon épique). C'est aussi le mois de ton cadeau. Lequel ?",
     a: ['janvier'], hint: "Juste après décembre 📅" },
 ];
 // ────────────────────────────────────────────────────────────────
 
-const TEASES = ["Hmm, non 😏", "Billie Prout, concentre-toi !", "Presque… ou pas du tout", "Essaie encore, je crois en toi", "Tu chauffes ? Non, tu gèles ❄️"];
+const TEASES = ["Hmm, non 😏", "Billie Prout, concentre-toi !", "Même Artémis aurait trouvé…", "Tu vas pas pleurer quand même ? 😢", "Essaie encore, je crois en toi", "Tu chauffes ? Non, tu gèles ❄️"];
 const KEY = 'billie-noel-step';
 const card = document.getElementById('card');
 const canvas = document.getElementById('canvas');
 const svg = canvas.querySelector('svg');
+const LAYERS = svg.querySelectorAll("g[data-step]").length;
 let step = 0, fails = 0;
 try { step = Math.min(+localStorage.getItem(KEY) || 0, RIDDLES.length); } catch (e) {}
 
@@ -231,12 +237,12 @@ function check(e) {
   const r = RIDDLES[step], input = document.getElementById('ans'), fb = document.getElementById('fb');
   const v = norm(input.value);
   if (!v) return;
-  if (r.a.includes(v)) {
+  if (r.a.includes(v) || (r.has && v.includes(r.has))) {
     fb.className = 'feedback ok';
     fb.textContent = step === RIDDLES.length - 1 ? "Bravo !! Regarde bien… ✨" : "Oui !! 💖";
     input.disabled = true;
     step++; save();
-    draw(Math.min(step, 5));
+    draw(Math.min(step, LAYERS));
     setTimeout(render, step >= RIDDLES.length ? 2600 : 1600);
     return;
   }
@@ -245,7 +251,7 @@ function check(e) {
   fb.textContent = (r.near && r.near[v]) || TEASES[Math.floor(Math.random() * TEASES.length)];
   input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake');
   if (fails >= 2 && !document.getElementById('hintBtn') && !document.querySelector('.hint')) {
-    document.getElementById('hintBox').innerHTML = '<button class="link" id="hintBtn" type="button">Un petit indice ?</button>';
+    document.getElementById('hintBox').innerHTML = '<button class="link" id="hintBtn" type="button">Je te lance un indice ? (promis, je vise pas)</button>';
     document.getElementById('hintBtn').onclick = () => {
       document.getElementById('hintBox').innerHTML = `<p class="hint">${r.hint}</p>`;
     };
@@ -253,7 +259,7 @@ function check(e) {
 }
 
 function finale() {
-  draw(5, true);
+  draw(LAYERS, true);
   setTimeout(() => canvas.classList.add('done'), 100);
   card.innerHTML = `
     <div class="fade-in">
@@ -265,6 +271,7 @@ function finale() {
           <dt>Motif</dt><dd>Papillon, chouette… ou les deux</dd>
           <dt>Quand</dt><dd>Janvier 2027</dd>
           <dt>Valable</dt><dd>Pour toujours, comme l'encre</dd>
+          <dt>Condition</dt><dd>Ne rien te casser d'ici là 🩹</dd>
         </dl>
       </div>
       <p class="letter">${LETTER}</p>
@@ -325,7 +332,7 @@ if (step === 0) {
     </div>`;
   document.getElementById('go').onclick = render;
 } else {
-  draw(Math.min(step, 5), true);
+  draw(Math.min(step, LAYERS), true);
   render();
 }
 </script>
