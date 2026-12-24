@@ -1208,7 +1208,7 @@ return [
             ],
             'Hors-la-loi' => [
                 'grant' => ['base-hors-la-loi'],
-                'stats' => ['PVM' => 3, 'PCM' => 3, 'social' => 15, 'speed' => 5],
+                'stats' => ['PVM' => 3, 'PCM' => 3, 'speed' => 5],
                 'levels' => [
                     4 => [
                         [
@@ -1226,27 +1226,27 @@ return [
                         [
                             'grant' => ['horsla-des'],
                             'label' => 'Voie du parieur',
-                            'stats' => ['social' => 5],
+                            'stats' => ['PVM' => 3],
                         ],
                     ],
                     6 => [
                         [
                             'label' => 'Signature',
-                            'stats' => ['PVM' => 3, 'PCM' => 1, 'social' => 5, 'speed' => 5],
+                            'stats' => ['PVM' => 3, 'PCM' => 1, 'speed' => 5],
                             'grant' => ['horsla-coup-grace'],
                         ],
                     ],
                     7 => [
                         [
                             'label' => 'Inspiration',
-                            'stats' => ['PVM' => 2, 'social' => 5],
+                            'stats' => ['PVM' => 2],
                             'create' => 1,
                         ],
                     ],
                     8 => [
                         [
                             'label' => 'Voie de l\'adrénaline',
-                            'stats' => ['social' => 5],
+                            'stats' => ['PVM' => 3],
                             'grant' => ['horsla-adrenaline'],
                         ],
                         [
@@ -1258,7 +1258,7 @@ return [
                     9 => [
                         [
                             'label' => 'Maîtrise',
-                            'stats' => ['PVM' => 3, 'PCM' => 1, 'social' => 5, 'speed' => 5, 'perception' => 5],
+                            'stats' => ['PVM' => 3, 'PCM' => 1, 'speed' => 5, 'perception' => 5],
                             'grant' => ['horsla-maitrise'],
                         ],
                     ],
@@ -1931,7 +1931,7 @@ return [
             ],
             'Maîtrise des bêtes' => [
                 'grant' => ['base-maitrise-betes'],
-                'stats' => ['PVM' => 2, 'PCM' => 3, 'social' => 15, 'speed' => 5, 'perception' => 5],
+                'stats' => ['PVM' => 2, 'PCM' => 3, 'speed' => 5, 'perception' => 5],
                 'levels' => [
                     4 => [
                         [
@@ -1955,14 +1955,14 @@ return [
                     6 => [
                         [
                             'label' => 'Signature',
-                            'stats' => ['PVM' => 2, 'PCM' => 1, 'social' => 5, 'speed' => 5, 'perception' => 5],
+                            'stats' => ['PVM' => 2, 'PCM' => 1, 'speed' => 5, 'perception' => 5],
                             'grant' => ['bm-bete-sauvage'],
                         ],
                     ],
                     7 => [
                         [
                             'label' => 'Inspiration',
-                            'stats' => ['PVM' => 2, 'social' => 5],
+                            'stats' => ['PVM' => 2],
                             'create' => 1,
                         ],
                     ],
@@ -2413,7 +2413,7 @@ return [
             ],
             'Démonologie' => [
                 'grant' => ['base-demonologie'],
-                'stats' => ['PVM' => 2, 'PMM' => 3, 'social' => 15, 'speed' => 5],
+                'stats' => ['PVM' => 2, 'PMM' => 3, 'speed' => 5],
                 'levels' => [
                     4 => [
                         [
@@ -2437,14 +2437,14 @@ return [
                     6 => [
                         [
                             'label' => 'Signature',
-                            'stats' => ['PVM' => 2, 'PMM' => 1, 'social' => 5, 'speed' => 5],
+                            'stats' => ['PVM' => 2, 'PMM' => 1, 'speed' => 5],
                             'grant' => ['demono-traqueffrois'],
                         ],
                     ],
                     7 => [
                         [
                             'label' => 'Inspiration',
-                            'stats' => ['PVM' => 2, 'social' => 5],
+                            'stats' => ['PVM' => 2],
                             'create' => 1,
                         ],
                     ],
@@ -2463,7 +2463,7 @@ return [
                     9 => [
                         [
                             'label' => 'Maîtrise',
-                            'stats' => ['PVM' => 2, 'PMM' => 1, 'social' => 5, 'speed' => 5, 'perception' => 5],
+                            'stats' => ['PVM' => 2, 'PMM' => 1, 'speed' => 5, 'perception' => 5],
                             'grant' => ['demono-maitrise'],
                         ],
                     ],
@@ -2514,7 +2514,7 @@ return [
         'specs' => [
             'Augmentation' => [
                 'grant' => ['base-augmentation'],
-                'stats' => ['PVM' => 2, 'PMM' => 3, 'social' => 15, 'speed' => 5],
+                'stats' => ['PVM' => 2, 'PMM' => 3, 'social' => 10, 'speed' => 5],
                 'levels' => [
                     4 => [
                         [
