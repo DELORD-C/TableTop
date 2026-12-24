@@ -34,18 +34,16 @@
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     font-family: 'Caveat', cursive; font-size: 1.5rem; color: var(--muted); transition: opacity .8s;
   }
-  .ink { fill: none; fill-opacity: 0; stroke: var(--ink); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; transition: stroke-dashoffset 1.8s ease-in-out, fill-opacity 1.6s; }
-  .fine { stroke-width: 1.1; }
+  .ink { fill: none; fill-opacity: 0; stroke: var(--ink); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; transition: stroke-dashoffset 1.8s ease-in-out, fill-opacity 1.2s; }
+  .fine { stroke-width: .6; }
+  .hair { stroke-width: .35; }
   .guide { fill: none; stroke: none; }
-  .dot { fill: var(--ink); stroke-width: .6; transition: stroke-dashoffset .5s, fill-opacity .5s; }
-  .drawn .dot { fill-opacity: 1; }
+  .solid { fill: var(--cream); }
+  .dot, .drop { fill: var(--ink); }
+  .dot { stroke-width: .2; transition: stroke-dashoffset .5s, fill-opacity .5s; }
   .shine { fill: #fff; stroke: none; }
-  .wing-up { fill: url(#gUp); } .wing-low { fill: url(#gLow); }
-  .owl { fill: url(#gOwl); } .owlwing { fill: #cfa676; } .disc { fill: #fff8ee; }
-  .iris { fill: #f2c46d; } .beak { fill: #d99a4e; } .bodyfill { fill: #4a3d66; }
-  .moon { fill: url(#gMoon); } .leaf { fill: #9fd8c4; } .berry { fill: var(--rose); }
-  .branch { fill: #b48a64; } .petal { fill: #fbd5df; } .heart { fill: var(--gold); } .spot { fill: #fffaf2; }
-  .done .ink:not(.dot) { fill-opacity: .95; }
+  .drawn .solid, .drawn .dot, .drawn .drop { fill-opacity: 1; }
+  .done .gold { fill: #e6b85c; fill-opacity: 1; }
 
   .card {
     background: var(--cream); border-radius: 20px; padding: 22px 20px;
@@ -98,18 +96,13 @@
 
   <div class="canvas" id="canvas">
     <svg viewBox="0 0 400 300" aria-label="Un dessin qui apparaît au fil des énigmes">
-      <defs>
-        <linearGradient id="gUp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbd3dd"/><stop offset="1" stop-color="#f19ab2"/></linearGradient>
-        <linearGradient id="gLow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8c6f6"/><stop offset="1" stop-color="#f3b4cc"/></linearGradient>
-        <radialGradient id="gOwl" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#f4e2c3"/><stop offset="1" stop-color="#d6b07e"/></radialGradient>
-        <linearGradient id="gMoon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9b5"/><stop offset="1" stop-color="#f2c46d"/></linearGradient>
-      </defs>
-      <g data-step="1"></g><!-- branche -->
-      <g data-step="2"></g><!-- feuillage -->
-      <g data-step="3"></g><!-- lune et étoiles -->
-      <g data-step="4"></g><!-- papillon -->
-      <g data-step="5"></g><!-- chouette -->
-      <g data-step="6"></g><!-- détails -->
+      <defs></defs>
+      <g data-step="1"></g><!-- chaînes et pendentif -->
+      <g data-step="2"></g><!-- ailes -->
+      <g data-step="3"></g><!-- corps -->
+      <g data-step="4"></g><!-- tête -->
+      <g data-step="5"></g><!-- papillons -->
+      <g data-step="6"></g><!-- ombres -->
     </svg>
     <div class="hidden-label" id="hiddenLabel">un dessin se cache ici…</div>
   </div>
@@ -177,199 +170,248 @@ function dotsAlong(n, d, count, r) {
     add(n, 'circle', { cx: p.x.toFixed(1), cy: p.y.toFixed(1), r }, 'ink dot');
   }
 }
-function leaf(x, y, deg, l, w) {
-  const g = add(2, 'g', { transform: `translate(${x} ${y}) rotate(${deg})` }, '');
-  add(g, 'path', { d: `M0 0 C ${l * .3} ${-w}, ${l * .7} ${-w}, ${l} 0 C ${l * .7} ${w}, ${l * .3} ${w}, 0 0 Z` }, 'ink fine leaf');
-  add(g, 'path', { d: `M1 0 L${l * .85} 0` + [.3, .5, .68].map(t => ` M${l * t} 0 L${l * (t + .13)} ${-w * .55} M${l * t} 0 L${l * (t + .13)} ${w * .55}`).join('') }, 'ink fine');
-}
-function blossom(x, y, s, deg = 0) {
-  const g = add(2, 'g', { transform: `translate(${x} ${y}) rotate(${deg})` }, '');
-  for (let k = 0; k < 5; k++) {
-    const p = add(g, 'path', { d: `M0 0 C ${-s * .55} ${-s * .35}, ${-s * .45} ${-s}, 0 ${-s} C ${s * .45} ${-s}, ${s * .55} ${-s * .35}, 0 0 Z`, transform: `rotate(${k * 72})` }, 'ink fine petal');
-    add(g, 'path', { d: `M0 ${-s * .25} L0 ${-s * .6}`, transform: `rotate(${k * 72})` }, 'ink fine');
-  }
-  add(g, 'circle', { cx: 0, cy: 0, r: s * .24 }, 'ink fine heart');
-}
-const sparkle = (x, y, s) => add(3, 'path', { d: `M${x} ${y - s} Q${x} ${y} ${x + s} ${y} Q${x} ${y} ${x} ${y + s} Q${x} ${y} ${x - s} ${y} Q${x} ${y} ${x} ${y - s} Z` }, 'ink fine');
-
-// Outils pour le dotwork et les textures (aléatoire fixe : le dessin est toujours le même)
+// Outils (aléatoire fixe : le dessin est toujours le même)
 let seed = 2412;
 const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const clamp = v => Math.max(0, Math.min(1, v));
+const fx = v => (+v).toFixed(2);
 const P = svg.createSVGPoint();
-const inside = (el, x, y) => { P.x = x; P.y = y; return el.isPointInFill(P); };
-const guide = d => add(6, 'path', { d }, 'guide');
 const canTest = typeof SVGGeometryElement !== 'undefined' && 'isPointInFill' in SVGGeometryElement.prototype;
-function stipple(n, [x0, y0, x1, y1], test, density, gap = 2.5, r = .65) {
-  if (!canTest) return;
-  for (let y = y0, row = 0; y < y1; y += gap, row++) {
-    for (let x = x0 + (row % 2) * gap / 2; x < x1; x += gap) {
-      const jx = x + (rnd() - .5) * gap * .7, jy = y + (rnd() - .5) * gap * .7;
-      if (rnd() < density(jx, jy) && test(jx, jy)) add(n, 'circle', { cx: jx.toFixed(1), cy: jy.toFixed(1), r: (r * (.7 + rnd() * .6)).toFixed(2) }, 'ink dot');
-    }
+const inside = (el, x, y) => { P.x = x; P.y = y; return el.isPointInFill(P); };
+const sub = (n, t) => add(n, 'g', { transform: t }, '');
+const guide = (n, d) => add(n, 'path', { d }, 'guide');
+// Réduit un chemin (coordonnées absolues "x y") vers un centre : sert aux contours concentriques
+const scaleD = (d, cx, cy, k) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${fx(cx + (x - cx) * k)} ${fx(cy + (y - cy) * k)}`);
+const circleD = (cx, cy, r) => `M${cx - r} ${cy} A ${r} ${r} 0 1 0 ${cx + r} ${cy} A ${r} ${r} 0 1 0 ${cx - r} ${cy} Z`;
+// Pétale pointu partant de (cx, cy) dans la direction a, entre les rayons r0 et r1
+function petalD(cx, cy, a, r0, r1, w, bulge = .45) {
+  const ux = Math.cos(a), uy = Math.sin(a), Q = (r, o) => `${fx(cx + ux * r - uy * o)} ${fx(cy + uy * r + ux * o)}`, m = r0 + (r1 - r0) * bulge, e = r1 - (r1 - r0) * .15;
+  return `M${Q(r0, 0)} C ${Q(m, w)}, ${Q(e, w * .5)}, ${Q(r1, 0)} C ${Q(e, -w * .5)}, ${Q(m, -w)}, ${Q(r0, 0)} Z`;
+}
+function petalRing(n, cx, cy, r0, r1, count, w, a0 = 0, a1 = 2 * Math.PI, cls = 'ink fine solid', bulge = .45) {
+  const full = a1 - a0 >= 2 * Math.PI - .01;
+  for (let i = 0; i < count; i++) {
+    const a = a0 + (a1 - a0) * (full ? i / count : i / (count - 1));
+    add(n, 'path', { d: petalD(cx, cy, a, r0, r1, w, bulge) }, cls);
+    if (r1 - r0 > 14) add(n, 'path', { d: petalD(cx, cy, a, r0 + (r1 - r0) * .3, r1 - (r1 - r0) * .18, w * .38, .4) }, 'ink hair');
   }
 }
-// Petits traits perpendiculaires au contour d'une forme, vers l'extérieur
-function fringe(n, el, count, len, from = 0, to = 1) {
+function pts(el, from, to, count) {
   const L = el.getTotalLength();
+  return Array.from({ length: count + 1 }, (_, i) => el.getPointAtLength(L * (from + (to - from) * i / count)));
+}
+// Normale au segment a→b ; sign ±1 pour un chemin ouvert, 0 = vers l'extérieur de la forme el
+function normal(a, b, sign, el) {
+  let nx = b.y - a.y, ny = a.x - b.x; const m = Math.hypot(nx, ny) || 1; nx /= m; ny /= m;
+  if (sign) return [nx * sign, ny * sign];
+  return canTest && inside(el, (a.x + b.x) / 2 + nx * 1.5, (a.y + b.y) / 2 + ny * 1.5) ? [-nx, -ny] : [nx, ny];
+}
+function scallopAlong(n, el, from, to, count, h, sign, cls = 'ink fine') {
+  const p = pts(el, from, to, count); let d = `M${fx(p[0].x)} ${fx(p[0].y)}`;
+  for (let i = 1; i < p.length; i++) {
+    const [nx, ny] = normal(p[i - 1], p[i], sign, el);
+    d += ` Q${fx((p[i - 1].x + p[i].x) / 2 + nx * h * 2)} ${fx((p[i - 1].y + p[i].y) / 2 + ny * h * 2)} ${fx(p[i].x)} ${fx(p[i].y)}`;
+  }
+  return add(n, 'path', { d }, cls);
+}
+// Bordure en dentelle : pétales pendants avec une goutte noire et une perle
+function laceAlong(n, el, from, to, count, len, w, sign) {
+  const p = pts(el, from, to, count);
+  for (let i = 1; i < p.length; i++) {
+    const mx = (p[i - 1].x + p[i].x) / 2, my = (p[i - 1].y + p[i].y) / 2, [nx, ny] = normal(p[i - 1], p[i], sign, el), a = Math.atan2(ny, nx);
+    add(n, 'path', { d: petalD(mx, my, a, -2, len, w, .35) }, 'ink fine solid');
+    add(n, 'path', { d: petalD(mx, my, a, 1, len * .9, w * .72, .35) }, 'ink hair');
+    add(n, 'path', { d: petalD(mx, my, a, len * .32, len * .76, w * .4, .4) }, 'ink hair drop');
+    add(n, 'circle', { cx: fx(mx + nx * (len + 3)), cy: fx(my + ny * (len + 3)), r: .9 }, 'ink dot');
+  }
+}
+function dropsAlong(n, el, count, len, w) {
+  const p = pts(el, 0, 1, count);
+  for (let i = 1; i < p.length; i++) {
+    const mx = (p[i - 1].x + p[i].x) / 2, my = (p[i - 1].y + p[i].y) / 2, [nx, ny] = normal(p[i - 1], p[i], 0, el);
+    add(n, 'path', { d: petalD(mx, my, Math.atan2(ny, nx), -len / 2, len / 2, w, .4) }, 'ink hair drop');
+  }
+}
+// Plumes couvertures : rangée de plumes arrondies superposées
+function featherRow(n, el, count, len, w, sign) {
+  const p = pts(el, 0, 1, count);
+  for (let i = 1; i < p.length; i++) {
+    const mx = (p[i - 1].x + p[i].x) / 2, my = (p[i - 1].y + p[i].y) / 2, [nx, ny] = normal(p[i - 1], p[i], sign, el), a = Math.atan2(ny, nx);
+    add(n, 'path', { d: petalD(mx, my, a, -3, len, w, .3) }, 'ink fine solid');
+    add(n, 'path', { d: petalD(mx, my, a, 1, len * .72, w * .55, .3) }, 'ink hair');
+    add(n, 'path', { d: `M${fx(mx)} ${fx(my)} L${fx(mx + nx * len * .8)} ${fx(my + ny * len * .8)}` }, 'ink hair');
+  }
+}
+// Rémiges : doubles traits entre deux contours
+function flightFeathers(n, A, B, count) {
+  const pa = pts(A, .02, .98, count), pb = pts(B, .02, .98, count), pa2 = pts(A, .035, .995, count), pb2 = pts(B, .035, .995, count);
   let d = '';
-  for (let i = 0; i < count; i++) {
-    const t = L * (from + (to - from) * i / count), a = el.getPointAtLength(t), b = el.getPointAtLength(Math.min(L, t + .5));
-    let nx = b.y - a.y, ny = a.x - b.x; const m = Math.hypot(nx, ny) || 1; nx /= m; ny /= m;
-    if (canTest && inside(el, a.x + nx * 2, a.y + ny * 2)) { nx = -nx; ny = -ny; }
-    const l = len * (.7 + rnd() * .5);
-    d += `M${(a.x + nx).toFixed(1)} ${(a.y + ny).toFixed(1)} l${(nx * l).toFixed(1)} ${(ny * l).toFixed(1)} `;
+  for (let i = 0; i <= count; i++) for (const [a, b] of [[pa[i], pb[i]], [pa2[i], pb2[i]]]) {
+    const cx = (a.x + b.x) / 2 + (b.y - a.y) * .06, cy = (a.y + b.y) / 2 - (b.x - a.x) * .06;
+    d += `M${fx(a.x)} ${fx(a.y)} Q${fx(cx)} ${fx(cy)} ${fx(b.x)} ${fx(b.y)} `;
   }
   add(n, 'path', { d }, 'ink fine');
 }
-// Rangées d'écailles (plumes) qui remplissent une forme
+// Hachures parallèles découpées dans une forme
+let clipN = 0;
+function hatch(n, shapeD, angle, gap) {
+  const id = 'clip' + (++clipN), cp = add(svg.querySelector('defs'), 'clipPath', { id }, '');
+  const shape = add(cp, 'path', { d: shapeD }, ''), b = guide(n, shapeD).getBBox();
+  const g = add(n, 'g', { 'clip-path': `url(#${id})` }, '');
+  const cx = b.x + b.width / 2, cy = b.y + b.height / 2, R = Math.hypot(b.width, b.height) / 2 + 1, a = angle * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a);
+  let d = '';
+  for (let o = -R; o <= R; o += gap) {
+    const bx = cx - uy * o, by = cy + ux * o;
+    d += `M${fx(bx - ux * R)} ${fx(by - uy * R)} L${fx(bx + ux * R)} ${fx(by + uy * R)} `;
+  }
+  add(g, 'path', { d }, 'ink hair');
+}
+function stipple(n, [x0, y0, x1, y1], test, density, gap = 2.2, r = .55) {
+  if (!canTest) return;
+  for (let y = y0, row = 0; y < y1; y += gap, row++)
+    for (let x = x0 + (row % 2) * gap / 2; x < x1; x += gap) {
+      const jx = x + (rnd() - .5) * gap * .8, jy = y + (rnd() - .5) * gap * .8;
+      if (rnd() < density(jx, jy) && test(jx, jy)) add(n, 'circle', { cx: fx(jx), cy: fx(jy), r: fx(r * (.65 + rnd() * .7)) }, 'ink dot');
+    }
+}
 function scales(n, el, y0, y1, step, w, shrink = 3) {
   if (!canTest) return;
-  for (let y = y0; y <= y1; y += step) {
+  for (let y = y0, row = 0; y <= y1; y += step, row++) {
     let a = null, b = null;
-    for (let x = 60; x < 200; x += .5) if (inside(el, x, y)) { if (a === null) a = x; b = x; }
+    for (let x = 0; x < 400; x += .5) if (inside(el, x, y)) { if (a === null) a = x; b = x; }
     if (a === null || b - a < w * 1.5) continue;
-    a += shrink; b -= shrink;
-    const k = Math.max(1, Math.round((b - a) / w)), ww = (b - a) / k;
-    add(n, 'path', { d: `M${a.toFixed(1)} ${y}` + ` q${(ww / 2).toFixed(2)} ${(ww * .7).toFixed(1)} ${ww.toFixed(2)} 0`.repeat(k) }, 'ink fine');
+    a += shrink + (row % 2) * w / 2; b -= shrink;
+    const k = Math.max(1, Math.floor((b - a) / w));
+    add(n, 'path', { d: `M${fx(a)} ${y}` + ` q${fx(w / 2)} ${fx(w * .75)} ${fx(w)} 0`.repeat(k) }, 'ink fine');
   }
 }
+const sparkle = (n, x, y, s) => add(n, 'path', { d: `M${x} ${y - s} Q${x} ${y} ${x + s} ${y} Q${x} ${y} ${x} ${y + s} Q${x} ${y} ${x - s} ${y} Q${x} ${y} ${x} ${y - s} Z` }, 'ink fine');
 
-// 1. branche, en volume, avec écorce et nœud
-const branch = add(1, 'path', { d: 'M-5 250 C 80 242, 160 256, 240 248 C 300 242, 350 246, 405 238 L405 248 C 350 256, 300 252, 240 258 C 160 266, 80 253, -5 261 Z' }, 'ink branch');
-add(1, 'path', { d: 'M236 249 C 250 232, 268 222, 292 216 C 304 213, 316 214, 326 210' });
-add(1, 'path', { d: 'M272 222 C 276 210, 282 204, 290 199' }, 'ink fine');
-add(1, 'path', { d: 'M58 257 C 48 268, 44 280, 40 298' });
-add(1, 'path', { d: 'M196 257 C 200 252, 210 251, 214 255 C 210 259, 200 260, 196 257 Z M200 256 C 203 254, 208 254, 210 256' }, 'ink fine');
-{
-  const top = guide('M-5 250 C 80 242, 160 256, 240 248 C 300 242, 350 246, 405 238'), bot = guide('M-5 261 C 80 253, 160 266, 240 258 C 300 252, 350 256, 405 248');
-  const LT = top.getTotalLength(), LB = bot.getTotalLength();
-  let d = '';
-  for (let i = 1; i < 70; i++) {
-    const f = i / 70 + (rnd() - .5) * .006, a = top.getPointAtLength(LT * f), b = bot.getPointAtLength(LB * f);
-    if (b.x > 110 && b.x < 150) continue; // derrière la chouette
-    const h = (b.y - a.y) * (.25 + rnd() * .3);
-    d += `M${b.x.toFixed(1)} ${(b.y - 1).toFixed(1)} l${(1 + rnd() * 2).toFixed(1)} ${(-h).toFixed(1)} `;
-  }
-  for (let i = 1; i < 14; i++) {
-    const f = i / 14 + (rnd() - .5) * .03, a = top.getPointAtLength(LT * f), b = bot.getPointAtLength(LB * f);
-    const y = (a.y + b.y) / 2 + (rnd() - .5) * 3;
-    d += `M${a.x.toFixed(1)} ${y.toFixed(1)} q5 ${(rnd() * 2 - 1).toFixed(1)} ${(8 + rnd() * 6).toFixed(1)} 0 `;
-  }
-  add(1, 'path', { d }, 'ink fine');
-}
+// 1. chaînes de perles et pendentif lune
+['M30 146 Q 70 222, 118 186', 'M66 168 Q 118 266, 186 262', 'M118 186 Q 148 252, 188 276'].forEach((d, i) => [d, flip(d, 200)].forEach(p => {
+  dotsAlong(1, p, [22, 36, 26][i], .95);
+  const g = guide(1, p), m = g.getPointAtLength(g.getTotalLength() * (i === 1 ? .62 : .5));
+  add(1, 'circle', { cx: fx(m.x), cy: fx(m.y), r: 1.6 }, 'ink fine solid');
+  add(1, 'path', { d: petalD(m.x, m.y + 1.6, Math.PI / 2, 0, 8, 2.6, .5) }, 'ink fine drop');
+}));
+add(1, 'path', { d: 'M188 276 A 12 12 0 0 0 212 276 A 14 14 0 0 1 188 276 Z' }, 'ink fine solid gold');
+add(1, 'path', { d: 'M191 278.5 A 9.5 9.5 0 0 0 209 278.5' }, 'ink hair');
+sparkle(1, 200, 271, 3.5);
+dotsAlong(1, 'M200 262 L200 266', 2, .8);
+[[24, 228, 3], [372, 222, 3.5], [120, 288, 2.5], [288, 286, 2.5], [150, 24, 2.5], [258, 20, 3]].forEach(([x, y, s]) => sparkle(1, x, y, s));
 
-// 2. feuillage, fleurs et baies
-[[250, 236, -100, 17, 5.5], [266, 226, 25, 17, 5.5], [284, 219, -80, 18, 6], [304, 214, 35, 16, 5], [290, 199, -40, 14, 5],
- [279, 211, -125, 13, 4.5], [52, 266, 195, 15, 5], [46, 278, -25, 15, 5], [42, 291, 190, 13, 4.5],
- [372, 244, -60, 16, 5.5], [388, 241, -15, 15, 5], [14, 251, -115, 16, 5.5], [228, 252, 75, 13, 4.5], [168, 255, 100, 12, 4]]
-  .forEach(a => leaf(...a));
-[[320, 218, 6.5, 10], [258, 234, 5, 30], [356, 243, 5.5, 50], [30, 252, 5, 20], [36, 285, 4.5, 0]].forEach(a => blossom(...a));
-[[330, 207, 3.6], [337, 213, 3], [334, 200, 2.7], [343, 206, 2.4]].forEach(([cx, cy, r]) => {
-  add(2, 'circle', { cx, cy, r }, 'ink fine berry');
-  add(2, 'circle', { cx: cx - r * .35, cy: cy - r * .35, r: r * .25 }, 'ink dot shine');
+// 2. ailes déployées : dentelle, rémiges, couvertures
+const WING = 'M176 140 C 150 118, 90 104, 14 108 C 26 140, 60 168, 104 182 C 132 190, 158 186, 178 176 Z';
+const wings = [], covertZones = [];
+[1, -1].forEach(sg => {
+  const F = d => sg > 0 ? d : flip(d, 200);
+  const bottom = guide(2, F('M178 176 C 158 186, 132 190, 104 182 C 60 168, 26 140, 14 108'));
+  laceAlong(2, bottom, .02, .98, 15, 13, 5.2, sg);
+  wings.push(add(2, 'path', { d: F(WING) }, 'ink solid'));
+  add(2, 'path', { d: F(scaleD(WING, 100, 150, .985)) }, 'ink hair');
+  const start = guide(2, F('M172 161 C 147 142, 92 129, 33 128'));
+  covertZones.push(guide(2, F('M176 140 C 150 118, 90 104, 14 108 L33 128 C 92 129, 147 142, 172 161 Z')));
+  flightFeathers(2, start, bottom, 24);
+  [['M175.5 143 C 150 122, 91 109, 19 110', 26], ['M175 145.6 C 149.6 124.6, 91.3 111.6, 21.5 112.6', 25],
+   ['M174.5 148.2 C 149.2 127.2, 91.6 114.2, 24 115.2', 24], ['M174 150.8 C 148.8 129.8, 91.9 116.8, 26.5 117.8', 23]]
+    .forEach(([d, c]) => scallopAlong(2, guide(2, F(d)), 0, 1, c, 1.1, sg));
+  const row = F('M173 154 C 148 135, 92 122, 30 121');
+  scallopAlong(2, guide(2, row), 0, 1, 15, 3.1, sg);
+  scallopAlong(2, guide(2, row), 0, 1, 15, 1.7, sg, 'ink hair');
 });
 
-// 3. lune avec ombre en dotwork, halo et étoiles
-const moon = add(3, 'path', { d: 'M68 24 A 28 28 0 1 0 68 80 A 34 34 0 0 1 68 24 Z' }, 'ink moon');
-add(3, 'circle', { cx: 46, cy: 50, r: 2.6 }, 'ink fine');
-add(3, 'circle', { cx: 50, cy: 66, r: 1.6 }, 'ink fine');
-add(3, 'circle', { cx: 47, cy: 36, r: 1.2 }, 'ink fine');
-stipple(3, [38, 22, 70, 82], (x, y) => inside(moon, x, y), (x, y) => clamp(1 - (Math.hypot(x - 87.3, y - 52) - 34) / 9) * .85, 1.9, .5);
-for (let i = 0; i < 15; i++) {
-  const a = (92 + i * 12.5) * Math.PI / 180, R = i % 2 ? 37 : 41;
-  add(3, 'circle', { cx: (68 + R * Math.cos(a)).toFixed(1), cy: (52 + R * Math.sin(a)).toFixed(1), r: i % 2 ? 1.1 : .7 }, 'ink dot');
-}
-[[192, 38, 7], [208, 56, 3.5], [384, 26, 6], [168, 150, 4], [22, 140, 5], [382, 200, 4], [215, 188, 3.5], [112, 28, 4], [150, 70, 2.5], [250, 22, 3]].forEach(([x, y, s]) => {
-  sparkle(x, y, s);
-  if (s > 4) [[1.6, -1.2], [-1.3, 1.5], [1.9, 1.1]].forEach(([dx, dy]) => add(3, 'circle', { cx: x + dx * s, cy: y + dy * s, r: .7 }, 'ink dot'));
-});
+// 3. corps : mandala, écailles, gouttes
+const BODY = 'M166 150 C 156 186, 172 228, 200 264 C 228 228, 244 186, 234 150 Z';
+const body = add(3, 'path', { d: BODY }, 'ink solid');
+add(3, 'path', { d: scaleD(BODY, 200, 200, .94) }, 'ink hair');
+scales(3, body, 200, 252, 6, 7, 3);
+dotsAlong(3, 'M158 160 A 42 42 0 0 0 242 160', 34, .8);
+add(3, 'path', { d: 'M162 160 A 38 38 0 0 0 238 160' }, 'ink fine');
+petalRing(3, 200, 160, 14, 36, 9, 6.5, .2, Math.PI - .2);
+petalRing(3, 200, 160, 6, 22, 8, 4.2, .35, Math.PI - .35);
+add(3, 'path', { d: petalD(200, 202, Math.PI / 2, 0, 27, 7, .35) }, 'ink fine solid');
+add(3, 'path', { d: petalD(200, 202, Math.PI / 2, 3, 24, 4.6, .35) }, 'ink hair');
+add(3, 'path', { d: petalD(200, 202, Math.PI / 2, 8, 21, 2.8, .4) }, 'ink fine drop');
+add(3, 'path', { d: petalD(200, 232, Math.PI / 2, 0, 19, 5, .35) }, 'ink fine solid');
+add(3, 'path', { d: petalD(200, 232, Math.PI / 2, 5, 14, 2, .4) }, 'ink fine drop');
+dotsAlong(3, 'M200 253 L200 260', 3, .8);
 
-// 4. papillon (incliné et vu de trois quarts : les ailes de droite sont plus étroites)
-const BK = .78, sub = (n, t) => add(n, 'g', { transform: t }, '');
-const B4 = sub(4, 'rotate(-16 300 130)');
-const [wingUL, wingUR] = pair(B4, 'M300 112 C 288 80, 252 62, 232 74 C 216 86, 226 120, 250 134 C 266 142, 288 136, 300 124', 'ink wing-up', 300, BK);
-const [wingLL, wingLR] = pair(B4, 'M300 128 C 284 136, 256 150, 258 172 C 260 190, 284 186, 292 168 C 296 158, 299 146, 300 136', 'ink wing-low', 300, BK);
-pair(B4, 'M299 98 C 294 84, 286 76, 279 72', 'ink fine', 300, BK);
-pair(B4, 'M279 72 C 275 70, 274 74, 277 75 Z', 'ink bodyfill', 300, BK);
-add(B4, 'circle', { cx: 300, cy: 100, r: 4.2 }, 'ink bodyfill');
-add(B4, 'path', { d: 'M300 105 C 305 106, 305 116, 300 124 C 295 116, 295 106, 300 105 Z' }, 'ink bodyfill');
-add(B4, 'path', { d: 'M300 124 C 305 134, 304 152, 300 164 C 296 152, 295 134, 300 124 Z' }, 'ink bodyfill');
-
-// 5. chouette (un peu penchée)
-const O5 = sub(5, 'rotate(-3 130 250)');
-const owl = add(O5, 'path', { d: 'M92 250 C 74 222, 72 178, 84 152 C 94 128, 112 116, 130 116 C 148 116, 166 128, 176 152 C 188 178, 186 222, 168 250 Z' }, 'ink owl');
-const disc = add(O5, 'path', { d: 'M130 140 C 118 126, 92 130, 94 156 C 96 176, 118 180, 130 170 C 142 180, 164 176, 166 156 C 168 130, 142 126, 130 140 Z' }, 'ink disc');
-const owlWings = pair(O5, 'M88 168 C 76 194, 80 228, 100 248 C 106 226, 106 196, 96 174 Z', 'ink owlwing', 130);
-pair(O5, 'M121 261 C 116 269, 117 276, 120 281 C 123 277, 125 270, 125 262', 'ink owlwing', 130);
-add(O5, 'path', { d: 'M127 262 C 125 272, 126 279, 130 285 C 134 279, 135 272, 133 262' }, 'ink owlwing');
-pair(O5, 'M115 247 C 114 251, 111 253, 108 254', 'ink', 130);
-pair(O5, 'M121 248 C 121 252, 120 255, 118 256', 'ink', 130);
-[110, 138].forEach(x => add(O5, 'path', { d: `M${x} 246` + ' q2 -3 4 0'.repeat(3) }, 'ink fine'));
-fringe(O5, disc, 46, 3.2);
-
-// 6. détails : yeux, plumage, dotwork, nervures
-const O6 = sub(6, 'rotate(-3 130 250)');
-pairCircle(O6, 115, 156, 10.5, 'ink fine', 130);
-pairCircle(O6, 115, 156, 9, 'ink', 130);
-pairCircle(O6, 115, 156, 6, 'ink fine iris', 130);
-[115, 145].forEach(x => { // elle regarde le papillon
-  add(O6, 'circle', { cx: x + 2.2, cy: 154.8, r: 3.2 }, 'ink dot');
-  add(O6, 'circle', { cx: x + 3.2, cy: 153.4, r: 1.2 }, 'ink dot shine');
-  add(O6, 'circle', { cx: x + .9, cy: 156.4, r: .55 }, 'ink dot shine');
+// 4. tête : couronne de plumes, arche en pointillés, yeux en mandala
+petalRing(4, 200, 118, 36, 64, 11, 7.5, -Math.PI + .42, -.42, 'ink fine solid', .4);
+petalRing(4, 200, 118, 36, 53, 10, 5.5, -Math.PI + .58, -.58, 'ink fine solid', .4);
+dotsAlong(4, 'M128 112 C 128 52, 166 28, 200 28 C 234 28, 272 52, 272 112', 52, .9);
+dotsAlong(4, 'M135 104 C 137 58, 168 38, 200 38 C 232 38, 263 58, 265 104', 40, .6);
+add(4, 'path', { d: petalD(200, 33, -Math.PI / 2, -2, 19, 4.6, .35) }, 'ink fine solid');
+add(4, 'path', { d: petalD(200, 33, -Math.PI / 2, 4, 15, 2, .4) }, 'ink fine drop');
+const HEAD = 'M200 78 C 226 78, 250 92, 250 118 C 250 144, 230 160, 200 170 C 170 160, 150 144, 150 118 C 150 92, 174 78, 200 78 Z';
+const head = add(4, 'path', { d: HEAD }, 'ink solid');
+add(4, 'path', { d: scaleD(HEAD, 200, 122, .94) }, 'ink hair');
+scales(4, head, 144, 164, 5, 6, 4);
+const EYES = [181, 219];
+EYES.forEach(cx => {
+  dotsAlong(4, circleD(cx, 120, 23), 34, .65);
+  const disc = add(4, 'path', { d: circleD(cx, 120, 18.5) }, 'ink fine solid');
+  scallopAlong(4, disc, 0, 1, 18, 1.1, 0);
+  petalRing(4, cx, 120, 10.5, 17.6, 13, 2.9, cx < 200 ? 0 : .24);
+  add(4, 'circle', { cx, cy: 120, r: 10.5 }, 'ink fine solid');
+  add(4, 'circle', { cx, cy: 120, r: 7.4 }, 'ink fine solid gold');
+  add(4, 'circle', { cx: cx + 1.4, cy: 119, r: 4.5 }, 'ink dot');
+  add(4, 'circle', { cx: cx - .2, cy: 117.4, r: 1.5 }, 'ink dot shine');
+  add(4, 'circle', { cx: cx + 3, cy: 121.4, r: .6 }, 'ink dot shine');
 });
-pair(O6, 'M105.5 152 Q 115 143.5, 124.5 152', 'ink fine', 130);
-pair(O6, 'M103 143 Q 115 136, 127 142', 'ink fine', 130);
-add(O6, 'path', { d: 'M126 165 Q 130 162, 134 165 L130 177 Z' }, 'ink fine beak');
-add(O6, 'path', { d: 'M130 165 L130 174' }, 'ink fine');
-dotsAlong(O6, 'M130 148 C 120 137, 102 140, 102 157 C 104 170, 119 173, 130 166 C 141 173, 156 170, 158 157 C 158 140, 140 137, 130 148', 34, .8);
-// plumes de la tête
-if (canTest) {
-  let d = '';
-  for (let y = 121, r = 0; y < 146; y += 5, r++)
-    for (let x = 96 + (r % 2) * 3.5; x < 165; x += 7)
-      if (inside(owl, x, y + 4) && !inside(disc, x, y + 5) && !inside(disc, x, y - 2)) d += `M${x - 2} ${y} l2 2.6 l2 -2.6 `;
-  add(O6, 'path', { d }, 'ink fine');
-}
-// poitrine : écailles + ombre sur les côtés
-[[184, 112, 4], [194, 107.5, 5], [204, 103, 6], [214, 103, 6], [224, 107.5, 5], [234, 107.5, 5], [244, 112, 4]]
-  .forEach(([y, x, n]) => add(O6, 'path', { d: `M${x} ${y}` + ' q4.5 6 9 0'.repeat(n) }, 'ink fine'));
-stipple(O6, [84, 120, 178, 250], (x, y) => inside(owl, x, y) && !inside(disc, x, y) && !owlWings.some(w => inside(w, x, y)),
-  (x, y) => y > 172 ? clamp((Math.abs(x - 130) - 12) / 14) * .5 : clamp((Math.abs(x - 130) - 22) / 20) * .45 + clamp((128 - y) / 10) * .3, 2.4, .55);
-// ailes de la chouette : écailles en haut, rémiges en bas, ombre en dotwork
-owlWings.forEach((w, i) => {
-  scales(O6, w, 180, 214, 7, 5.5, 2.5);
-  const s = i ? -1 : 1, X = x => i ? 260 - x : x;
-  add(O6, 'path', { d: `M${X(88)} 220 Q ${X(94)} 236, ${X(100)} 247 M${X(93)} 218 Q ${X(98)} 232, ${X(101)} 246 M${X(98)} 216 Q ${X(101.5)} 230, ${X(102)} 244` }, 'ink fine');
-  stipple(O6, [74, 166, 186, 250], (x, y) => inside(w, x, y), (x, y) => clamp((y - 196) / 50) * .75, 2.2, .55);
-});
-const B6 = sub(6, 'rotate(-16 300 130)');
-// papillon : nervures, bordure en dotwork avec taches blanches, ocelles
-['M300 118 Q 270 98 238 80', 'M300 119 Q 262 96 230 88', 'M300 120 Q 266 110 228 104', 'M300 122 Q 274 126 246 130', 'M268 103 Q 258 112 250 124',
- 'M300 132 Q 282 150 264 172', 'M300 134 Q 292 156 286 178', 'M300 133 Q 276 140 260 160']
-  .forEach(d => pair(B6, d, 'ink fine', 300, BK));
-const innerUp = 'M294 116 C 284 90, 256 76, 240 84 C 228 94, 236 118, 254 127 C 268 132, 284 128, 294 121';
-const innerLow = 'M296 136 C 282 143, 264 155, 265 170 C 267 182, 282 180, 288 166 C 292 156, 295 146, 296 136';
-[[wingUL, innerUp, [255, 108], [.3, .38, .46, .54, .62, .7], [222, 62, 302, 142]],
- [wingLL, innerLow, [276, 160], [.42, .52, .62], [254, 126, 302, 192]]].forEach(([wing, inner, c, fr, box]) => {
-  [false, true].forEach(m => {
-    const w = m ? (wing === wingUL ? wingUR : wingLR) : wing, F = d => m ? flip(d, 300, BK) : d;
-    const g = guide(F(inner) + ' Z'), L = w.getTotalLength(), cx = m ? 300 + (300 - c[0]) * BK : c[0];
-    const spots = fr.map(f => {
-      const p = w.getPointAtLength(L * f), dx = cx - p.x, dy = c[1] - p.y, k = 4.2 / Math.hypot(dx, dy);
-      return [p.x + dx * k, p.y + dy * k, 1.9];
+petalRing(4, 200, 104, 2, 18, 5, 2.6, -Math.PI / 2 - .62, -Math.PI / 2 + .62);
+const BROW = 'M200 100 C 190 90, 172 89, 157 101 C 172 96.5, 188 98.5, 200 108 Z';
+const brows = [BROW, flip(BROW, 200)].map(d => add(4, 'path', { d }, 'ink fine solid'));
+const beak = add(4, 'path', { d: 'M200 112 C 205.5 122, 206.5 132, 200 149 C 193.5 132, 194.5 122, 200 112 Z' }, 'ink fine solid');
+add(4, 'path', { d: 'M200 117 L200 144' }, 'ink hair');
+
+// 5. papillons ornementaux (tailles et angles différents, l'un vu de trois quarts)
+function butterfly(tx, ty, s, rot, k) {
+  const T = `translate(${tx} ${ty}) rotate(${rot}) scale(${s})`, g5 = sub(5, T), g6 = sub(6, T);
+  const UW = 'M-1 -3 C -8 -26, -32 -46, -52 -42 C -66 -38, -64 -20, -56 -10 C -46 2, -20 4, -1 1';
+  const LW = 'M-1 3 C -14 6, -34 12, -40 28 C -44 42, -32 50, -22 42 C -14 34, -6 20, -1 7';
+  [1, k].forEach((kk, side) => {
+    const F = d => side ? flip(d, 0, kk) : d, X = x => side ? -x * kk : x;
+    [[UW, -32, -20, .1, .84, 15, 20, 38], [LW, -26, 28, .22, .9, 9, 12, -32]].forEach(([W, cx, cy, f0, f1, nSc, nDots, ang], wi) => {
+      const outer = add(g5, 'path', { d: F(W) }, 'ink solid');
+      scallopAlong(g5, outer, f0, f1, nSc, 1.25, 0);
+      add(g5, 'path', { d: F(scaleD(W, cx, cy, .95)) }, 'ink hair');
+      dropsAlong(g5, guide(g5, F(scaleD(W, cx, cy, .89))), nDots, 3.4, 1.05);
+      const in1 = F(scaleD(W, cx, cy, .78)), in2 = F(scaleD(W, cx, cy, .58));
+      add(g5, 'path', { d: in1 }, 'ink fine');
+      add(g5, 'path', { d: in2 }, 'ink fine solid');
+      hatch(g6, in2, side ? 180 - ang : ang, 1.5);
+      const gi = guide(g5, in1), Lg = gi.getTotalLength();
+      add(g5, 'path', { d: [.18, .3, .42, .54, .66, .78].map(f => { const p = gi.getPointAtLength(Lg * f); return `M${fx(X(-1))} ${wi ? 4 : -1} L${fx(p.x)} ${fx(p.y)}`; }).join(' ') }, 'ink hair');
     });
-    const bx = m ? [300 + (300 - box[2]) * BK, box[1], 300 + (300 - box[0]) * BK, box[3]] : box;
-    stipple(B6, bx, (x, y) => inside(w, x, y) && !spots.some(([sx, sy, r]) => Math.hypot(x - sx, y - sy) < r + 1),
-      (x, y) => inside(g, x, y) ? clamp(1 - Math.hypot(x - 300, y - 128) / 30) * .6 : .9, 1.9, .55);
-    spots.forEach(([x, y, r]) => add(B6, 'circle', { cx: x.toFixed(1), cy: y.toFixed(1), r }, 'ink fine spot'));
+    add(g5, 'path', { d: F('M-6 -6 C -12 -17, -25 -20, -30 -13 C -33 -7, -27 -2.5, -23 -7.5') }, 'ink fine');
+    add(g5, 'circle', { cx: fx(X(-29)), cy: 33, r: 3.8 }, 'ink fine solid gold');
+    add(g5, 'circle', { cx: fx(X(-29)), cy: 33, r: 1.6 }, 'ink dot');
+    add(g5, 'path', { d: F('M-1 -14 C -6 -26, -12 -34, -20 -40') }, 'ink fine');
+    add(g5, 'circle', { cx: fx(X(-20.5)), cy: -40.5, r: 1.3 }, 'ink dot');
   });
+  add(g5, 'path', { d: 'M0 -10 C 2.6 -9, 2.8 -2, 0 2 C -2.8 -2, -2.6 -9, 0 -10 Z' }, 'ink fine drop');
+  add(g5, 'path', { d: 'M0 2 C 2.4 8, 2.1 22, 0 31 C -2.1 22, -2.4 8, 0 2 Z' }, 'ink fine solid');
+  add(g5, 'path', { d: 'M-1.8 8 L1.8 8 M-1.9 13 L1.9 13 M-1.7 18 L1.7 18 M-1.3 23 L1.3 23' }, 'ink hair');
+  add(g5, 'circle', { cx: 0, cy: -12.6, r: 2.4 }, 'ink fine drop');
+}
+butterfly(334, 50, .9, 14, .84);
+butterfly(64, 44, .58, -21, .78);
+
+// 6. ombres : dotwork et hachures
+wings.forEach((w, i) => {
+  const sx = i ? 222 : 178;
+  stipple(6, i ? [220, 100, 390, 194] : [10, 100, 180, 194],
+    (x, y) => inside(w, x, y) && !inside(covertZones[i], x, y) && !inside(body, x, y) && !inside(head, x, y),
+    (x, y) => Math.pow(clamp(1 - Math.hypot(x - sx, y - 165) / 150), 1.2) * .8, 1.45, .36);
 });
-pairCircle(B6, 274, 166, 6, 'ink fine iris', 300, BK);
-pairCircle(B6, 274, 166, 2.5, 'ink dot', 300, BK);
-pairCircle(B6, 273, 165, .8, 'ink dot shine', 300, BK);
-add(B6, 'path', { d: 'M297 134 L303 134 M297 142 L303 142 M297.5 150 L302.5 150 M298 157 L302 157' }, 'ink fine');
-add(B6, 'path', { d: 'M295 108 l-3 -1 M295 112 l-3.5 0 M295 116 l-3 1 M305 108 l3 -1 M305 112 l3.5 0 M305 116 l3 1' }, 'ink fine');
+stipple(6, [156, 150, 244, 264], (x, y) => inside(body, x, y) && !inside(head, x, y),
+  (x, y) => clamp((Math.abs(x - 200) - 16) / 18) * .6 + clamp((y - 240) / 24) * .4, 1.45, .36);
+stipple(6, [150, 78, 250, 170], (x, y) => inside(head, x, y) && EYES.every(cx => Math.hypot(x - cx, y - 120) > 24) && !brows.some(b => inside(b, x, y)) && !inside(beak, x, y),
+  (x, y) => clamp(1 - Math.hypot(x - 200, (y - 96) * 1.4) / 46) * .7 + clamp((Math.abs(x - 200) - 34) / 16) * .4, 1.35, .34);
+stipple(6, [193, 112, 207, 150], (x, y) => inside(beak, x, y), y => .3, 1, .3);
+stipple(6, [193, 112, 207, 150], (x, y) => inside(beak, x, y) && x > 200, (x, y) => clamp((y - 112) / 30) * .9, .9, .3);
+[BROW, flip(BROW, 200)].forEach((d, i) => hatch(6, d, i ? 118 : 62, 1.2));
 
 // Prépare chaque trait pour qu'il se dessine
 // (caché et sans transition pendant la préparation, sinon on le verrait s'effacer)
