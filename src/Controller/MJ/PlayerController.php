@@ -26,7 +26,8 @@ class PlayerController extends AbstractController
     function create (
         Request $request,
         EntityManagerInterface $em,
-        UserPasswordHasherInterface $playerPasswordHasher
+        UserPasswordHasherInterface $playerPasswordHasher,
+        Progression $progression,
     ) : Response
     {
         $player = new Player();
@@ -45,6 +46,10 @@ class PlayerController extends AbstractController
             );
             $player->setGame($game);
             $em->persist($player);
+            foreach ($game->getGroupEffects() as $effect) { // the group's effects apply to the newcomer too
+                $em->persist($copy = $effect->copyFor($player));
+                $progression->withEffects($player, fn () => $player->addEffect($copy));
+            }
             $em->flush();
             return $this->redirectToRoute('app_mj_player_list');
         }

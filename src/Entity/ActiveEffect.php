@@ -85,6 +85,12 @@ class ActiveEffect implements GameAwareInterface
     public function getGroupKey(): ?string { return $this->groupKey; }
     public function setGroupKey(?string $groupKey): self { $this->groupKey = $groupKey; return $this; }
 
+    /** Same effect for another character (a group effect for a new player), with the rests left */
+    public function copyFor(Player $player): self
+    {
+        return (new self($player, $this->title, $this->description, $this->icon, $this->stats, $this->grant, $this->rests))->setGroupKey($this->groupKey);
+    }
+
     /** One long rest goes by: true when it was the last one */
     public function rest(): bool
     {

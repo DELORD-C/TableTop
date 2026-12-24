@@ -109,6 +109,12 @@ class EffectTest extends TableTestCase
         $crawler = $this->client->request('GET', '/mj/dashboard');
         self::assertStringContainsString('Bénédiction', $crawler->filter('[data-live="group-effects"]')->text());
 
+        // a player created afterwards gets it too
+        $crawler = $this->client->request('GET', '/mj/player/create');
+        $this->client->submit($crawler->filter('form[name=player]')->form(['player[username]' => 'carol', 'player[name]' => 'Carol']));
+        $carol = $this->em->getRepository(\App\Entity\Player::class)->findOneBy(['username' => 'carol']);
+        self::assertSame([5, 1], [$carol->getStrength(), \count(array_filter($carol->getEffects(), fn (ActiveEffect $e) => $e->getGroupKey()))]);
+
         $copy = $repo()->findOneBy(['title' => 'Bénédiction', 'player' => $this->alice->getId()]);
         $this->as($this->alice);
         $crawler = $this->client->request('GET', '/character');
@@ -119,6 +125,6 @@ class EffectTest extends TableTestCase
 
         $this->post('/api/effect/' . $copy->getId() . '/delete', [], $this->as($this->mj));
         self::assertSame([30, 40], $strength());
-        self::assertSame([], $repo()->findBy(['title' => 'Bénédiction']));
+        self::assertSame([], $repo()->findBy(['title' => 'Bénédiction'])); // Carol's copy too
     }
 }
