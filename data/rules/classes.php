@@ -243,7 +243,7 @@ return [
                 ],
             ],
         ],
-        'stats' => ['PMM' => 2, 'PVM' => 6, 'speed' => 20, 'perception' => 20],
+        'stats' => ['PMM' => 2, 'PVM' => 6, 'speed' => 20, 'perception' => 20, 'social' => 10],
         'levels' => [
             1 => [
                 [
@@ -484,7 +484,7 @@ return [
                 ],
             ],
         ],
-        'stats' => ['PCM' => 2, 'PVM' => 8, 'speed' => 20, 'perception' => 20],
+        'stats' => ['PCM' => 2, 'PVM' => 8, 'speed' => 20, 'perception' => 20, 'social' => 15],
         'levels' => [
             1 => [
                 [
@@ -725,7 +725,7 @@ return [
                 ],
             ],
         ],
-        'stats' => ['PMM' => 2, 'PVM' => 8, 'speed' => 20, 'perception' => 20],
+        'stats' => ['PMM' => 2, 'PVM' => 8, 'speed' => 20, 'perception' => 20, 'social' => 15],
         'levels' => [
             1 => [
                 [
@@ -1036,7 +1036,7 @@ return [
                 ],
             ],
         ],
-        'stats' => ['PCM' => 1, 'PMM' => 1, 'PVM' => 8, 'speed' => 20, 'perception' => 25],
+        'stats' => ['PCM' => 1, 'PMM' => 1, 'PVM' => 8, 'speed' => 20, 'perception' => 25, 'social' => 10],
         'levels' => [
             1 => [
                 [
@@ -1277,7 +1277,7 @@ return [
                 ],
             ],
         ],
-        'stats' => ['PCM' => 2, 'PVM' => 7, 'speed' => 20, 'perception' => 25],
+        'stats' => ['PCM' => 2, 'PVM' => 7, 'speed' => 20, 'perception' => 25, 'social' => 20],
         'levels' => [
             1 => [
                 [
@@ -1518,7 +1518,7 @@ return [
                 ],
             ],
         ],
-        'stats' => ['PCM' => 1, 'PMM' => 1, 'PVM' => 10, 'speed' => 20, 'perception' => 20],
+        'stats' => ['PCM' => 1, 'PMM' => 1, 'PVM' => 10, 'speed' => 20, 'perception' => 20, 'social' => 20],
         'levels' => [
             1 => [
                 [
@@ -1759,7 +1759,7 @@ return [
                 ],
             ],
         ],
-        'stats' => ['PMM' => 2, 'PVM' => 6, 'speed' => 20, 'perception' => 20],
+        'stats' => ['PMM' => 2, 'PVM' => 6, 'speed' => 20, 'perception' => 20, 'social' => 20],
         'levels' => [
             1 => [
                 [
@@ -2000,7 +2000,7 @@ return [
                 ],
             ],
         ],
-        'stats' => ['PCM' => 2, 'PVM' => 8, 'speed' => 20, 'perception' => 25],
+        'stats' => ['PCM' => 2, 'PVM' => 8, 'speed' => 20, 'perception' => 25, 'social' => 5],
         'levels' => [
             1 => [
                 [
@@ -2241,7 +2241,7 @@ return [
                 ],
             ],
         ],
-        'stats' => ['PCM' => 2, 'PVM' => 10, 'speed' => 20, 'perception' => 20],
+        'stats' => ['PCM' => 2, 'PVM' => 10, 'speed' => 20, 'perception' => 20, 'social' => 5],
         'levels' => [
             1 => [
                 [
@@ -2482,7 +2482,7 @@ return [
                 ],
             ],
         ],
-        'stats' => ['PMM' => 2, 'PVM' => 6, 'speed' => 20, 'perception' => 20],
+        'stats' => ['PMM' => 2, 'PVM' => 6, 'speed' => 20, 'perception' => 20, 'social' => 10],
         'levels' => [
             1 => [
                 [
@@ -2723,7 +2723,7 @@ return [
                 ],
             ],
         ],
-        'stats' => ['PMM' => 2, 'PVM' => 7, 'speed' => 20, 'perception' => 20],
+        'stats' => ['PMM' => 2, 'PVM' => 7, 'speed' => 20, 'perception' => 20, 'social' => 5],
         'levels' => [
             1 => [
                 [
