@@ -125,7 +125,7 @@ return [
         ['Bagarreur de taverne', 9, 30, 1, 0, 45, 55, 10, 25, 25, "Soldat · Valdrakken. Ivre, se bat aux poings et à la chaise. Ne cherche pas à tuer."],
         ['Mercenaire gobelin', 8, 50, 1, 1, 45, 35, 35, 40, 45, "Soldat · Valdrakken. Tromblon : 1d6+1 à distance. Change de camp contre 20 po (test Social)."],
         ['Videur ogre', 16, 20, 1, 2, 40, 75, 5, 15, 25, "Brute · Valdrakken. Attrape un joueur et le jette dehors : il quitte le combat 1 round."],
-        ['Duelliste dracthyr renégat', 21, 55, 2, 0, 50, 55, 40, 35, 50, "Élite · Valdrakken. Parade : une fois par round, annule un coup de corps à corps sur un 01-25."],
+        ['Duelliste dracthyr renégat', 21, 55, 2, 0, 50, 55, 40, 35, 50, "Élite · Valdrakken. Riposte : une fois par round, quand un joueur le rate au corps à corps, il le frappe aussitôt (1d6)."],
 
         // Confins Interdits : ruines dracthyres
         ['Esprit dracthyr égaré', 5, 50, 0, 2, 40, 15, 35, 20, 45, "Sbire · Confins Interdits. Murmure des noms oubliés de l'Éveil."],
