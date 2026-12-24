@@ -172,8 +172,8 @@ const RIDDLES = [
     a: [], has: 'cote', hint: "Tu en as 24, tu en as abîmé 2 🫁" },
   { q: "Moi je passe des heures à essayer de les attraper, toi tu voudrais qu'on les laisse tranquilles. Qui sont-ils ?",
     a: [], has: 'poisson', hint: "Ils font des bulles 🫧" },
-  { q: "Grande nouvelle de l'année : tu viens d'entrer dans un groupe de punk/metal. Ton rôle ?",
-    a: ['voix', 'vocaliste'], has: 'chant', hint: "🎤🤘 (et ce n'est pas la batterie)" },
+  { q: "Qu'est-ce que tu vas faire le 30 janvier ?",
+    a: [], has: ['chant', 'concert', 'groupe'], hint: "🎤🤘 Ta première scène avec le groupe !" },
   { q: "Dernière énigme ! Premier mois de l'année, celui des bonnes résolutions et de la galette (que tu vas engloutir comme un porcine dragon épique). C'est aussi le mois de ton cadeau. Lequel ?",
     a: ['janvier'], hint: "Juste après décembre 📅" },
 ];
@@ -237,7 +237,7 @@ function check(e) {
   const r = RIDDLES[step], input = document.getElementById('ans'), fb = document.getElementById('fb');
   const v = norm(input.value);
   if (!v) return;
-  if (r.a.includes(v) || (r.has && v.includes(r.has))) {
+  if (r.a.includes(v) || [].concat(r.has || []).some(h => v.includes(h))) {
     fb.className = 'feedback ok';
     fb.textContent = step === RIDDLES.length - 1 ? "Bravo !! Regarde bien… ✨" : "Oui !! 💖";
     input.disabled = true;
