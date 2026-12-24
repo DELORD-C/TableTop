@@ -90,4 +90,35 @@ class EffectTest extends TableTestCase
         self::assertSame(25, $this->reload($this->alice)->getStrength());
         self::assertSame(['Base', 'Malédiction'], array_map(fn (ActiveEffect $e) => $e->getTitle(), $this->em->getRepository(ActiveEffect::class)->findBy(['player' => $id])));
     }
+
+    /** The MJ's group effect lands on every character, the players can't remove it, the MJ removes every copy at once */
+    public function testGroupEffectsGoToEveryCharacter(): void
+    {
+        $this->alice->setStrength(30);
+        $this->bob->setStrength(40);
+        $this->em->flush();
+        $repo = fn () => $this->em->getRepository(ActiveEffect::class);
+        $strength = fn () => [$this->reload($this->alice)->getStrength(), $this->reload($this->bob)->getStrength()];
+
+        $this->post('/api/effect/group', ['title' => 'Bénédiction', 'stats' => ['strength' => 5]], $this->as($this->alice));
+        self::assertResponseStatusCodeSame(403);
+        $mj = $this->as($this->mj);
+        $this->post('/api/effect/group', ['title' => 'Bénédiction', 'stats' => ['strength' => 5]], $mj);
+        self::assertSame([35, 45], $strength());
+        self::assertCount(2, $repo()->findBy(['title' => 'Bénédiction'])); // not on the MJ
+        $crawler = $this->client->request('GET', '/mj/dashboard');
+        self::assertStringContainsString('Bénédiction', $crawler->filter('[data-live="group-effects"]')->text());
+
+        $copy = $repo()->findOneBy(['title' => 'Bénédiction', 'player' => $this->alice->getId()]);
+        $this->as($this->alice);
+        $crawler = $this->client->request('GET', '/character');
+        self::assertCount(1, $crawler->filter('.sheet-effects .is-group'));
+        self::assertCount(0, $crawler->filter('.sheet-effects .is-group [data-action]'));
+        $this->post('/api/effect/' . $copy->getId() . '/delete', [], $this->as($this->alice));
+        self::assertResponseStatusCodeSame(403);
+
+        $this->post('/api/effect/' . $copy->getId() . '/delete', [], $this->as($this->mj));
+        self::assertSame([30, 40], $strength());
+        self::assertSame([], $repo()->findBy(['title' => 'Bénédiction']));
+    }
 }

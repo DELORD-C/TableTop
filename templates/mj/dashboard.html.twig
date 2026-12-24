@@ -55,5 +55,32 @@
                 <p class="text-secondary">Aucun joueur dans la partie.</p>
             {% endfor %}
         </div>
+        {# Group effects: one copy per character (App\Controller\EffectController::createGroup), read-only on the sheets #}
+        <section class="sheet-abilities">
+            <div class="abilities card" data-live="group-effects">
+                <div class="card-header"><i class="bi bi-people-fill"></i> Effets actifs du groupe</div>
+                <ul class="ability-list">
+                    {% for e in app.user.game.groupEffects %}
+                        {% set d = e.describe %}
+                        <li class="ability">
+                            <div class="ability-head">
+                                {% if e.icon %}<img class="ability-icon" src="/wow/{{ e.icon }}.jpg" alt="">{% endif %}
+                                <span class="ability-name">{{ e.title }}</span>
+                                {% for line in d.lines %}<small class="text-warning">{{ line }}</small>{% endfor %}
+                                {% if e.rests %}<small class="text-secondary"><i class="bi bi-moon-stars"></i> {{ e.rests }} repos</small>{% endif %}
+                            </div>
+                            {% if e.description %}<p class="ability-desc">{{ e.description|nl2br }}</p>{% endif %}
+                            {% if d.abilities %}<p class="ability-desc small">Donne : {{ d.abilities|map(a => a.title)|join(', ') }}</p>{% endif %}
+                            <div class="ability-foot">
+                                <button type="button" class="btn btn-sm btn-outline-danger" data-action="/api/effect/{{ e.id }}/delete" data-confirm="Retirer « {{ e.title }} » à tout le groupe ?" aria-label="Retirer {{ e.title }}"><i class="bi bi-trash"></i></button>
+                            </div>
+                        </li>
+                    {% else %}
+                        <li class="text-secondary small">Aucun effet de groupe.</li>
+                    {% endfor %}
+                </ul>
+                {% include 'includes/_effect-form.html.twig' with {action: '/api/effect/group', prefix: 'groupfx', rules: app.user.game.rules, mj: true} only %}
+            </div>
+        </section>
     </div>
 {% endblock %}

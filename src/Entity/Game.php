@@ -174,6 +174,19 @@ class Game
         return array_values(array_filter($effects, fn (ActiveEffect $e) => null !== $e->getPending()));
     }
 
+    /** @return ActiveEffect[] one copy of each group effect (ActiveEffect::$groupKey) */
+    #[\Symfony\Component\Serializer\Attribute\Ignore]
+    public function getGroupEffects(): array
+    {
+        $effects = [];
+        foreach ($this->players as $player) {
+            foreach ($player->getEffects() as $effect) {
+                $effect->getGroupKey() && $effects[$effect->getGroupKey()] ??= $effect;
+            }
+        }
+        return array_values($effects);
+    }
+
     public function addPlayer(Player $player): self
     {
         if (!$this->players->contains($player)) {

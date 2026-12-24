@@ -1,0 +1,27 @@
+{# Add form of an active effect (App\Controller\EffectController). Vars: action (URL), prefix (unique ids), rules (App\DataClass\Rules), mj (bool) #}
+{% import 'mj/rules/source.html.twig' as rulesUi %}
+{% set STATS = constant('App\\DataClass\\Rules::STATS')|merge(constant('App\\DataClass\\Rules::DAMAGE')) %}
+    <details class="add-ability">
+        <summary class="btn btn-sm btn-outline-light"><i class="bi bi-plus-lg"></i> Ajouter un effet</summary>
+        <form data-action-form action="{{ action }}">
+            <div class="d-flex gap-2">{% include 'includes/_icon-field.html.twig' with {icon: null} only %}<input class="form-control" name="title" placeholder="Nom (Bénédiction, Poison…)" maxlength="120" required aria-label="Nom"></div>
+            <textarea class="form-control" name="description" rows="2" placeholder="Description" aria-label="Description"></textarea>
+            <div class="form-floating">
+                <input class="form-control" type="number" name="rests" id="{{ prefix }}-rests" min="1" max="99" placeholder="Repos">
+                <label for="{{ prefix }}-rests">Repos avant la fin (vide : jusqu'au retrait)</label>
+            </div>
+            <div class="ability-fields">
+                {% for stat, label in STATS %}
+                    <div class="form-floating">
+                        <input class="form-control" type="number" name="stats[{{ stat }}]" id="{{ prefix }}-{{ stat }}" min="-999" max="999" placeholder="0">
+                        <label for="{{ prefix }}-{{ stat }}">{{ label }}</label>
+                    </div>
+                {% endfor %}
+            </div>
+            <details>
+                <summary class="small">Capacités données</summary>
+                {{ rulesUi.abilityChecks(rules.toArray.abilities, rules.abilityKeys, [], 'grant[]', 'Capacités données') }}
+            </details>
+            <button class="btn btn-sm btn-warning">{{ mj ? 'Ajouter' : 'Proposer au MJ' }}</button>
+        </form>
+    </details>

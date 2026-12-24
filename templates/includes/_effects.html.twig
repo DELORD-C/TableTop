@@ -1,23 +1,23 @@
 {#
   Active effects of a character (App\Controller\EffectController), outside the sheet form so its autosave ignores it.
-  Vars: p (Player), mj (bool). An effect gives what a level could (stats, damage, catalog abilities) until it is removed; a player's add / removal waits for the MJ.
+  Vars: p (Player), mj (bool). Group effects (added from the MJ table) are read-only here. An effect gives what a level could (stats, damage, catalog abilities) until it is removed; a player's add / removal waits for the MJ.
 #}
-{% import 'mj/rules/source.html.twig' as rulesUi %}
-{% set STATS = constant('App\\DataClass\\Rules::STATS')|merge(constant('App\\DataClass\\Rules::DAMAGE')) %}
 <div class="abilities card sheet-effects" data-live="effects-{{ p.id }}">
     <div class="card-header">Effets actifs</div>
     <ul class="ability-list">
         {% for e in p.effects %}
             {% set d = e.describe %}
-            <li class="ability{{ e.pending ? ' is-pending' }}{{ e.pending == 'remove' ? ' is-removed' }}">
+            <li class="ability{{ e.pending ? ' is-pending' }}{{ e.pending == 'remove' ? ' is-removed' }}{{ e.groupKey ? ' is-group' }}">
                 <div class="ability-head">
                     {% if e.icon %}<img class="ability-icon" src="/wow/{{ e.icon }}.jpg" alt="">{% endif %}
                     <span class="ability-name">{{ e.title }}</span>
+                    {% if e.groupKey %}<span class="badge text-bg-info" title="Effet de groupe, géré par le MJ depuis la table"><i class="bi bi-people-fill"></i> Groupe</span>{% endif %}
                     {% for line in d.lines %}<small class="text-warning">{{ line }}</small>{% endfor %}
                     {% if e.rests %}<small class="text-secondary"><i class="bi bi-moon-stars"></i> {{ e.rests }} repos</small>{% endif %}
                 </div>
                 {% if e.description %}<p class="ability-desc">{{ e.description|nl2br }}</p>{% endif %}
                 {% if d.abilities %}<p class="ability-desc small">Donne : {{ d.abilities|map(a => a.title)|join(', ') }}</p>{% endif %}
+                {% if not e.groupKey %}
                 <div class="ability-foot">
                     {% if e.pending %}
                         <small class="pending-hint"><i class="bi bi-hourglass-split"></i> {{ e.pending == 'add' ? 'Ajout' : 'Retrait' }} en attente{{ mj ? ', à valider dans Demandes' : ' du MJ' }}</small>
@@ -27,34 +27,11 @@
                         <button type="button" class="btn btn-sm btn-outline-danger" data-action="/api/effect/{{ e.id }}/delete" aria-label="Retirer {{ e.title }}"><i class="bi bi-trash"></i></button>
                     {% endif %}
                 </div>
+                {% endif %}
             </li>
         {% else %}
             <li class="text-secondary small">Aucun effet en cours.</li>
         {% endfor %}
     </ul>
-    <details class="add-ability">
-        <summary class="btn btn-sm btn-outline-light"><i class="bi bi-plus-lg"></i> Ajouter un effet</summary>
-        <form data-action-form action="/api/player/{{ p.id }}/effect">
-            <div class="d-flex gap-2">{% include 'includes/_icon-field.html.twig' with {icon: null} only %}<input class="form-control" name="title" placeholder="Nom (Bénédiction, Poison…)" maxlength="120" required aria-label="Nom"></div>
-            <textarea class="form-control" name="description" rows="2" placeholder="Description" aria-label="Description"></textarea>
-            <div class="form-floating">
-                <input class="form-control" type="number" name="rests" id="{{ p.id }}fx-rests" min="1" max="99" placeholder="Repos">
-                <label for="{{ p.id }}fx-rests">Repos avant la fin (vide : jusqu'au retrait)</label>
-            </div>
-            <div class="ability-fields">
-                {% for stat, label in STATS %}
-                    <div class="form-floating">
-                        <input class="form-control" type="number" name="stats[{{ stat }}]" id="{{ p.id }}fx-{{ stat }}" min="-999" max="999" placeholder="0">
-                        <label for="{{ p.id }}fx-{{ stat }}">{{ label }}</label>
-                    </div>
-                {% endfor %}
-            </div>
-            {% set rules = p.rules %}
-            <details>
-                <summary class="small">Capacités données</summary>
-                {{ rulesUi.abilityChecks(rules.toArray.abilities, rules.abilityKeys, [], 'grant[]', 'Capacités données') }}
-            </details>
-            <button class="btn btn-sm btn-warning">{{ mj ? 'Ajouter' : 'Proposer au MJ' }}</button>
-        </form>
-    </details>
+    {% include 'includes/_effect-form.html.twig' with {action: '/api/player/' ~ p.id ~ '/effect', prefix: p.id ~ 'fx', rules: p.rules, mj: mj} only %}
 </div>

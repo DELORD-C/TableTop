@@ -10,7 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 /**
  * A buff or a curse on a character, until someone removes it or its rests run out ($rests, counted down by MJ\TableController::rest): what a level could give (stats of Rules::STATS, negative too,
  * abilities of the catalog), applied by App\Service\Progression like the levels, and damage (Rules::DAMAGE), added by Player::getDamage. A player's add / remove waits for the MJ ($pending);
- * an effect counts once added and until its removal is approved.
+ * an effect counts once added and until its removal is approved. A group effect (MJ only, from the table) is one copy per character sharing $groupKey: added and removed together, read-only on the sheet.
  */
 #[ORM\Entity]
 class ActiveEffect implements GameAwareInterface
@@ -54,6 +54,10 @@ class ActiveEffect implements GameAwareInterface
     #[ORM\Column]
     private \DateTimeImmutable $pendingAt;
 
+    /** Shared by the copies of a group effect, null: the character's own */
+    #[ORM\Column(length: 36, nullable: true)]
+    private ?string $groupKey = null;
+
     public function __construct(Player $player, string $title, string $description = '', ?string $icon = null, array $stats = [], array $grant = [], ?int $rests = null)
     {
         $this->rests = $rests > 0 ? min($rests, 99) : null;
@@ -78,6 +82,8 @@ class ActiveEffect implements GameAwareInterface
     public function getPending(): ?string { return $this->pending; }
     public function getPendingAt(): \DateTimeImmutable { return $this->pendingAt; }
     public function getRests(): ?int { return $this->rests; }
+    public function getGroupKey(): ?string { return $this->groupKey; }
+    public function setGroupKey(?string $groupKey): self { $this->groupKey = $groupKey; return $this; }
 
     /** One long rest goes by: true when it was the last one */
     public function rest(): bool
