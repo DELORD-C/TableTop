@@ -12,6 +12,9 @@
         {% if app.user %}
             <meta name="csrf-token" content="{{ csrf_token('api') }}">
             <meta name="vapid-key" content="{{ vapid_public_key }}">
+            {% if realtime.key and app.user.game %}
+                <meta name="realtime" content="{{ {key: realtime.key, cluster: realtime.cluster, channel: realtime.channel(app.user.game.id)}|json_encode }}">
+            {% endif %}
         {% endif %}
         <link rel="manifest" href="{{ asset('manifest.json') }}" />
         {# no cached preview before the fresh page: it showed the old content for a moment #}

@@ -6,6 +6,7 @@ use App\Entity\Message;
 use App\Entity\Player;
 use App\Service\PushNotifier;
 use App\Service\Ptitar;
+use App\Service\Realtime;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -33,6 +34,7 @@ class ChatController extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly CacheItemPoolInterface $cache,
+        private readonly Realtime $realtime,
     ) {}
 
     /** Messages after ?after=, read markers, who is typing to me and who is online. */
@@ -184,6 +186,7 @@ class ChatController extends AbstractController
              ON DUPLICATE KEY UPDATE last_read = GREATEST(last_read, VALUES(last_read))',
             [$me->getId(), $channel, $id],
         );
+        $this->realtime->changed($me->getGame()->getId(), 'Chat'); // read markers: not an entity write
     }
 
     /** ponytail: one cache entry per game rewritten on each keystroke burst, last write wins; fine for a table of players */
@@ -197,6 +200,7 @@ class ChatController extends AbstractController
             $typing[$me->getId()] = [$channel, time() + self::TYPING_TTL];
         }
         $this->cache->save($item->set($typing)->expiresAfter(self::TYPING_TTL * 2));
+        $this->realtime->changed($me->getGame()->getId(), 'Chat');
     }
 
     private function typing(int $gameId): \Psr\Cache\CacheItemInterface

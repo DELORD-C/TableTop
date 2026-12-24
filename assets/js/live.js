@@ -1,9 +1,16 @@
-// Live sync by polling: /api/version changes on every write in the game (GameVersionListener).
+import { connected } from './realtime';
+
+// Live sync: /api/version changes on every write in the game (GameVersionListener). Polled every 2 s, or on the
+// realtime.js signal with a slow poll as a safety net while its socket is up.
 // On change, regions marked [data-live="name"] are replaced by the fresh server render of the current page,
 // and a "game:changed" event lets other scripts refresh what they own (forms, gold...).
 // A region is left alone while the user is typing in it or a change is pending in it ([data-pending]).
 // If the page structure changed (a region appears or disappears, e.g. a fight starts), the whole page is reloaded.
 const INTERVAL = 2000;
+const SAFETY = 15000; // poll interval while realtime.js is connected (also keeps the MJ's "connected" dots)
+// Chat traffic alone (messages, read markers, typing) changes no region: chat.js fetches it.
+const CHAT_ONLY = ['Message', 'Chat'];
+let lastPoll = 0;
 let version = null;
 let busy = false;
 let again = false;
@@ -19,6 +26,7 @@ async function poll() {
     }
     if (document.hidden || !document.querySelector('meta[name="csrf-token"]')) return;
     busy = true;
+    lastPoll = Date.now();
     try {
         const response = await fetch('/api/version', { headers: { Accept: 'application/json' } });
         if (!response.ok) return;
@@ -115,7 +123,10 @@ export function flashHp(el, lost) {
     frame.addEventListener('animationend', (e) => e.target === frame && frame.classList.remove('hp-lost', 'hp-gained'));
 }
 
-setInterval(poll, INTERVAL);
+setInterval(() => (!connected() || Date.now() - lastPoll > SAFETY) && poll(), INTERVAL);
+document.addEventListener('realtime:changed', (e) => {
+    if (!e.detail.length || e.detail.some((kind) => !CHAT_ONLY.includes(kind))) poll();
+});
 // After an action of ours: refresh right away instead of waiting for the next tick.
 document.addEventListener('live:refresh', () => { writes++; poll(); });
 document.addEventListener('visibilitychange', poll);

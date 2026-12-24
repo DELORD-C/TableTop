@@ -1,10 +1,13 @@
 import { Offcanvas } from 'bootstrap';
 import { post } from './api';
+import { connected } from './realtime';
 
 // Chat panel (templates/includes/_chat.html.twig, App\Controller\ChatController).
 // A channel is seen from my side: 0 = players' group, -1 = Ptitar (the archive bot), otherwise the other player's id.
 // Polls /api/chat for new messages, read markers, typing and presence; sends are optimistic.
 const POLL = 2000;
+const SAFETY = 15000; // poll interval while realtime.js is connected
+let lastPoll = 0;
 const GROUP_GAP = 5 * 60 * 1000; // same sender within 5 min: one bubble group
 const PTITAR = -1;
 const SAY_MAX_AGE = 2 * 60 * 1000; // a remark of Ptitar seen later than that (tab asleep, page opened late) is not read aloud
@@ -43,6 +46,7 @@ async function poll() {
     // the MJ keeps polling in the background: Ptitar's remarks are read aloud on that PC
     if (!s || s.busy || (document.hidden && s.loaded && !s.mj)) return;
     s.busy = true;
+    lastPoll = Date.now();
     try {
         const response = await fetch('/api/chat?after=' + s.after, { headers: { Accept: 'application/json' } });
         if (!response.ok) return;
@@ -413,4 +417,7 @@ document.addEventListener('input', (e) => {
 
 document.addEventListener('shown.bs.offcanvas', (e) => { if (s && e.target === s.panel) markRead(); });
 document.addEventListener('visibilitychange', () => { if (s) { poll(); markRead(); } });
-setInterval(poll, POLL);
+setInterval(() => (!connected() || Date.now() - lastPoll > SAFETY) && poll(), POLL);
+document.addEventListener('realtime:changed', (e) => {
+    if (!e.detail.length || e.detail.some((kind) => ['Message', 'Chat'].includes(kind))) poll();
+});

@@ -3,6 +3,7 @@ twig:
     form_themes: ['bootstrap_5_layout.html.twig']
     globals:
         vapid_public_key: '%env(VAPID_PUBLIC_KEY)%'
+        realtime: '@App\Service\Realtime'
 
 when@test:
     twig:
