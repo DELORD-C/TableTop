@@ -44,6 +44,7 @@
   .owl { fill: url(#gOwl); } .owlwing { fill: #cfa676; } .disc { fill: #fff8ee; }
   .iris { fill: #f2c46d; } .beak { fill: #d99a4e; } .bodyfill { fill: #4a3d66; }
   .moon { fill: url(#gMoon); } .leaf { fill: #9fd8c4; } .berry { fill: var(--rose); }
+  .branch { fill: #b48a64; } .petal { fill: #fbd5df; } .heart { fill: var(--gold); } .spot { fill: #fffaf2; }
   .done .ink:not(.dot) { fill-opacity: .95; }
 
   .card {
@@ -166,9 +167,9 @@ function add(parent, tag, attrs, cls = 'ink') {
   return e;
 }
 // Miroir horizontal d'un chemin en coordonnées absolues "x y"
-const flip = (d, axis) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${+(2 * axis - x).toFixed(2)} ${y}`);
-const pair = (n, d, cls, axis) => [d, flip(d, axis)].map(p => add(n, 'path', { d: p }, cls));
-const pairCircle = (n, cx, cy, r, cls, axis) => [cx, 2 * axis - cx].forEach(x => add(n, 'circle', { cx: x, cy, r }, cls));
+const flip = (d, axis, k = 1) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${+(axis + (axis - x) * k).toFixed(2)} ${y}`);
+const pair = (n, d, cls, axis, k = 1) => [d, flip(d, axis, k)].map(p => add(n, 'path', { d: p }, cls));
+const pairCircle = (n, cx, cy, r, cls, axis, k = 1) => [[cx, r], [axis + (axis - cx) * k, r * Math.sqrt(k)]].forEach(([x, rr]) => add(n, 'circle', { cx: +x.toFixed(2), cy, r: +rr.toFixed(2) }, cls));
 function dotsAlong(n, d, count, r) {
   const g = add(n, 'path', { d }, 'guide'), L = g.getTotalLength();
   for (let i = 0; i < count; i++) {
@@ -179,72 +180,196 @@ function dotsAlong(n, d, count, r) {
 function leaf(x, y, deg, l, w) {
   const g = add(2, 'g', { transform: `translate(${x} ${y}) rotate(${deg})` }, '');
   add(g, 'path', { d: `M0 0 C ${l * .3} ${-w}, ${l * .7} ${-w}, ${l} 0 C ${l * .7} ${w}, ${l * .3} ${w}, 0 0 Z` }, 'ink fine leaf');
-  add(g, 'path', { d: `M1 0 L${l * .8} 0` }, 'ink fine');
+  add(g, 'path', { d: `M1 0 L${l * .85} 0` + [.3, .5, .68].map(t => ` M${l * t} 0 L${l * (t + .13)} ${-w * .55} M${l * t} 0 L${l * (t + .13)} ${w * .55}`).join('') }, 'ink fine');
+}
+function blossom(x, y, s, deg = 0) {
+  const g = add(2, 'g', { transform: `translate(${x} ${y}) rotate(${deg})` }, '');
+  for (let k = 0; k < 5; k++) {
+    const p = add(g, 'path', { d: `M0 0 C ${-s * .55} ${-s * .35}, ${-s * .45} ${-s}, 0 ${-s} C ${s * .45} ${-s}, ${s * .55} ${-s * .35}, 0 0 Z`, transform: `rotate(${k * 72})` }, 'ink fine petal');
+    add(g, 'path', { d: `M0 ${-s * .25} L0 ${-s * .6}`, transform: `rotate(${k * 72})` }, 'ink fine');
+  }
+  add(g, 'circle', { cx: 0, cy: 0, r: s * .24 }, 'ink fine heart');
 }
 const sparkle = (x, y, s) => add(3, 'path', { d: `M${x} ${y - s} Q${x} ${y} ${x + s} ${y} Q${x} ${y} ${x} ${y + s} Q${x} ${y} ${x - s} ${y} Q${x} ${y} ${x} ${y - s} Z` }, 'ink fine');
 
-// 1. branche
-add(1, 'path', { d: 'M-5 250 C 80 242, 160 256, 240 248 C 300 242, 350 246, 405 238' });
-add(1, 'path', { d: 'M-5 261 C 80 253, 160 266, 240 258 C 300 252, 350 256, 405 248' });
+// Outils pour le dotwork et les textures (aléatoire fixe : le dessin est toujours le même)
+let seed = 2412;
+const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const clamp = v => Math.max(0, Math.min(1, v));
+const P = svg.createSVGPoint();
+const inside = (el, x, y) => { P.x = x; P.y = y; return el.isPointInFill(P); };
+const guide = d => add(6, 'path', { d }, 'guide');
+const canTest = typeof SVGGeometryElement !== 'undefined' && 'isPointInFill' in SVGGeometryElement.prototype;
+function stipple(n, [x0, y0, x1, y1], test, density, gap = 2.5, r = .65) {
+  if (!canTest) return;
+  for (let y = y0, row = 0; y < y1; y += gap, row++) {
+    for (let x = x0 + (row % 2) * gap / 2; x < x1; x += gap) {
+      const jx = x + (rnd() - .5) * gap * .7, jy = y + (rnd() - .5) * gap * .7;
+      if (rnd() < density(jx, jy) && test(jx, jy)) add(n, 'circle', { cx: jx.toFixed(1), cy: jy.toFixed(1), r: (r * (.7 + rnd() * .6)).toFixed(2) }, 'ink dot');
+    }
+  }
+}
+// Petits traits perpendiculaires au contour d'une forme, vers l'extérieur
+function fringe(n, el, count, len, from = 0, to = 1) {
+  const L = el.getTotalLength();
+  let d = '';
+  for (let i = 0; i < count; i++) {
+    const t = L * (from + (to - from) * i / count), a = el.getPointAtLength(t), b = el.getPointAtLength(Math.min(L, t + .5));
+    let nx = b.y - a.y, ny = a.x - b.x; const m = Math.hypot(nx, ny) || 1; nx /= m; ny /= m;
+    if (canTest && inside(el, a.x + nx * 2, a.y + ny * 2)) { nx = -nx; ny = -ny; }
+    const l = len * (.7 + rnd() * .5);
+    d += `M${(a.x + nx).toFixed(1)} ${(a.y + ny).toFixed(1)} l${(nx * l).toFixed(1)} ${(ny * l).toFixed(1)} `;
+  }
+  add(n, 'path', { d }, 'ink fine');
+}
+// Rangées d'écailles (plumes) qui remplissent une forme
+function scales(n, el, y0, y1, step, w, shrink = 3) {
+  if (!canTest) return;
+  for (let y = y0; y <= y1; y += step) {
+    let a = null, b = null;
+    for (let x = 60; x < 200; x += .5) if (inside(el, x, y)) { if (a === null) a = x; b = x; }
+    if (a === null || b - a < w * 1.5) continue;
+    a += shrink; b -= shrink;
+    const k = Math.max(1, Math.round((b - a) / w)), ww = (b - a) / k;
+    add(n, 'path', { d: `M${a.toFixed(1)} ${y}` + ` q${(ww / 2).toFixed(2)} ${(ww * .7).toFixed(1)} ${ww.toFixed(2)} 0`.repeat(k) }, 'ink fine');
+  }
+}
+
+// 1. branche, en volume, avec écorce et nœud
+const branch = add(1, 'path', { d: 'M-5 250 C 80 242, 160 256, 240 248 C 300 242, 350 246, 405 238 L405 248 C 350 256, 300 252, 240 258 C 160 266, 80 253, -5 261 Z' }, 'ink branch');
 add(1, 'path', { d: 'M236 249 C 250 232, 268 222, 292 216 C 304 213, 316 214, 326 210' });
 add(1, 'path', { d: 'M272 222 C 276 210, 282 204, 290 199' }, 'ink fine');
 add(1, 'path', { d: 'M58 257 C 48 268, 44 280, 40 298' });
-add(1, 'path', { d: 'M24 255 Q 32 253, 38 256 M70 252 Q 80 254, 86 252 M186 257 Q 194 254, 201 256 M326 250 Q 335 249, 340 251 M362 247 Q 368 245, 374 247' }, 'ink fine');
+add(1, 'path', { d: 'M196 257 C 200 252, 210 251, 214 255 C 210 259, 200 260, 196 257 Z M200 256 C 203 254, 208 254, 210 256' }, 'ink fine');
+{
+  const top = guide('M-5 250 C 80 242, 160 256, 240 248 C 300 242, 350 246, 405 238'), bot = guide('M-5 261 C 80 253, 160 266, 240 258 C 300 252, 350 256, 405 248');
+  const LT = top.getTotalLength(), LB = bot.getTotalLength();
+  let d = '';
+  for (let i = 1; i < 70; i++) {
+    const f = i / 70 + (rnd() - .5) * .006, a = top.getPointAtLength(LT * f), b = bot.getPointAtLength(LB * f);
+    if (b.x > 110 && b.x < 150) continue; // derrière la chouette
+    const h = (b.y - a.y) * (.25 + rnd() * .3);
+    d += `M${b.x.toFixed(1)} ${(b.y - 1).toFixed(1)} l${(1 + rnd() * 2).toFixed(1)} ${(-h).toFixed(1)} `;
+  }
+  for (let i = 1; i < 14; i++) {
+    const f = i / 14 + (rnd() - .5) * .03, a = top.getPointAtLength(LT * f), b = bot.getPointAtLength(LB * f);
+    const y = (a.y + b.y) / 2 + (rnd() - .5) * 3;
+    d += `M${a.x.toFixed(1)} ${y.toFixed(1)} q5 ${(rnd() * 2 - 1).toFixed(1)} ${(8 + rnd() * 6).toFixed(1)} 0 `;
+  }
+  add(1, 'path', { d }, 'ink fine');
+}
 
-// 2. feuillage et baies
+// 2. feuillage, fleurs et baies
 [[250, 236, -100, 17, 5.5], [266, 226, 25, 17, 5.5], [284, 219, -80, 18, 6], [304, 214, 35, 16, 5], [290, 199, -40, 14, 5],
  [279, 211, -125, 13, 4.5], [52, 266, 195, 15, 5], [46, 278, -25, 15, 5], [42, 291, 190, 13, 4.5],
- [372, 244, -60, 16, 5.5], [388, 241, -15, 15, 5], [14, 251, -115, 16, 5.5], [200, 254, 80, 13, 4.5]]
+ [372, 244, -60, 16, 5.5], [388, 241, -15, 15, 5], [14, 251, -115, 16, 5.5], [228, 252, 75, 13, 4.5], [168, 255, 100, 12, 4]]
   .forEach(a => leaf(...a));
-[[330, 208, 3.6], [337, 214, 3], [334, 201, 2.7], [325, 216, 2.4]].forEach(([cx, cy, r]) => add(2, 'circle', { cx, cy, r }, 'ink fine berry'));
+[[320, 218, 6.5, 10], [258, 234, 5, 30], [356, 243, 5.5, 50], [30, 252, 5, 20], [36, 285, 4.5, 0]].forEach(a => blossom(...a));
+[[330, 207, 3.6], [337, 213, 3], [334, 200, 2.7], [343, 206, 2.4]].forEach(([cx, cy, r]) => {
+  add(2, 'circle', { cx, cy, r }, 'ink fine berry');
+  add(2, 'circle', { cx: cx - r * .35, cy: cy - r * .35, r: r * .25 }, 'ink dot shine');
+});
 
-// 3. lune, halo et étoiles
-add(3, 'path', { d: 'M68 24 A 28 28 0 1 0 68 80 A 34 34 0 0 1 68 24 Z' }, 'ink moon');
+// 3. lune avec ombre en dotwork, halo et étoiles
+const moon = add(3, 'path', { d: 'M68 24 A 28 28 0 1 0 68 80 A 34 34 0 0 1 68 24 Z' }, 'ink moon');
 add(3, 'circle', { cx: 46, cy: 50, r: 2.6 }, 'ink fine');
 add(3, 'circle', { cx: 50, cy: 66, r: 1.6 }, 'ink fine');
-for (let i = 0; i < 13; i++) {
-  const a = (95 + i * 14) * Math.PI / 180;
-  add(3, 'circle', { cx: (68 + 37 * Math.cos(a)).toFixed(1), cy: (52 + 37 * Math.sin(a)).toFixed(1), r: 1.1 }, 'ink dot');
+add(3, 'circle', { cx: 47, cy: 36, r: 1.2 }, 'ink fine');
+stipple(3, [38, 22, 70, 82], (x, y) => inside(moon, x, y), (x, y) => clamp(1 - (Math.hypot(x - 87.3, y - 52) - 34) / 9) * .85, 1.9, .5);
+for (let i = 0; i < 15; i++) {
+  const a = (92 + i * 12.5) * Math.PI / 180, R = i % 2 ? 37 : 41;
+  add(3, 'circle', { cx: (68 + R * Math.cos(a)).toFixed(1), cy: (52 + R * Math.sin(a)).toFixed(1), r: i % 2 ? 1.1 : .7 }, 'ink dot');
 }
-[[192, 38, 7], [208, 56, 3.5], [384, 26, 6], [168, 150, 4], [22, 140, 5], [382, 200, 4], [215, 188, 3.5], [112, 28, 4]].forEach(a => sparkle(...a));
+[[192, 38, 7], [208, 56, 3.5], [384, 26, 6], [168, 150, 4], [22, 140, 5], [382, 200, 4], [215, 188, 3.5], [112, 28, 4], [150, 70, 2.5], [250, 22, 3]].forEach(([x, y, s]) => {
+  sparkle(x, y, s);
+  if (s > 4) [[1.6, -1.2], [-1.3, 1.5], [1.9, 1.1]].forEach(([dx, dy]) => add(3, 'circle', { cx: x + dx * s, cy: y + dy * s, r: .7 }, 'ink dot'));
+});
 
-// 4. papillon
-pair(4, 'M300 112 C 288 80, 252 62, 232 74 C 216 86, 226 120, 250 134 C 266 142, 288 136, 300 124', 'ink wing-up', 300);
-pair(4, 'M300 128 C 284 136, 256 150, 258 172 C 260 190, 284 186, 292 168 C 296 158, 299 146, 300 136', 'ink wing-low', 300);
-pair(4, 'M299 98 C 294 84, 286 76, 278 74 C 274 73, 273 78, 277 78', 'ink fine', 300);
-add(4, 'circle', { cx: 300, cy: 100, r: 4.2 }, 'ink bodyfill');
-add(4, 'path', { d: 'M300 105 C 305 106, 305 116, 300 124 C 295 116, 295 106, 300 105 Z' }, 'ink bodyfill');
-add(4, 'path', { d: 'M300 124 C 305 134, 304 152, 300 164 C 296 152, 295 134, 300 124 Z' }, 'ink bodyfill');
+// 4. papillon (incliné et vu de trois quarts : les ailes de droite sont plus étroites)
+const BK = .78, sub = (n, t) => add(n, 'g', { transform: t }, '');
+const B4 = sub(4, 'rotate(-16 300 130)');
+const [wingUL, wingUR] = pair(B4, 'M300 112 C 288 80, 252 62, 232 74 C 216 86, 226 120, 250 134 C 266 142, 288 136, 300 124', 'ink wing-up', 300, BK);
+const [wingLL, wingLR] = pair(B4, 'M300 128 C 284 136, 256 150, 258 172 C 260 190, 284 186, 292 168 C 296 158, 299 146, 300 136', 'ink wing-low', 300, BK);
+pair(B4, 'M299 98 C 294 84, 286 76, 279 72', 'ink fine', 300, BK);
+pair(B4, 'M279 72 C 275 70, 274 74, 277 75 Z', 'ink bodyfill', 300, BK);
+add(B4, 'circle', { cx: 300, cy: 100, r: 4.2 }, 'ink bodyfill');
+add(B4, 'path', { d: 'M300 105 C 305 106, 305 116, 300 124 C 295 116, 295 106, 300 105 Z' }, 'ink bodyfill');
+add(B4, 'path', { d: 'M300 124 C 305 134, 304 152, 300 164 C 296 152, 295 134, 300 124 Z' }, 'ink bodyfill');
 
-// 5. chouette
-add(5, 'path', { d: 'M92 250 C 74 222, 72 178, 84 152 C 94 128, 112 116, 130 116 C 148 116, 166 128, 176 152 C 188 178, 186 222, 168 250 Z' }, 'ink owl');
-add(5, 'path', { d: 'M130 140 C 118 126, 92 130, 94 156 C 96 176, 118 180, 130 170 C 142 180, 164 176, 166 156 C 168 130, 142 126, 130 140 Z' }, 'ink disc');
-pair(5, 'M88 168 C 76 194, 80 228, 100 248 C 106 226, 106 196, 96 174 Z', 'ink owlwing', 130);
-add(5, 'path', { d: 'M122 263 L119 277 M130 264 L130 280 M138 263 L141 277' });
-pair(5, 'M116 248 C 115 252, 112 254, 109 255', 'ink fine', 130);
-pair(5, 'M122 249 C 122 253, 121 255, 119 257', 'ink fine', 130);
+// 5. chouette (un peu penchée)
+const O5 = sub(5, 'rotate(-3 130 250)');
+const owl = add(O5, 'path', { d: 'M92 250 C 74 222, 72 178, 84 152 C 94 128, 112 116, 130 116 C 148 116, 166 128, 176 152 C 188 178, 186 222, 168 250 Z' }, 'ink owl');
+const disc = add(O5, 'path', { d: 'M130 140 C 118 126, 92 130, 94 156 C 96 176, 118 180, 130 170 C 142 180, 164 176, 166 156 C 168 130, 142 126, 130 140 Z' }, 'ink disc');
+const owlWings = pair(O5, 'M88 168 C 76 194, 80 228, 100 248 C 106 226, 106 196, 96 174 Z', 'ink owlwing', 130);
+pair(O5, 'M121 261 C 116 269, 117 276, 120 281 C 123 277, 125 270, 125 262', 'ink owlwing', 130);
+add(O5, 'path', { d: 'M127 262 C 125 272, 126 279, 130 285 C 134 279, 135 272, 133 262' }, 'ink owlwing');
+pair(O5, 'M115 247 C 114 251, 111 253, 108 254', 'ink', 130);
+pair(O5, 'M121 248 C 121 252, 120 255, 118 256', 'ink', 130);
+[110, 138].forEach(x => add(O5, 'path', { d: `M${x} 246` + ' q2 -3 4 0'.repeat(3) }, 'ink fine'));
+fringe(O5, disc, 46, 3.2);
 
-// 6. détails : yeux, plumes, nervures, pointillés
-pairCircle(6, 115, 156, 9, 'ink', 130);
-pairCircle(6, 115, 156, 6, 'ink fine iris', 130);
-pairCircle(6, 115.5, 156.5, 3.2, 'ink dot', 130);
-pairCircle(6, 113.6, 154.2, 1.2, 'ink dot shine', 130);
-pair(6, 'M104 145 Q 115 138, 126 144', 'ink fine', 130);
-add(6, 'path', { d: 'M126 165 Q 130 162, 134 165 L130 177 Z' }, 'ink fine beak');
-dotsAlong(6, 'M130 147 C 120 136, 101 139, 101 157 C 103 171, 119 174, 130 166 C 141 174, 157 171, 159 157 C 159 139, 140 136, 130 147', 30, .9);
-[[186, 112, 4], [197, 107.5, 5], [208, 107.5, 5], [219, 107.5, 5], [230, 112, 4], [241, 116.5, 3]]
-  .forEach(([y, x, n]) => add(6, 'path', { d: `M${x} ${y}` + ' q4.5 6 9 0'.repeat(n) }, 'ink fine'));
-['M90 192 Q 95 196, 98 206', 'M89 208 Q 95 212, 99 222', 'M92 224 Q 97 228, 100 238'].forEach(d => pair(6, d, 'ink fine', 130));
-['M300 118 Q 270 98 238 80', 'M300 120 Q 266 110 232 100', 'M300 122 Q 274 126 250 130', 'M300 132 Q 282 150 266 172', 'M300 134 Q 292 156 288 176']
-  .forEach(d => pair(6, d, 'ink fine', 300));
-['M294 116 C 284 90, 256 76, 240 84 C 228 94, 236 118, 254 127 C 268 132, 284 128, 294 121',
- 'M296 134 C 282 142, 264 154, 265 170 C 267 182, 282 180, 288 166']
-  .forEach((d, i) => [d, flip(d, 300)].forEach(p => dotsAlong(6, p, i ? 12 : 20, .9)));
-pairCircle(6, 244, 86, 4.5, 'ink dot', 300);
-pairCircle(6, 236, 100, 2.4, 'ink dot', 300);
-pairCircle(6, 274, 166, 6, 'ink fine', 300);
-pairCircle(6, 274, 166, 2.5, 'ink dot', 300);
-add(6, 'path', { d: 'M297 134 L303 134 M297 142 L303 142 M297.5 150 L302.5 150' }, 'ink fine');
+// 6. détails : yeux, plumage, dotwork, nervures
+const O6 = sub(6, 'rotate(-3 130 250)');
+pairCircle(O6, 115, 156, 10.5, 'ink fine', 130);
+pairCircle(O6, 115, 156, 9, 'ink', 130);
+pairCircle(O6, 115, 156, 6, 'ink fine iris', 130);
+[115, 145].forEach(x => { // elle regarde le papillon
+  add(O6, 'circle', { cx: x + 2.2, cy: 154.8, r: 3.2 }, 'ink dot');
+  add(O6, 'circle', { cx: x + 3.2, cy: 153.4, r: 1.2 }, 'ink dot shine');
+  add(O6, 'circle', { cx: x + .9, cy: 156.4, r: .55 }, 'ink dot shine');
+});
+pair(O6, 'M105.5 152 Q 115 143.5, 124.5 152', 'ink fine', 130);
+pair(O6, 'M103 143 Q 115 136, 127 142', 'ink fine', 130);
+add(O6, 'path', { d: 'M126 165 Q 130 162, 134 165 L130 177 Z' }, 'ink fine beak');
+add(O6, 'path', { d: 'M130 165 L130 174' }, 'ink fine');
+dotsAlong(O6, 'M130 148 C 120 137, 102 140, 102 157 C 104 170, 119 173, 130 166 C 141 173, 156 170, 158 157 C 158 140, 140 137, 130 148', 34, .8);
+// plumes de la tête
+if (canTest) {
+  let d = '';
+  for (let y = 121, r = 0; y < 146; y += 5, r++)
+    for (let x = 96 + (r % 2) * 3.5; x < 165; x += 7)
+      if (inside(owl, x, y + 4) && !inside(disc, x, y + 5) && !inside(disc, x, y - 2)) d += `M${x - 2} ${y} l2 2.6 l2 -2.6 `;
+  add(O6, 'path', { d }, 'ink fine');
+}
+// poitrine : écailles + ombre sur les côtés
+[[184, 112, 4], [194, 107.5, 5], [204, 103, 6], [214, 103, 6], [224, 107.5, 5], [234, 107.5, 5], [244, 112, 4]]
+  .forEach(([y, x, n]) => add(O6, 'path', { d: `M${x} ${y}` + ' q4.5 6 9 0'.repeat(n) }, 'ink fine'));
+stipple(O6, [84, 120, 178, 250], (x, y) => inside(owl, x, y) && !inside(disc, x, y) && !owlWings.some(w => inside(w, x, y)),
+  (x, y) => y > 172 ? clamp((Math.abs(x - 130) - 12) / 14) * .5 : clamp((Math.abs(x - 130) - 22) / 20) * .45 + clamp((128 - y) / 10) * .3, 2.4, .55);
+// ailes de la chouette : écailles en haut, rémiges en bas, ombre en dotwork
+owlWings.forEach((w, i) => {
+  scales(O6, w, 180, 214, 7, 5.5, 2.5);
+  const s = i ? -1 : 1, X = x => i ? 260 - x : x;
+  add(O6, 'path', { d: `M${X(88)} 220 Q ${X(94)} 236, ${X(100)} 247 M${X(93)} 218 Q ${X(98)} 232, ${X(101)} 246 M${X(98)} 216 Q ${X(101.5)} 230, ${X(102)} 244` }, 'ink fine');
+  stipple(O6, [74, 166, 186, 250], (x, y) => inside(w, x, y), (x, y) => clamp((y - 196) / 50) * .75, 2.2, .55);
+});
+const B6 = sub(6, 'rotate(-16 300 130)');
+// papillon : nervures, bordure en dotwork avec taches blanches, ocelles
+['M300 118 Q 270 98 238 80', 'M300 119 Q 262 96 230 88', 'M300 120 Q 266 110 228 104', 'M300 122 Q 274 126 246 130', 'M268 103 Q 258 112 250 124',
+ 'M300 132 Q 282 150 264 172', 'M300 134 Q 292 156 286 178', 'M300 133 Q 276 140 260 160']
+  .forEach(d => pair(B6, d, 'ink fine', 300, BK));
+const innerUp = 'M294 116 C 284 90, 256 76, 240 84 C 228 94, 236 118, 254 127 C 268 132, 284 128, 294 121';
+const innerLow = 'M296 136 C 282 143, 264 155, 265 170 C 267 182, 282 180, 288 166 C 292 156, 295 146, 296 136';
+[[wingUL, innerUp, [255, 108], [.3, .38, .46, .54, .62, .7], [222, 62, 302, 142]],
+ [wingLL, innerLow, [276, 160], [.42, .52, .62], [254, 126, 302, 192]]].forEach(([wing, inner, c, fr, box]) => {
+  [false, true].forEach(m => {
+    const w = m ? (wing === wingUL ? wingUR : wingLR) : wing, F = d => m ? flip(d, 300, BK) : d;
+    const g = guide(F(inner) + ' Z'), L = w.getTotalLength(), cx = m ? 300 + (300 - c[0]) * BK : c[0];
+    const spots = fr.map(f => {
+      const p = w.getPointAtLength(L * f), dx = cx - p.x, dy = c[1] - p.y, k = 4.2 / Math.hypot(dx, dy);
+      return [p.x + dx * k, p.y + dy * k, 1.9];
+    });
+    const bx = m ? [300 + (300 - box[2]) * BK, box[1], 300 + (300 - box[0]) * BK, box[3]] : box;
+    stipple(B6, bx, (x, y) => inside(w, x, y) && !spots.some(([sx, sy, r]) => Math.hypot(x - sx, y - sy) < r + 1),
+      (x, y) => inside(g, x, y) ? clamp(1 - Math.hypot(x - 300, y - 128) / 30) * .6 : .9, 1.9, .55);
+    spots.forEach(([x, y, r]) => add(B6, 'circle', { cx: x.toFixed(1), cy: y.toFixed(1), r }, 'ink fine spot'));
+  });
+});
+pairCircle(B6, 274, 166, 6, 'ink fine iris', 300, BK);
+pairCircle(B6, 274, 166, 2.5, 'ink dot', 300, BK);
+pairCircle(B6, 273, 165, .8, 'ink dot shine', 300, BK);
+add(B6, 'path', { d: 'M297 134 L303 134 M297 142 L303 142 M297.5 150 L302.5 150 M298 157 L302 157' }, 'ink fine');
+add(B6, 'path', { d: 'M295 108 l-3 -1 M295 112 l-3.5 0 M295 116 l-3 1 M305 108 l3 -1 M305 112 l3.5 0 M305 116 l3 1' }, 'ink fine');
 
 // Prépare chaque trait pour qu'il se dessine
 // (caché et sans transition pendant la préparation, sinon on le verrait s'effacer)
