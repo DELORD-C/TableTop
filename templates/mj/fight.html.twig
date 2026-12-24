@@ -114,7 +114,7 @@
                                     <li class="pnj-card">
                                         <span class="portrait is-pnj sm"><img src="{{ pnj.picture }}" alt="" loading="lazy"></span>
                                         <h6><a href="{{ path('app_mj_pnj_edit', {pnj: pnj.id}) }}" target="_blank" title="Voir et modifier la fiche">{{ pnj.name }}</a></h6>
-                                        <small class="text-secondary text-nowrap">{{ pnj.scaledPVM(encounter.game.level) }} PV</small>
+                                        <small class="text-secondary text-nowrap">{{ pnj.scaledPVM(encounter.game.level, encounter.game.heroCount) }} PV</small>
                                         <form data-action-form action="/api/encounter/{{ encounter.id }}/pnj/{{ pnj.id }}" class="d-flex gap-1">
                                             <input name="count" type="number" min="1" max="20" value="1" class="form-control form-control-sm" aria-label="Nombre de {{ pnj.name }}">
                                             <button class="btn btn-sm btn-outline-light" title="Ajouter au combat"><i class="bi bi-plus-lg"></i></button>

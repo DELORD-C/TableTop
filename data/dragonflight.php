@@ -9,7 +9,8 @@
  *   Sbire  4-5 PV,  1d6 ou 2 fixes, 30-40 %      Soldat  8-10 PV, 1d6, 40-45 %
  *   Brute 14-16 PV, 1d6+2, 40 %                   Élite  20-22 PV, 2d6, 45-50 %
  *   Boss  40-60 PV, 2d6+2, 55 %, une capacité de zone tous les 2-3 rounds.
- * Pour un groupe plus fort : +25 % de PV par niveau moyen au-dessus de 1, +1 dégât fixe tous les 2 niveaux.
+ * Les combats montent ces valeurs au groupe (PNJ::scaledPVM) : +25 % de PV par niveau au-dessus de 1, +20 % par joueur
+ * au-delà de 4 (-20 % en dessous), +2 % pour toucher par niveau, +1 dégât fixe tous les 2 niveaux.
  */
 
 return [

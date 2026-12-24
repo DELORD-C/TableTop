@@ -70,7 +70,7 @@ class Combatant implements GameAwareInterface
         $combatant = new self($encounter, $name);
         $combatant->pnj = $pnj;
         $combatant->initiative = $pnj->getSpeed() ?? 0;
-        $combatant->hpMax = $pnj->scaledPVM($encounter->getGame()?->getLevel() ?? 1);
+        $combatant->hpMax = $pnj->scaledPVM($encounter->getGame()?->getLevel() ?? 1, $encounter->getGame()?->getHeroCount() ?? 4);
         $combatant->hp = $combatant->hpMax;
         return $combatant;
     }

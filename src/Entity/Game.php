@@ -159,6 +159,13 @@ class Game
         return $this->players;
     }
 
+    /** Characters who fight: a class and not declared dead (PNJ::scaledPVM) */
+    #[\Symfony\Component\Serializer\Attribute\Ignore]
+    public function getHeroCount(): int
+    {
+        return \count($this->players->filter(fn (Player $p) => $p->getClass() && !$p->isDead()));
+    }
+
     /** @return ActiveEffect[] effects added or removed by players, waiting for the MJ */
     #[\Symfony\Component\Serializer\Attribute\Ignore]
     public function getPendingEffects(): array
